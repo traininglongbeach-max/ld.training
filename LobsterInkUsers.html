@@ -147,6 +147,69 @@
   body.lang-en .stat-card.success{border-left-color:var(--success);}
   .stat-card.success .num{color:var(--success);}
   .filter-box{background:#fff; border-radius:16px; padding:1.2rem; box-shadow:0 4px 20px rgba(0,0,0,.06);}
+
+  /* ===== شريط الأقسام المستبعدة (المحذوفة) ===== */
+  .excluded-depts-bar{
+    margin-top:1rem;
+    padding:.75rem 1rem;
+    background:#fef2f2;
+    border:1px solid #fecaca;
+    border-radius:12px;
+    display:none;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:.5rem;
+  }
+  .excluded-depts-bar.show{display:flex;}
+  .excluded-depts-title{
+    font-weight:700;
+    color:#991b1b;
+    font-size:.85rem;
+    display:inline-flex;
+    align-items:center;
+    gap:.35rem;
+  }
+  .excluded-dept-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:.4rem;
+    background:#dc2626;
+    color:#fff;
+    padding:.3rem .7rem;
+    border-radius:20px;
+    font-size:.8rem;
+    font-weight:600;
+  }
+  .excluded-dept-chip button{
+    background:rgba(255,255,255,.25);
+    border:none;
+    color:#fff;
+    width:20px;
+    height:20px;
+    border-radius:50%;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    font-size:.85rem;
+    line-height:1;
+    padding:0;
+    transition:.2s;
+  }
+  .excluded-dept-chip button:hover{
+    background:#fff;
+    color:#dc2626;
+  }
+
+  .emp-id-badge{
+    color:#334155;
+    padding:.2rem .55rem;
+    border-radius:8px;
+    font-family:monospace;
+    font-weight:700;
+    font-size:.82rem;
+  }
+
   .table thead th{
     background:#052c65; color:#fff; font-weight:600; white-space:nowrap;
     position:sticky; top:0; z-index:5;
@@ -395,7 +458,7 @@
     .table tbody tr{page-break-inside:avoid !important; break-inside:avoid !important;}
     .table tbody td{padding:5px 8px !important; font-size:11px !important; border-bottom:1px solid #e2e8f0 !important;}
     .table tbody tr:hover{background:transparent !important;}
-    .badge-dept, .status-active, .status-inactive, .badge-manager{
+    .badge-dept, .status-active, .status-inactive, .badge-manager, .emp-id-badge{
       -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important;
       font-size:10px !important; padding:2px 6px !important;
     }
@@ -502,16 +565,29 @@
     <!-- ===== الفلاتر (مشتركة) ===== -->
     <div class="filter-box mb-4 no-print">
       <div class="row g-3 align-items-end">
+        <!-- ⭐ بحث بالاسم أو الرقم الوظيفي -->
         <div class="col-md-4">
+          <label class="form-label fw-bold"><i class="bi bi-search"></i> <span id="lblSearch">بحث بالاسم أو الرقم الوظيفي</span></label>
+          <div class="input-group">
+            <input type="text" class="form-control" id="searchInput" placeholder="اكتب الاسم أو الرقم الوظيفي...">
+            <button class="btn btn-outline-secondary" type="button" id="btnClearSearch" onclick="clearSearch()" title="مسح البحث" style="display:none;">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="col-md-3">
           <label class="form-label fw-bold"><i class="bi bi-diagram-3"></i> <span id="lblDeptFilter">الإدارة</span></label>
           <select class="form-select" id="deptFilter">
             <option value="">كل الإدارات</option>
           </select>
         </div>
-        <div class="col-md-3">
+
+        <div class="col-md-2">
           <label class="form-label fw-bold"><i class="bi bi-calendar-month"></i> <span id="lblMonthFilter">الشهر</span></label>
           <input type="month" class="form-control" id="monthFilter">
         </div>
+
         <div class="col-md-3">
           <label class="form-label fw-bold"><i class="bi bi-funnel"></i> <span id="lblViewMode">نوع العرض</span></label>
           <select class="form-select" id="viewMode">
@@ -521,11 +597,39 @@
             <option value="all" id="optAll">الكل</option>
           </select>
         </div>
+
+        <!-- ⭐ فلتر حذف / استبعاد قسم كامل -->
+        <div class="col-md-5">
+          <label class="form-label fw-bold text-danger"><i class="bi bi-building-x"></i> <span id="lblExcludeDept">حذف / استبعاد قسم كامل</span></label>
+          <div class="input-group">
+            <select class="form-select border-danger-subtle" id="excludeDeptSelect">
+              <option value="">اختر قسماً لاستبعاده...</option>
+            </select>
+            <button class="btn btn-danger" type="button" onclick="excludeSelectedDept()">
+              <i class="bi bi-trash"></i> <span id="btnExcludeDept">حذف القسم</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="col-md-5"></div>
+
         <div class="col-md-2 d-grid">
           <button class="btn btn-outline-secondary" onclick="resetFilters()">
             <i class="bi bi-arrow-counterclockwise"></i> <span id="btnReset">إعادة تعيين</span>
           </button>
         </div>
+      </div>
+
+      <!-- ⭐ شريط الأقسام المستبعدة -->
+      <div id="excludedDeptsBar" class="excluded-depts-bar">
+        <span class="excluded-depts-title">
+          <i class="bi bi-eye-slash-fill"></i>
+          <span id="lblExcludedList">أقسام محذوفة:</span>
+        </span>
+        <div id="excludedDeptsChips" class="d-flex flex-wrap gap-2"></div>
+        <button class="btn btn-sm btn-outline-danger ms-auto" onclick="restoreAllDepts()">
+          <i class="bi bi-arrow-counterclockwise"></i> <span id="btnRestoreDepts">استعادة كل الأقسام</span>
+        </button>
       </div>
     </div>
 
@@ -579,6 +683,7 @@
             <thead>
               <tr>
                 <th style="width:50px;">#</th>
+                <th id="thEmpId">Employee ID</th>
                 <th id="thName">Name</th>
                 <th id="thDept">Department</th>
                 <th id="thLogin">Last Login</th>
@@ -752,21 +857,34 @@ const I18N = {
     uploadHint: 'يدعم ملفات .xlsx و .xls و .csv',
     lblTotal: 'إجمالي الموظفين', lblDepts: 'عدد الإدارات',
     lblInactive: 'غير نشطين خلال الفترة', lblFiltered: 'النتائج المعروضة',
+    lblSearch: 'بحث بالاسم أو الرقم الوظيفي',
+    searchPlaceholder: 'اكتب الاسم أو الرقم الوظيفي...',
     lblDeptFilter: 'الإدارة', lblMonthFilter: 'الشهر', lblViewMode: 'نوع العرض',
+    lblExcludeDept: 'حذف / استبعاد قسم كامل',
+    excludeDeptPlaceholder: 'اختر قسماً لاستبعاده...',
+    btnExcludeDept: 'حذف القسم',
+    lblExcludedList: 'أقسام محذوفة:',
+    btnRestoreDepts: 'استعادة كل الأقسام',
     optInactive: 'لم يدخلوا خلال الشهر', optActive: 'دخلوا خلال الشهر',
     optNever: 'لم يدخلوا مطلقاً (بدون تاريخ)', optAll: 'الكل',
     btnReset: 'إعادة تعيين', btnRestoreAll: 'استعادة الكل',
     btnSave: 'حفظ في المتصفح (24 ساعة)', btnClearCache: 'حذف الكاش',
     btnCopy: 'نسخ القائمة', btnExport: 'تصدير Excel', btnPrint: 'طباعة', btnNewFile: 'رفع ملف جديد',
+    thEmpId: 'الرقم الوظيفي',
     thName: 'الاسم', thDept: 'الإدارة', thLogin: 'آخر دخول',
     thActivity: 'آخر نشاط', thStatus: 'الحالة', thDelete: 'حذف',
-    emptyTitle: 'لا توجد نتائج مطابقة', emptyHint: 'جرّب تغيير الفلاتر',
+    emptyTitle: 'لا توجد نتائج مطابقة', emptyHint: 'جرّب تغيير الفلاتر أو البحث',
     deletedText: 'موظف تم حذفهم من الجدول',
     cacheBannerText: 'تم استرجاع البيانات المحفوظة من المتصفح',
     noActivity: 'لا يوجد', manager: 'مدير', allDepts: 'كل الإدارات',
     printCount: 'عدد الموظفين',
     deletedConfirm: (n) => `هل تريد حذف "${n}" من الجدول؟`,
     restoreConfirm: (n) => `استعادة ${n} موظف محذوف؟`,
+    excludeDeptConfirm: (d, c) => `هل تريد حذف قسم "${d}" بالكامل (${c} موظف) من العرض والتحليل؟`,
+    toastDeptExcluded: (d) => `تم حذف قسم "${d}" بالكامل ✅`,
+    toastDeptRestored: (d) => `تم استعادة قسم "${d}" ✅`,
+    toastAllDeptsRestored: 'تم استعادة جميع الأقسام ✅',
+    toastSelectDeptFirst: 'اختر قسماً أولاً',
     toastDeleted: (n) => `تم حذف "${n}" ✅`,
     toastRestored: 'تم استعادة جميع الموظفين ✅',
     toastSaved: 'تم حفظ البيانات في المتصفح ✅ (صالح 24 ساعة)',
@@ -813,21 +931,34 @@ const I18N = {
     uploadHint: 'Supports .xlsx, .xls and .csv files',
     lblTotal: 'Total Employees', lblDepts: 'Departments Count',
     lblInactive: 'Inactive in Period', lblFiltered: 'Displayed Results',
+    lblSearch: 'Search by Name or Employee ID',
+    searchPlaceholder: 'Type name or employee ID...',
     lblDeptFilter: 'Department', lblMonthFilter: 'Month', lblViewMode: 'View Mode',
+    lblExcludeDept: 'Exclude / Remove Entire Department',
+    excludeDeptPlaceholder: 'Select a department to remove...',
+    btnExcludeDept: 'Remove Dept',
+    lblExcludedList: 'Excluded Departments:',
+    btnRestoreDepts: 'Restore All Depts',
     optInactive: 'Not active during month', optActive: 'Active during month',
     optNever: 'Never logged in (no date)', optAll: 'All',
     btnReset: 'Reset', btnRestoreAll: 'Restore All',
     btnSave: 'Save to Browser (24h)', btnClearCache: 'Clear Cache',
     btnCopy: 'Copy List', btnExport: 'Export Excel', btnPrint: 'Print', btnNewFile: 'Upload New File',
+    thEmpId: 'Employee ID',
     thName: 'Name', thDept: 'Department', thLogin: 'Last Login',
     thActivity: 'Last Activity', thStatus: 'Status', thDelete: 'Delete',
-    emptyTitle: 'No matching results', emptyHint: 'Try changing the filters',
+    emptyTitle: 'No matching results', emptyHint: 'Try changing the filters or search query',
     deletedText: 'employees removed from table',
     cacheBannerText: 'Data restored from browser cache',
     noActivity: 'N/A', manager: 'Manager', allDepts: 'All Departments',
     printCount: 'Employees Count',
     deletedConfirm: (n) => `Delete "${n}" from the table?`,
     restoreConfirm: (n) => `Restore ${n} deleted employee(s)?`,
+    excludeDeptConfirm: (d, c) => `Remove entire "${d}" department (${c} employees) from view & analysis?`,
+    toastDeptExcluded: (d) => `Department "${d}" removed ✅`,
+    toastDeptRestored: (d) => `Department "${d}" restored ✅`,
+    toastAllDeptsRestored: 'All departments restored ✅',
+    toastSelectDeptFirst: 'Please select a department first',
     toastDeleted: (n) => `Deleted "${n}" ✅`,
     toastRestored: 'All employees restored ✅',
     toastSaved: 'Data saved to browser ✅ (valid 24h)',
@@ -862,7 +993,7 @@ const I18N = {
     lblDeptChart: 'Chart - Inactive Employees',
     lblDeptSummaryTable: '',
     thSummaryDept: 'Department',
-    thSummaryCount: 'Inactive Employees ',
+    thSummaryCount: 'Inactive Employees',
     tdSummaryTotal: 'Total',
   }
 };
@@ -892,6 +1023,7 @@ function toggleLang(){
   applyLang();
   if (allData.length){
     rebuildDeptFilter();
+    renderExcludedDepts();
     applyFilters();
   }
   toast(currentLang === 'ar' ? 'تم تغيير اللغة إلى العربية' : 'Language changed to English');
@@ -913,9 +1045,16 @@ function applyLang(){
   setText('lblDepts', L.lblDepts);
   setText('lblInactive', L.lblInactive);
   setText('lblFiltered', L.lblFiltered);
+  setText('lblSearch', L.lblSearch);
+  const searchEl = document.getElementById('searchInput');
+  if (searchEl) searchEl.placeholder = L.searchPlaceholder;
   setText('lblDeptFilter', L.lblDeptFilter);
   setText('lblMonthFilter', L.lblMonthFilter);
   setText('lblViewMode', L.lblViewMode);
+  setText('lblExcludeDept', L.lblExcludeDept);
+  setText('btnExcludeDept', L.btnExcludeDept);
+  setText('lblExcludedList', L.lblExcludedList);
+  setText('btnRestoreDepts', L.btnRestoreDepts);
   setText('optInactive', L.optInactive);
   setText('optActive', L.optActive);
   setText('optNever', L.optNever);
@@ -928,6 +1067,7 @@ function applyLang(){
   setText('btnExport', L.btnExport);
   setText('btnPrint', L.btnPrint);
   setText('btnNewFile', L.btnNewFile);
+  setText('thEmpId', L.thEmpId);
   setText('thName', L.thName);
   setText('thDept', L.thDept);
   setText('thLogin', L.thLogin);
@@ -955,14 +1095,15 @@ function setText(id, val){
 }
 
 // =============================================
-// ==== إعدادات الكاش ====
+// ==== إعدادات الكاش والمتغيرات ====
 // =============================================
-const CACHE_KEY = 'lobsterInkReport_v3';
+const CACHE_KEY = 'lobsterInkReport_v4';
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 
 let allData = [];
 let filteredData = [];
 let deletedIds = new Set();
+let excludedDepts = new Set();
 let rowCounter = 0;
 let deptChartInstance = null;
 
@@ -985,7 +1126,11 @@ function changeFile(){
   document.getElementById('cacheBanner').style.display='none';
   fileInput.value='';
   deletedIds.clear();
+  excludedDepts.clear();
+  document.getElementById('searchInput').value = '';
+  toggleClearSearchBtn();
   updateDeletedInfo();
+  renderExcludedDepts();
   switchTab('employees');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1026,19 +1171,23 @@ function sortAlphaEnglish(a, b){
 
 function processRows(rows){
   deletedIds.clear();
+  excludedDepts.clear();
   rowCounter = 0;
 
+  // ⭐ في ملف Lobster Ink:
+  // First Name = Employee ID (الرقم الوظيفي)
+  // Last Name  = Name (اسم الموظف)
+  // Username   = يتم تجاهله تماماً
   allData = rows.map(r => {
-    const first = String(r['First Name'] || '').trim();
-    const last  = String(r['Last Name'] || '').trim();
-    let name = (first + ' ' + last).trim();
-    if (!name) name = String(r['Username'] || '').trim();
+    const empId = String(r['First Name'] ?? '').trim();
+    const name  = String(r['Last Name'] ?? '').trim();
 
     const lastActivity = parseDate(r['Last Activity Date']);
     const lastLogin    = parseDate(r['Last Login Date']);
 
     return {
       _id: rowCounter++,
+      empId: empId,
       name: name || '—',
       dept: String(r['Learner Group Name'] || 'غير محدد').trim() || 'غير محدد',
       isManager: String(r['Is Manager'] || '').trim().toUpperCase() === 'Y',
@@ -1046,15 +1195,18 @@ function processRows(rows){
       lastActivity: lastActivity ? lastActivity.toISOString() : null,
       lastLogin: lastLogin ? lastLogin.toISOString() : null,
     };
-  }).filter(x => x.name && x.name !== '—');
+  }).filter(x => (x.name && x.name !== '—') || x.empId !== '');
+
+  document.getElementById('searchInput').value = '';
+  toggleClearSearchBtn();
 
   rebuildDeptFilter();
+  renderExcludedDepts();
 
   const now = new Date();
   document.getElementById('monthFilter').value =
     now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
 
-  document.getElementById('statTotal').textContent = allData.length;
   document.getElementById('uploadSection').style.display = 'none';
   document.getElementById('dashboard').style.display = 'block';
 
@@ -1063,25 +1215,122 @@ function processRows(rows){
 }
 
 function rebuildDeptFilter(){
-  const depts = [...new Set(allData.map(x => x.dept))].sort(sortAlphaEnglish);
+  const activeDepts = [...new Set(allData.map(x => x.dept))]
+    .filter(d => !excludedDepts.has(d))
+    .sort(sortAlphaEnglish);
+
   const deptSel = document.getElementById('deptFilter');
   const currentVal = deptSel.value;
   deptSel.innerHTML = `<option value="">${t('allDepts')}</option>` +
-    depts.map(d => `<option value="${d}">${d}</option>`).join('');
-  if (currentVal && depts.includes(currentVal)) deptSel.value = currentVal;
-  document.getElementById('statDepts').textContent = depts.length;
+    activeDepts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+  if (currentVal && activeDepts.includes(currentVal)) {
+    deptSel.value = currentVal;
+  } else {
+    deptSel.value = '';
+  }
+
+  // تعبئة قائمة استبعاد/حذف الأقسام
+  const exclSel = document.getElementById('excludeDeptSelect');
+  if (exclSel){
+    exclSel.innerHTML = `<option value="">${t('excludeDeptPlaceholder')}</option>` +
+      activeDepts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+  }
+
+  document.getElementById('statDepts').textContent = activeDepts.length;
 }
 
+// ⭐ حذف / استبعاد قسم كامل
+function excludeSelectedDept(){
+  const sel = document.getElementById('excludeDeptSelect');
+  const dept = sel.value;
+  if (!dept){
+    toast(t('toastSelectDeptFirst'));
+    return;
+  }
+  const countInDept = allData.filter(r => r.dept === dept && !deletedIds.has(r._id)).length;
+  if (!confirm(t('excludeDeptConfirm', dept, countInDept))) return;
+
+  excludedDepts.add(dept);
+  if (document.getElementById('deptFilter').value === dept){
+    document.getElementById('deptFilter').value = '';
+  }
+  rebuildDeptFilter();
+  renderExcludedDepts();
+  applyFilters();
+  toast(t('toastDeptExcluded', dept));
+}
+
+function restoreDept(dept){
+  excludedDepts.delete(dept);
+  rebuildDeptFilter();
+  renderExcludedDepts();
+  applyFilters();
+  toast(t('toastDeptRestored', dept));
+}
+
+function restoreAllDepts(){
+  if (!excludedDepts.size) return;
+  excludedDepts.clear();
+  rebuildDeptFilter();
+  renderExcludedDepts();
+  applyFilters();
+  toast(t('toastAllDeptsRestored'));
+}
+
+function renderExcludedDepts(){
+  const bar = document.getElementById('excludedDeptsBar');
+  const chipsContainer = document.getElementById('excludedDeptsChips');
+  if (!bar || !chipsContainer) return;
+
+  if (excludedDepts.size === 0){
+    bar.classList.remove('show');
+    chipsContainer.innerHTML = '';
+    return;
+  }
+
+  bar.classList.add('show');
+  const sorted = [...excludedDepts].sort(sortAlphaEnglish);
+  chipsContainer.innerHTML = sorted.map(d => `
+    <span class="excluded-dept-chip">
+      ${escapeHtml(d)}
+      <button type="button" onclick="restoreDept('${escapeAttr(d)}')" title="Restore">&times;</button>
+    </span>
+  `).join('');
+}
+
+// ⭐ البحث الفوري (بالاسم أو الرقم الوظيفي فقط)
+function toggleClearSearchBtn(){
+  const val = document.getElementById('searchInput').value;
+  document.getElementById('btnClearSearch').style.display = val ? 'inline-block' : 'none';
+}
+
+function clearSearch(){
+  document.getElementById('searchInput').value = '';
+  toggleClearSearchBtn();
+  applyFilters();
+}
+
+document.getElementById('searchInput').addEventListener('input', () => {
+  toggleClearSearchBtn();
+  applyFilters();
+});
 document.getElementById('deptFilter').addEventListener('change', applyFilters);
 document.getElementById('monthFilter').addEventListener('change', applyFilters);
 document.getElementById('viewMode').addEventListener('change', applyFilters);
 
 function resetFilters(){
+  document.getElementById('searchInput').value = '';
+  toggleClearSearchBtn();
   document.getElementById('deptFilter').value = '';
   const now = new Date();
   document.getElementById('monthFilter').value =
     now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
   document.getElementById('viewMode').value = 'inactive';
+  if (excludedDepts.size){
+    excludedDepts.clear();
+    rebuildDeptFilter();
+    renderExcludedDepts();
+  }
   applyFilters();
 }
 
@@ -1098,10 +1347,23 @@ function applyFilters(){
   const dept = document.getElementById('deptFilter').value;
   const monthVal = document.getElementById('monthFilter').value;
   const mode = document.getElementById('viewMode').value;
+  const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
 
-  filteredData = allData.filter(row => {
+  // الموظفون الفعالون (بعد استبعاد المحذوفين والأقسام المحذوفة)
+  const activePool = allData.filter(row => {
     if (deletedIds.has(row._id)) return false;
+    if (excludedDepts.has(row.dept)) return false;
+    return true;
+  });
+
+  filteredData = activePool.filter(row => {
     if (dept && row.dept !== dept) return false;
+
+    if (searchQuery){
+      const matchName = (row.name || '').toLowerCase().includes(searchQuery);
+      const matchId   = (row.empId || '').toLowerCase().includes(searchQuery);
+      if (!matchName && !matchId) return false;
+    }
 
     const st = getStatus(row, monthVal);
 
@@ -1120,12 +1382,10 @@ function applyFilters(){
     return sortAlphaEnglish(a.name, b.name);
   });
 
+  document.getElementById('statTotal').textContent = activePool.length;
   document.getElementById('statFiltered').textContent = filteredData.length;
   document.getElementById('statInactive').textContent =
-    allData.filter(r => {
-      if (deletedIds.has(r._id)) return false;
-      return getStatus(r, monthVal) === 'inactive';
-    }).length;
+    activePool.filter(r => getStatus(r, monthVal) === 'inactive').length;
 
   renderTable();
   updatePrintHeader();
@@ -1160,10 +1420,14 @@ function renderTable(){
     const statusHtml = st === 'active'
       ? '<span class="status-active">Active</span>'
       : '<span class="status-inactive">Inactive</span>';
+    const empIdHtml = r.empId
+      ? `<span class="emp-id-badge">${escapeHtml(r.empId)}</span>`
+      : '<span class="text-muted">—</span>';
 
     return `
     <tr>
       <td>${i+1}</td>
+      <td>${empIdHtml}</td>
       <td>
         ${escapeHtml(r.name)}
         ${r.isManager ? `<span class="badge-manager">${t('manager')}</span>` : ''}
@@ -1184,7 +1448,7 @@ function renderTable(){
 }
 
 function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function escapeAttr(s){ return String(s||'').replace(/'/g,"\\'"); }
+function escapeAttr(s){ return String(s||'').replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
 
 function deleteRow(id, name){
   if (!confirm(t('deletedConfirm', name))) return;
@@ -1246,6 +1510,7 @@ function buildDeptSummary(){
   const deptMap = {};
   allData.forEach(r => {
     if (deletedIds.has(r._id)) return;
+    if (excludedDepts.has(r.dept)) return;
     const st = getStatus(r, monthVal);
     if (st === 'inactive'){
       deptMap[r.dept] = (deptMap[r.dept] || 0) + 1;
@@ -1366,7 +1631,8 @@ function copyList(){
     }
     counter++;
     const st = getStatus(r, monthVal);
-    txt += `${counter}. ${r.name}\n`;
+    const idTxt = r.empId ? `[${r.empId}] ` : '';
+    txt += `${counter}. ${idTxt}${r.name}\n`;
     txt += `   📅 ${t('copyLastActivity')}: ${r.lastActivity ? fmtDatePlain(r.lastActivity) : t('noActivity')}\n`;
     txt += `   🔖 ${t('copyStatus')}: ${st === 'active' ? 'Active' : 'Inactive'}\n\n`;
   });
@@ -1387,9 +1653,9 @@ function exportExcel(){
     const st = getStatus(r, monthVal);
     return {
       '#': i+1,
-      [t('thDept')]: r.dept,
+      [t('thEmpId')]: r.empId || '—',
       [t('thName')]: r.name,
-      [currentLang === 'ar' ? 'مدير؟' : 'Manager?']: r.isManager ? (currentLang === 'ar' ? 'نعم' : 'Yes') : (currentLang === 'ar' ? 'لا' : 'No'),
+      [t('thDept')]: r.dept,
       [t('thLogin')]: r.lastLogin ? fmtDatePlain(r.lastLogin) : t('noActivity'),
       [t('thActivity')]: r.lastActivity ? fmtDatePlain(r.lastActivity) : t('noActivity'),
       [t('thStatus')]: st === 'active' ? 'Active' : 'Inactive'
@@ -1450,16 +1716,18 @@ function saveToCache(showToast){
   }
   try{
     const payload = {
-      version: 3,
+      version: 4,
       savedAt: Date.now(),
       allData: allData,
       deletedIds: [...deletedIds],
+      excludedDepts: [...excludedDepts],
       lang: currentLang,
       tab: currentTab,
       filters: {
         dept: document.getElementById('deptFilter').value,
         month: document.getElementById('monthFilter').value,
-        viewMode: document.getElementById('viewMode').value
+        viewMode: document.getElementById('viewMode').value,
+        search: document.getElementById('searchInput').value
       }
     };
     localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
@@ -1478,13 +1746,14 @@ function loadFromCache(){
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    if (!data || data.version !== 3) { clearCache(true); return false; }
+    if (!data || data.version !== 4) { clearCache(true); return false; }
 
     const age = Date.now() - (data.savedAt || 0);
     if (age > CACHE_TTL){ clearCache(true); return false; }
 
     allData = data.allData || [];
     deletedIds = new Set(data.deletedIds || []);
+    excludedDepts = new Set(data.excludedDepts || []);
 
     if (data.lang && I18N[data.lang]){
       currentLang = data.lang;
@@ -1493,13 +1762,15 @@ function loadFromCache(){
 
     applyLang();
     rebuildDeptFilter();
+    renderExcludedDepts();
 
     const f = data.filters || {};
     document.getElementById('deptFilter').value = f.dept || '';
     document.getElementById('monthFilter').value = f.month || '';
     document.getElementById('viewMode').value = f.viewMode || 'inactive';
+    document.getElementById('searchInput').value = f.search || '';
+    toggleClearSearchBtn();
 
-    document.getElementById('statTotal').textContent = allData.length;
     document.getElementById('uploadSection').style.display = 'none';
     document.getElementById('dashboard').style.display = 'block';
 
@@ -1527,6 +1798,10 @@ function clearCache(silent){
     allData = [];
     filteredData = [];
     deletedIds.clear();
+    excludedDepts.clear();
+    document.getElementById('searchInput').value = '';
+    toggleClearSearchBtn();
+    renderExcludedDepts();
     document.getElementById('dashboard').style.display = 'none';
     document.getElementById('uploadSection').style.display = 'block';
     switchTab('employees');
