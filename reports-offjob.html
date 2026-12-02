@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Off Job Training Reports - Learning & Development System</title>
+    <title>Off Job Training Reports</title>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#0B3B82">
     <script type="module" src="auth-guard.js"></script>
     <script type="module" src="database.js"></script>
-    
+
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
         body { background: #f0f4f8; overflow-x: hidden; }
@@ -29,10 +29,12 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 1rem;
-            position: sticky;     
-            top: 0;               
-            z-index: 999;         
-        }        .logo h2 { color: #1e3a5f; font-size: clamp(1.2rem, 3vw, 1.8rem); } .logo span { color: #2b7a4b; }
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+        .logo h2 { color: #1e3a5f; font-size: clamp(1.2rem, 3vw, 1.8rem); }
+        .logo span { color: #2b7a4b; }
         .nav-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .nav-links a, .nav-links button { text-decoration: none; padding: 0.5rem 1rem; border-radius: 2rem; font-weight: 500; cursor: pointer; border: none; font-size: clamp(0.8rem, 1.5vw, 0.9rem); transition: 0.3s; }
         .nav-links a:hover, .nav-links button:hover { transform: translateY(-2px); opacity: 0.9; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
@@ -42,7 +44,9 @@
         .nav-links .logout { background: #e53e3e; color: white; }
 
         .container { max-width: 1400px; margin: 2rem auto; padding: 0 clamp(1rem, 3vw, 1.5rem); }
-        .page-header { margin-bottom: 2rem; } .page-header h1 { color: #1e3a5f; font-size: clamp(1.5rem, 4vw, 2rem); } .page-header p { color: #718096; font-size: clamp(0.9rem, 1.5vw, 1rem); }
+        .page-header { margin-bottom: 2rem; }
+        .page-header h1 { color: #1e3a5f; font-size: clamp(1.5rem, 4vw, 2rem); }
+        .page-header p { color: #718096; font-size: clamp(0.9rem, 1.5vw, 1rem); }
 
         .loading-overlay {
             position: fixed;
@@ -103,12 +107,15 @@
 
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 15vw, 180px), 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
         .stat-card { background: white; border-radius: 1.5rem; padding: clamp(1rem, 1.5vw, 1.5rem); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
-        .stat-value { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: bold; color: #1e3a5f; } .stat-label { color: #718096; font-size: clamp(0.7rem, 1.2vw, 0.85rem); margin-top: 0.3rem; }
+        .stat-value { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: bold; color: #1e3a5f; }
+        .stat-label { color: #718096; font-size: clamp(0.7rem, 1.2vw, 0.85rem); margin-top: 0.3rem; }
 
         .dept-stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(250px, 25vw, 300px), 1fr)); gap: 1rem; margin-bottom: 2rem; }
         .dept-card { background: white; border-radius: 1rem; padding: clamp(0.8rem, 1.2vw, 1rem); display: flex; align-items: center; gap: 1rem; border-left: 4px solid #00346d; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
         .dept-rank { background: #ef8f3d; color: white; padding: 0.3rem 0.8rem; border-radius: 1rem; font-size: clamp(14px, 1.5vw, 16px); font-weight: bold; min-width: 45px; text-align: center; }
-        .dept-info { flex: 1; } .dept-name { font-weight: bold; color: #1e3a5f; font-size: clamp(0.9rem, 1.2vw, 1rem); } .dept-stats { color: #718096; font-size: clamp(0.7rem, 1vw, 0.75rem); margin-top: 0.2rem; }
+        .dept-info { flex: 1; }
+        .dept-name { font-weight: bold; color: #1e3a5f; font-size: clamp(0.9rem, 1.2vw, 1rem); }
+        .dept-stats { color: #718096; font-size: clamp(0.7rem, 1vw, 0.75rem); margin-top: 0.2rem; }
 
         .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(300px, 45vw, 450px), 1fr)); gap: 2rem; margin-bottom: 2rem; }
         .chart-card { background: white; border-radius: 1.5rem; padding: clamp(1rem, 2vw, 1.5rem); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
@@ -203,13 +210,13 @@
         // ========== بيانات التطبيق ==========
         let trainingData = { courses: [], sessions: [], enrollments: [] };
         let employees = [];
-        let selectedMonth = 'all';      
-        let selectedQuarter = 'all';    
+        let selectedMonth = 'all';
+        let selectedQuarter = 'all';
         let currentYear = new Date().getFullYear();
         let employeeDeptMap = new Map();
         let lastLoadSource = "memory";
         let isDataLoaded = false;
-        
+
         let deptEmployeesChartInstance = null;
         let deptHoursChartInstance = null;
 
@@ -242,6 +249,63 @@
             const d = parseDateSafely(dateValue);
             if (isNaN(d.getTime())) return dateValue;
             return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        // ===== أدوات إزالة التكرار (Deduplication) =====
+        function getRecordTimestamp(obj) {
+            if (!obj) return 0;
+            const v = obj.updated_at || obj.updatedAt || obj.created_at || obj.createdAt;
+            if (!v) return 0;
+            if (typeof v === 'number') return v;
+            if (typeof v === 'object' && typeof v.seconds === 'number') return v.seconds * 1000;
+            const d = parseDateSafely(v);
+            return isNaN(d.getTime()) ? 0 : d.getTime();
+        }
+
+        function dedupeByKey(items, keyFn, preferFn) {
+            const map = new Map();
+            const noKey = [];
+            (items || []).forEach(item => {
+                if (!item) return;
+                const key = keyFn(item);
+                if (key === null || key === undefined || key === '') { noKey.push(item); return; }
+                const existing = map.get(key);
+                if (!existing) { map.set(key, item); return; }
+                if (preferFn && preferFn(item, existing)) map.set(key, item);
+            });
+            return [...map.values(), ...noKey];
+        }
+
+        function dedupeSessions(sessions) {
+            const result = dedupeByKey(
+                sessions,
+                s => (s.session_code !== undefined && s.session_code !== null) ? s.session_code.toString().trim() : null,
+                (a, b) => getRecordTimestamp(a) > getRecordTimestamp(b)
+            );
+            if (sessions && result.length < sessions.length) {
+                console.warn(`⚠️ تم دمج ${sessions.length - result.length} جلسة مكررة (نفس session_code)`);
+            }
+            return result;
+        }
+
+        function dedupeEnrollments(enrollments) {
+            const result = dedupeByKey(
+                enrollments,
+                e => {
+                    const sc = (e.session_code !== undefined && e.session_code !== null) ? e.session_code.toString().trim() : '';
+                    const emp = (e.employee_id !== undefined && e.employee_id !== null) ? e.employee_id.toString().trim() : '';
+                    return (sc && emp) ? `${sc}__${emp}` : null;
+                },
+                (a, b) => {
+                    const rank = e => (String(e.enrollment_status || '').toLowerCase() === 'completed' ? 2 : 1);
+                    if (rank(a) !== rank(b)) return rank(a) > rank(b);
+                    return getRecordTimestamp(a) > getRecordTimestamp(b);
+                }
+            );
+            if (enrollments && result.length < enrollments.length) {
+                console.warn(`⚠️ تم دمج ${enrollments.length - result.length} تسجيل مكرر (نفس session_code + employee_id)`);
+            }
+            return result;
         }
 
         // ===== تخزين واسترجاع بيانات الشهر من LocalStorage =====
@@ -303,22 +367,29 @@
             try {
                 if (employees.length === 0) {
                     const savedEmployees = await DB.getAll('employees') || [];
-                    employees = savedEmployees;
+                    employees = dedupeByKey(
+                        savedEmployees,
+                        emp => (emp.id !== undefined && emp.id !== null) ? emp.id.toString().trim() : null,
+                        (a, b) => getRecordTimestamp(a) > getRecordTimestamp(b)
+                    );
                     employeeDeptMap.clear();
                     employees.forEach(emp => {
-                        if (emp.id && emp.department) {
-                            employeeDeptMap.set(emp.id.toString(), emp.department.toString().trim());
-                        } else if (emp.id) {
-                            employeeDeptMap.set(emp.id.toString(), 'Under Review');
-                        }
+                        const id = (emp.id !== undefined && emp.id !== null) ? emp.id.toString().trim() : '';
+                        if (!id) return;
+                        const dept = emp.department ? emp.department.toString().trim() : '';
+                        employeeDeptMap.set(id, dept || 'Under Review');
                     });
-                    console.log(`👥 تم تحميل ${employees.length} موظف`);
+                    console.log(`👥 تم تحميل ${employees.length} موظف (بعد إزالة التكرار)`);
                 }
-                
+
                 if (trainingData.courses.length === 0) {
                     const courses = await DB.getAll('offjob_courses') || [];
-                    trainingData.courses = courses;
-                    console.log(`📚 تم تحميل ${trainingData.courses.length} كورس`);
+                    trainingData.courses = dedupeByKey(
+                        courses,
+                        c => (c.course_code !== undefined && c.course_code !== null) ? c.course_code.toString().trim() : null,
+                        (a, b) => getRecordTimestamp(a) > getRecordTimestamp(b)
+                    );
+                    console.log(`📚 تم تحميل ${trainingData.courses.length} كورس (بعد إزالة التكرار)`);
                 }
             } catch (error) {
                 console.error('❌ Failed to load base data:', error);
@@ -328,73 +399,70 @@
         // ===== تحميل البيانات حسب الفلتر مع التخزين المؤقت =====
         async function loadDataByFilters() {
             showLoading(true, '⏳ جاري تحميل بيانات Off Job...');
-            
+
             try {
-                // تحميل البيانات الأساسية
                 await loadBaseData();
 
-                // تحديد ما إذا كان سيتم استخدام الكاش
                 let useCache = false;
                 let filteredSessions = [];
 
-                // إذا كان شهر محدد، حاول قراءة من الكاش
                 if (selectedMonth !== 'all') {
                     const monthNum = parseInt(selectedMonth);
                     const cachedSessions = loadMonthFromCache(currentYear, monthNum);
                     if (cachedSessions) {
-                        filteredSessions = cachedSessions;
+                        filteredSessions = dedupeSessions(cachedSessions);
                         useCache = true;
                         lastLoadSource = "cache";
                         console.log(`✅ تم تحميل شهر ${monthNum+1}/${currentYear} من التخزين المحلي (${filteredSessions.length} جلسة)`);
                     }
                 }
 
-                // إذا لم نجد في الكاش أو كان الكل، نجلب من Firestore
                 if (!useCache) {
                     let allSessions = await DB.getAll('offjob_sessions') || [];
-                    
+                    allSessions = dedupeSessions(allSessions);
+
                     filteredSessions = allSessions.filter(session => {
                         const date = parseDateSafely(session.session_date);
                         if (isNaN(date.getTime())) return false;
-                        
+
                         if (date.getFullYear() !== currentYear) return false;
-                        
+
                         if (selectedMonth !== 'all') {
                             const monthNum = parseInt(selectedMonth);
                             if (date.getMonth() !== monthNum) return false;
                         }
-                        
+
                         if (selectedQuarter !== 'all' && quarterMap[selectedQuarter]) {
                             const months = quarterMap[selectedQuarter];
                             if (!months.includes(date.getMonth())) return false;
                         }
-                        
+
                         return true;
                     });
 
                     lastLoadSource = "firebase";
                     console.log(`🔥 تم تحميل ${filteredSessions.length} جلسة من Firestore`);
 
-                    // حفظ في الكاش إذا كان شهر محدد
                     if (selectedMonth !== 'all' && filteredSessions.length > 0) {
                         const monthNum = parseInt(selectedMonth);
                         saveMonthToCache(currentYear, monthNum, filteredSessions);
                     }
                 }
 
-                // جلب التسجيلات للجلسات المفلترة فقط
                 if (filteredSessions.length > 0) {
-                    const sessionCodes = new Set(filteredSessions.map(s => s.session_code));
+                    const sessionCodes = new Set(filteredSessions.map(s => String(s.session_code).trim()));
                     const allEnrollments = await DB.getAll('offjob_enrollments') || [];
-                    trainingData.enrollments = allEnrollments.filter(e => sessionCodes.has(e.session_code));
-                    console.log(`📊 ${trainingData.enrollments.length} تسجيل للجلسات المحددة`);
+                    trainingData.enrollments = dedupeEnrollments(
+                        allEnrollments.filter(e => sessionCodes.has(String(e.session_code).trim()))
+                    );
+                    console.log(`📊 ${trainingData.enrollments.length} تسجيل للجلسات المحددة (بعد إزالة التكرار)`);
                 } else {
                     trainingData.enrollments = [];
                     console.log(`ℹ️ لا توجد جلسات للفترة المحددة: ${currentYear}/${selectedMonth}/${selectedQuarter}`);
                 }
 
                 trainingData.sessions = filteredSessions;
-                
+
             } catch (error) {
                 console.error('❌ Failed to fetch Off Job data:', error);
             } finally {
@@ -411,18 +479,16 @@
             }
 
             try {
-                // مسح الكاش
                 clearAllCache();
-                
-                // إعادة تحميل البيانات
+
                 employees = [];
                 trainingData = { courses: [], sessions: [], enrollments: [] };
                 employeeDeptMap.clear();
                 isDataLoaded = false;
-                
+
                 await loadDataByFilters();
                 buildUI();
-                
+
                 alert("✅ تم تحديث البيانات بنجاح من Firebase!");
             } catch (error) {
                 console.error("Error refreshing data:", error);
@@ -459,8 +525,8 @@
 
         function filterByTrainingType(sessions) {
             return sessions.filter(session => {
-                const course = trainingData.courses.find(c => c.course_code == session.course_code);
-                return course && (course.training_type === 'off job' || course.training_type === 'Off Job' || course.training_type === 'Outsourced' || !course.training_type); 
+                const course = trainingData.courses.find(c => String(c.course_code).trim() == String(session.course_code).trim());
+                return course && (course.training_type === 'off job' || course.training_type === 'Off Job' || course.training_type === 'Outsourced' || !course.training_type);
             });
         }
 
@@ -469,11 +535,11 @@
                 if (!item[dateField]) return false;
                 const itemDate = parseDateSafely(item[dateField]);
                 if (isNaN(itemDate.getTime()) || itemDate.getFullYear() !== currentYear) return false;
-                
+
                 const month = itemDate.getMonth();
                 if (selectedQuarter !== 'all' && quarterMap[selectedQuarter] && !quarterMap[selectedQuarter].includes(month)) return false;
                 if (selectedMonth !== 'all' && month !== parseInt(selectedMonth)) return false;
-                
+
                 return true;
             });
         }
@@ -481,64 +547,70 @@
         function calculateDepartmentStats(filteredSessions) {
             const deptStats = new Map();
             filteredSessions.forEach(session => {
-                const attendees = trainingData.enrollments.filter(e => e.session_code == session.session_code && e.enrollment_status === 'Completed');
+                const attendees = trainingData.enrollments.filter(e => String(e.session_code).trim() == String(session.session_code).trim() && e.enrollment_status === 'Completed');
                 const sessionHours = getSessionHours(session);
                 attendees.forEach(attendee => {
-                    const empId = attendee.employee_id?.toString();
+                    const empId = attendee.employee_id?.toString().trim();
                     let dept = employeeDeptMap.get(empId) || 'Not Specified';
-                    
+
                     if (!deptStats.has(dept)) deptStats.set(dept, { sessions: 0, uniqueEmployees: new Set(), hours: 0, sessionSet: new Set() });
                     const stats = deptStats.get(dept);
-                    
+
                     if (empId) stats.uniqueEmployees.add(empId);
                     stats.hours += sessionHours;
-                    if (!stats.sessionSet.has(session.session_code)) {
-                        stats.sessionSet.add(session.session_code);
+                    if (!stats.sessionSet.has(String(session.session_code).trim())) {
+                        stats.sessionSet.add(String(session.session_code).trim());
                         stats.sessions++;
                     }
                 });
             });
-            
+
             return Array.from(deptStats.keys())
-                .filter(dept => dept !== 'A&G' && dept !== 'A & G') 
+                .filter(dept => dept !== 'A&G' && dept !== 'A & G')
                 .map(dept => ({
-                department: dept, sessions: deptStats.get(dept).sessions, uniqueEmployees: deptStats.get(dept).uniqueEmployees.size, hours: parseFloat(deptStats.get(dept).hours.toFixed(1))
-            })).sort((a, b) => b.hours !== a.hours ? b.hours - a.hours : b.uniqueEmployees - a.uniqueEmployees);
+                    department: dept,
+                    sessions: deptStats.get(dept).sessions,
+                    uniqueEmployees: deptStats.get(dept).uniqueEmployees.size,
+                    hours: parseFloat(deptStats.get(dept).hours.toFixed(1))
+                })).sort((a, b) => b.hours !== a.hours ? b.hours - a.hours : b.uniqueEmployees - a.uniqueEmployees);
         }
 
         function calculateCoursesStats(filteredSessions) {
             const courseStats = new Map();
             filteredSessions.forEach(session => {
-                const course = trainingData.courses.find(c => c.course_code == session.course_code);
+                const course = trainingData.courses.find(c => String(c.course_code).trim() == String(session.course_code).trim());
                 const courseName = course ? course.course_name : 'Not Specified';
                 const sessionHours = getSessionHours(session);
-                const attendees = trainingData.enrollments.filter(e => e.session_code == session.session_code && e.enrollment_status === 'Completed');
-                
+                const attendees = trainingData.enrollments.filter(e => String(e.session_code).trim() == String(session.session_code).trim() && e.enrollment_status === 'Completed');
+
                 if (!courseStats.has(courseName)) courseStats.set(courseName, { sessions: 0, uniqueEmployees: new Set(), hours: 0 });
                 const stats = courseStats.get(courseName);
-                
+
                 stats.sessions++;
-                attendees.forEach(a => { if (a.employee_id) stats.uniqueEmployees.add(a.employee_id.toString()); });
+                attendees.forEach(a => { const id = a.employee_id?.toString().trim(); if (id) stats.uniqueEmployees.add(id); });
                 stats.hours += (sessionHours * attendees.length);
             });
-            
+
             return Array.from(courseStats.keys()).map(cn => ({
-                courseName: cn, sessions: courseStats.get(cn).sessions, uniqueAttendees: courseStats.get(cn).uniqueEmployees.size, hours: parseFloat(courseStats.get(cn).hours.toFixed(1))
+                courseName: cn,
+                sessions: courseStats.get(cn).sessions,
+                uniqueAttendees: courseStats.get(cn).uniqueEmployees.size,
+                hours: parseFloat(courseStats.get(cn).hours.toFixed(1))
             })).sort((a, b) => b.uniqueAttendees - a.uniqueAttendees);
         }
 
         function calculateStats(filteredSessions) {
-            const sessionCodes = new Set(filteredSessions.map(s => s.session_code));
-            const filteredEnrollments = trainingData.enrollments.filter(e => sessionCodes.has(e.session_code));
+            const sessionCodes = new Set(filteredSessions.map(s => String(s.session_code).trim()));
+            const filteredEnrollments = trainingData.enrollments.filter(e => sessionCodes.has(String(e.session_code).trim()));
             const completedEnrollments = filteredEnrollments.filter(e => e.enrollment_status === 'Completed');
 
             const uniqueEmployees = new Set();
-            filteredEnrollments.forEach(e => { if (e.employee_id) uniqueEmployees.add(e.employee_id); });
+            filteredEnrollments.forEach(e => { const id = e.employee_id?.toString().trim(); if (id) uniqueEmployees.add(id); });
 
             let totalHours = 0, plannedCount = 0, completedCount = 0;
             filteredSessions.forEach(session => {
                 const sessionHours = getSessionHours(session);
-                const attendanceCount = trainingData.enrollments.filter(e => e.session_code == session.session_code && e.enrollment_status === 'Completed').length;
+                const attendanceCount = trainingData.enrollments.filter(e => String(e.session_code).trim() == String(session.session_code).trim() && e.enrollment_status === 'Completed').length;
                 totalHours += sessionHours * attendanceCount;
 
                 const status = (session.session_status || session.status || "").toString().toLowerCase();
@@ -562,32 +634,54 @@
         function getEmployeesDetails(filteredSessions) {
             const employeesMap = new Map();
             filteredSessions.forEach(session => {
-                const attendees = trainingData.enrollments.filter(e => e.session_code == session.session_code && e.enrollment_status === 'Completed');
-                const course = trainingData.courses.find(c => c.course_code == session.course_code);
+                const attendees = trainingData.enrollments.filter(e => String(e.session_code).trim() == String(session.session_code).trim() && e.enrollment_status === 'Completed');
+                const course = trainingData.courses.find(c => String(c.course_code).trim() == String(session.course_code).trim());
                 const sessionHours = getSessionHours(session);
-                
+
                 attendees.forEach(attendee => {
-                    const empId = attendee.employee_id?.toString();
-                    const empData = employees.find(e => String(e.id) === empId);
+                    const empId = attendee.employee_id?.toString().trim();
+                    if (!empId) return;
+                    const empData = employees.find(e => String(e.id).trim() === empId);
                     if (!empData) return;
-                    
+
                     if (!employeesMap.has(empId)) {
-                        employeesMap.set(empId, { id: empId, name: empData.fullName || 'Unknown', department: empData.department || 'Not Specified', position: empData.position || '-', sessions: [], totalHours: 0, totalCourses: new Set() });
+                        employeesMap.set(empId, {
+                            id: empId,
+                            name: empData.fullName || 'Unknown',
+                            department: empData.department || 'Not Specified',
+                            position: empData.position || '-',
+                            sessions: [],
+                            totalHours: 0,
+                            totalCourses: new Set(),
+                            sessionCodeSet: new Set()
+                        });
                     }
                     const emp = employeesMap.get(empId);
-                    emp.sessions.push({ session_code: session.session_code, session_date: session.session_date, course_name: course?.course_name || '-', category: course?.category || '-', hours: sessionHours, trainer: session.trainer_name || '-', score: attendee.score || 'N/A' });
-                    emp.totalHours += sessionHours;
-                    emp.totalCourses.add(course?.course_name);
+                    const sc = String(session.session_code).trim();
+                    if (!emp.sessionCodeSet.has(sc)) {
+                        emp.sessionCodeSet.add(sc);
+                        emp.sessions.push({
+                            session_code: session.session_code,
+                            session_date: session.session_date,
+                            course_name: course?.course_name || '-',
+                            category: course?.category || '-',
+                            hours: sessionHours,
+                            trainer: session.trainer_name || '-',
+                            score: attendee.score || 'N/A'
+                        });
+                        emp.totalHours += sessionHours;
+                        emp.totalCourses.add(course?.course_name);
+                    }
                 });
             });
             return Array.from(employeesMap.values())
                 .filter(emp => emp.department !== 'A&G' && emp.department !== 'A & G')
-                .map(emp => ({ ...emp, totalCourses: emp.totalCourses.size, totalHours: parseFloat(emp.totalHours.toFixed(1)), sessions: emp.sessions.sort((a,b) => parseDateSafely(b.session_date) - parseDateSafely(a.session_date)) })).sort((a, b) => b.totalHours - a.totalHours);
-        }
-
-        function hasDataForCurrentSelection() {
-            const filteredSessions = filterByMonthAndQuarter(filterByTrainingType(trainingData.sessions), 'session_date');
-            return filteredSessions.length > 0;
+                .map(emp => ({
+                    ...emp,
+                    totalCourses: emp.totalCourses.size,
+                    totalHours: parseFloat(emp.totalHours.toFixed(1)),
+                    sessions: emp.sessions.sort((a,b) => parseDateSafely(b.session_date) - parseDateSafely(a.session_date))
+                })).sort((a, b) => b.totalHours - a.totalHours);
         }
 
         function renderNoDataMessage() {
@@ -608,7 +702,7 @@
             Chart.register(ChartDataLabels);
             const hoursSorted = [...deptStats].sort((a, b) => b.hours - a.hours);
             const employeesSorted = [...deptStats].sort((a, b) => b.uniqueEmployees - a.uniqueEmployees);
-            
+
             if(deptEmployeesChartInstance) deptEmployeesChartInstance.destroy();
             if(deptHoursChartInstance) deptHoursChartInstance.destroy();
 
@@ -620,7 +714,7 @@
                     options: { responsive: true, maintainAspectRatio: false, plugins: { datalabels: { display: true, color: '#1e3a5f', anchor: 'end', align: 'top', font: { weight: 'bold', size: 14 } } }, scales: { y: { beginAtZero: true, grid: { display: false } }, x: { grid: { display: false } } } }
                 });
             }
-            
+
             const ctx2 = document.getElementById('deptHoursChart')?.getContext('2d');
             if (ctx2 && hoursSorted.length > 0) {
                 deptHoursChartInstance = new Chart(ctx2, {
@@ -635,7 +729,7 @@
         function runDiagnostic() {
             let emptyIdsCount = 0;
             const trainingIds = [];
-            
+
             trainingData.enrollments.filter(e => e.enrollment_status === 'Completed').forEach(e => {
                 const id = e.employee_id?.toString().trim();
                 if (!id) emptyIdsCount++;
@@ -659,11 +753,11 @@
                 }
             });
 
-            return { 
-                totalEmployees: employees.length, 
-                totalTrainingIds: uniqueTrainingIds.length, 
+            return {
+                totalEmployees: employees.length,
+                totalTrainingIds: uniqueTrainingIds.length,
                 emptyIdsCount,
-                notFoundCount: notFoundIds.length, 
+                notFoundCount: notFoundIds.length,
                 notFoundIds,
                 noDeptCount: noDeptIds.length,
                 noDeptIds
@@ -680,9 +774,9 @@
                     document.getElementById('diagTrainingIds').textContent = result.totalTrainingIds;
                     document.getElementById('diagNotFound').textContent = result.notFoundCount;
                     document.getElementById('diagNoDept').textContent = result.noDeptCount;
-                    
+
                     let errorHtml = '';
-                    
+
                     if (result.notFoundCount === 0 && result.noDeptCount === 0 && result.emptyIdsCount === 0) {
                         errorHtml = '<div style="color:#065f46; font-weight:bold; font-size:1.1rem; padding:1rem; background:#d1fae5; border-radius:1rem;">✅ لا توجد أخطاء! جميع أكواد التدريب صحيحة ومسجل لها أقسام.</div>';
                     } else {
@@ -697,12 +791,12 @@
                         if (result.noDeptIds.length > 0) {
                             errorHtml += `<h4 style="color:#92400e; margin-bottom:0.8rem; font-size:1.1rem;">⚠️ موظفين مسجلين بالتدريب ولكن ليس لديهم قسم (Not Specified):</h4>`;
                             errorHtml += result.noDeptIds.map(id => {
-                                const empName = employees.find(e => e.id?.toString() === id)?.fullName || 'بدون اسم';
+                                const empName = employees.find(e => e.id?.toString().trim() === id)?.fullName || 'بدون اسم';
                                 return `<div style="background:white; padding:0.5rem; border-radius:0.5rem; margin-bottom:0.3rem;">🆔 كود: <strong>${id}</strong> &nbsp;|&nbsp; 👤 الاسم: ${empName}</div>`;
                             }).join('');
                         }
                     }
-                    
+
                     document.getElementById('diagMismatchList').innerHTML = errorHtml;
                 }
             }
@@ -712,17 +806,16 @@
         function buildUI() {
             let filteredSessions = filterByMonthAndQuarter(filterByTrainingType(trainingData.sessions), 'session_date');
             const hasData = filteredSessions.length > 0;
-            
+
             const stats = hasData ? calculateStats(filteredSessions) : { totalCoursesAll: 0, totalCoursesActive: 0, totalPlannedSessions: 0, totalCompletedSessions: 0, uniqueEmployees: 0, totalHours: 0, hoursPerEmployee: 0, completionRate: 0 };
             const deptStats = hasData ? calculateDepartmentStats(filteredSessions) : [];
             const coursesStats = hasData ? calculateCoursesStats(filteredSessions) : [];
             const employeesDetails = hasData ? getEmployeesDetails(filteredSessions) : [];
-            window.currentEmployeesDetails = employeesDetails; 
+            window.currentEmployeesDetails = employeesDetails;
 
             const monthText = selectedMonth !== 'all' ? monthNames[parseInt(selectedMonth)] : 'All Months';
             const quarterText = selectedQuarter !== 'all' ? selectedQuarter : 'All Quarters';
 
-            // رسالة الحالة
             let sourceBadge = '';
             if (lastLoadSource === 'firebase') {
                 sourceBadge = `<span class="cache-badge firebase">🔥 تم جلب Off Job من السيرفر </span>`;
@@ -732,7 +825,6 @@
                 sourceBadge = `<span class="cache-badge cache">⚡ تم التحميل الفوري </span>`;
             }
 
-            // محتوى الإحصائيات والرسوم البيانية
             const contentHTML = hasData ? `
                 <div class="stats-grid">
                     <div class="stat-card"><div class="stat-value">${stats.totalCoursesAll}</div><div class="stat-label">📚 Total Plans</div></div>
@@ -747,10 +839,10 @@
 
                 <div class="data-table-card">
                     <h3>🏆 Most Participating Departments in Off Job</h3>
-                    ${deptStats.length === 0 ? '<div style="text-align:center; padding:2rem;">No data</div>' : 
+                    ${deptStats.length === 0 ? '<div style="text-align:center; padding:2rem;">No data</div>' :
                     `<div class="dept-stats-grid">${deptStats.map((dept, idx) => `<div class="dept-card"><div class="dept-rank">#${idx+1}</div><div class="dept-info"><div class="dept-name">🏢 ${dept.department}</div><div class="dept-stats">📚 ${dept.sessions} Session(s) | 👥 ${dept.uniqueEmployees} Employee(s) | ⏰ ${dept.hours} Hour(s)</div></div></div>`).join('')}</div>`}
                 </div>
-                
+
                 <div class="charts-row">
                     <div class="chart-card"><h3>📊 Participating Employees by Department</h3><div style="height:350px"><canvas id="deptEmployeesChart"></canvas></div></div>
                 </div>
@@ -766,9 +858,9 @@
 
                 <div class="data-table-card">
                     <h3>📚 Off Job Trainings Executed (${monthText} - ${quarterText} ${currentYear})</h3>
-                    ${coursesStats.length === 0 ? '<div style="text-align:center; padding:2rem;">📭 No Off Job trainings executed</div>' : 
+                    ${coursesStats.length === 0 ? '<div style="text-align:center; padding:2rem;">📭 No Off Job trainings executed</div>' :
                     `<div class="table-wrapper"><table style="width:100%; border-collapse:collapse;"><thead><tr style="background:#1e3a5f; color:white;"><th style="padding:12px;">#</th><th style="padding:12px;">Course Name</th><th style="padding:12px;">Sessions</th><th style="padding:12px;">Attendees (Unique)</th><th style="padding:12px;">Total Hours</th></tr></thead><tbody>${coursesStats.map((c, i) => `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:12px; font-weight:bold;">${i+1}</td><td style="padding:12px; font-weight:500;">${c.courseName}</td><td style="padding:12px;"><span class="badge-sessions">${c.sessions}</span></td><td style="padding:12px;"><span class="badge-attendees">${c.uniqueAttendees}</span></td><td style="padding:12px;"><span class="badge-hours">${c.hours}</span></td></tr>`).join('')}</tbody></table></div>`}
-                    
+
                     <div style="text-align:center; margin-top:1.5rem; display:flex; justify-content:center; flex-wrap:wrap; gap:1rem;">
                         <button class="export-btn" id="btnExportMonthly">📤 Export Monthly Report</button>
                         <button class="export-btn-dept" id="btnExportDepts">📥 Export Participating Departments</button>
@@ -793,19 +885,19 @@
                             ${sourceBadge}
                         </div>
                     </div>
-                    
+
                     <div class="diagnostic-box" id="diagnosticBox">
                         <h3>🔍 أداة تشخيص الأخطاء (Diagnostic Tool)</h3>
                         <p style="color:#718096; margin-bottom:1rem; font-size:0.9rem;">تساعدك هذه الأداة على معرفة سبب ظهور (Not Specified) في التقرير</p>
                         <div class="stats-row">
-                            <div class="stat-item"><div class="stat-value" id="diagTotalEmp">-</div><div class="stat-label">إجمالي الداتا</div></div>
+                            <div class="stat-item"><div class="stat-value" id="diagTotalEmp">-</div><div class="stat-label">إجمالي الموظفين </div></div>
                             <div class="stat-item"><div class="stat-value" id="diagTrainingIds">-</div><div class="stat-label">موظفين تدربوا</div></div>
                             <div class="stat-item"><div class="stat-value" style="color:#c53030;" id="diagNotFound">-</div><div class="stat-label">أكواد غير موجودة</div></div>
                             <div class="stat-item"><div class="stat-value" style="color:#d97706;" id="diagNoDept">-</div><div class="stat-label">موظفين بدون قسم</div></div>
                         </div>
                         <div class="mismatch-list" id="diagMismatchList"></div>
                     </div>
-                    
+
                     <div class="filter-bar">
                         <div class="filter-group">
                             <label>📅 Year:</label>
@@ -839,53 +931,50 @@
             `;
 
             document.getElementById('app').innerHTML = html;
-            
+
             if (hasData) {
                 window.renderEmployeesTable('all');
                 setTimeout(() => initCharts(deptStats), 100);
             }
 
-            // إضافة مستمعي الأحداث
             document.getElementById('refreshBtn').addEventListener('click', window.refreshData);
-            
-            document.getElementById('yearSelect').addEventListener('change', async (e) => { 
-                currentYear = parseInt(e.target.value); 
+
+            document.getElementById('yearSelect').addEventListener('change', async (e) => {
+                currentYear = parseInt(e.target.value);
                 await loadDataByFilters();
-                buildUI(); 
+                buildUI();
             });
-            
-            document.getElementById('monthSelect').addEventListener('change', async (e) => { 
-                // عند تغيير الشهر، إعادة تعيين الربع إلى All
+
+            document.getElementById('monthSelect').addEventListener('change', async (e) => {
                 if (e.target.value !== 'all') {
                     document.getElementById('quarterSelect').value = 'all';
                     selectedQuarter = 'all';
                 }
-                selectedMonth = e.target.value; 
+                selectedMonth = e.target.value;
                 await loadDataByFilters();
-                buildUI(); 
+                buildUI();
             });
-            
-            document.getElementById('quarterSelect').addEventListener('change', async (e) => { 
-                // عند تغيير الربع، إعادة تعيين الشهر إلى All
+
+            document.getElementById('quarterSelect').addEventListener('change', async (e) => {
                 if (e.target.value !== 'all') {
                     document.getElementById('monthSelect').value = 'all';
                     selectedMonth = 'all';
                 }
-                selectedQuarter = e.target.value; 
+                selectedQuarter = e.target.value;
                 await loadDataByFilters();
-                buildUI(); 
+                buildUI();
             });
-            
+
             const deptFilter = document.getElementById('employeeDeptFilter');
             if (deptFilter) {
                 deptFilter.addEventListener('change', (e) => { window.renderEmployeesTable(e.target.value); });
             }
-            
+
             document.getElementById('logoutBtn').addEventListener('click', async () => { await signOut(auth); window.location.href = 'login.html'; });
-            
+
             const exportBtn = document.getElementById('btnExportMonthly');
             if (exportBtn) exportBtn.addEventListener('click', exportMonthlyReport);
-            
+
             const exportDeptBtn = document.getElementById('btnExportDepts');
             if (exportDeptBtn) exportDeptBtn.addEventListener('click', exportParticipatingDepartments);
         }
@@ -893,15 +982,15 @@
         window.renderEmployeesTable = (selectedDept) => {
             const employeesDetails = window.currentEmployeesDetails || [];
             let filteredEmployees = selectedDept === 'all' ? employeesDetails : employeesDetails.filter(emp => emp.department === selectedDept);
-            
+
             const container = document.getElementById('employeesTableContainer');
             if (!container) return;
-            
+
             if (filteredEmployees.length === 0) {
                 container.innerHTML = '<div style="text-align:center; padding:2rem;">📭 No participating employees</div>';
                 return;
             }
-            
+
             container.innerHTML = `
                 <div class="table-wrapper">
                     <table style="width:100%; min-width:800px;">
@@ -927,23 +1016,22 @@
             const filteredSessions = filterByMonthAndQuarter(filterByTrainingType(trainingData.sessions), 'session_date');
             const monthMap = new Map();
             for (let i = 0; i < 12; i++) monthMap.set(i, { employees: new Set(), sessions: new Set(), hours: 0 });
-            
+
             filteredSessions.forEach(session => {
                 const date = parseDateSafely(session.session_date);
                 if (isNaN(date.getTime())) return;
                 const month = date.getMonth();
-                const attendees = trainingData.enrollments.filter(e => e.session_code == session.session_code && e.enrollment_status === 'Completed');
-                const course = trainingData.courses.find(c => c.course_code == session.course_code);
+                const attendees = trainingData.enrollments.filter(e => String(e.session_code).trim() == String(session.session_code).trim() && e.enrollment_status === 'Completed');
                 const hrs = getSessionHours(session);
-                
-                attendees.forEach(a => { if (a.employee_id) monthMap.get(month).employees.add(a.employee_id.toString()); });
-                if (attendees.length > 0) monthMap.get(month).sessions.add(session.session_code);
+
+                attendees.forEach(a => { const id = a.employee_id?.toString().trim(); if (id) monthMap.get(month).employees.add(id); });
+                if (attendees.length > 0) monthMap.get(month).sessions.add(String(session.session_code).trim());
                 monthMap.get(month).hours += hrs * attendees.length;
             });
-            
+
             const dashboardData = [];
             const monthsToShow = selectedQuarter !== 'all' ? quarterMap[selectedQuarter] : (selectedMonth !== 'all' ? [parseInt(selectedMonth)] : Array.from({length: 12}, (_, i) => i));
-            
+
             monthsToShow.forEach(month => {
                 const data = monthMap.get(month);
                 if (data && (data.employees.size > 0 || data.sessions.size > 0 || data.hours > 0)) {
@@ -955,7 +1043,7 @@
             const dashRows = [['Off Job Training Report'], [''], ['Dashboard Summary'], ['Month', 'Employees Trained', 'Completed Sessions', 'Total Hours']];
             dashboardData.forEach(row => dashRows.push([row.month, row.employees, row.sessions, row.hours]));
             dashRows.push(['Total', dashboardData.reduce((s, r) => s + r.employees, 0), dashboardData.reduce((s, r) => s + r.sessions, 0), parseFloat(dashboardData.reduce((s, r) => s + r.hours, 0).toFixed(1))]);
-            
+
             XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dashRows), 'Dashboard Summary');
             XLSX.writeFile(wb, `Off Job Report - ${currentYear}.xlsx`);
         }
@@ -965,11 +1053,12 @@
             const deptData = new Map();
 
             filteredSessions.forEach(session => {
-                const attendees = trainingData.enrollments.filter(e => e.session_code == session.session_code && e.enrollment_status === 'Completed');
+                const attendees = trainingData.enrollments.filter(e => String(e.session_code).trim() == String(session.session_code).trim() && e.enrollment_status === 'Completed');
                 const hrs = getSessionHours(session);
-                
+
                 attendees.forEach(attendee => {
-                    const empId = attendee.employee_id?.toString();
+                    const empId = attendee.employee_id?.toString().trim();
+                    if (!empId) return;
                     let dept = employeeDeptMap.get(empId) || 'Not Specified';
                     if (!deptData.has(dept)) deptData.set(dept, { employees: new Set(), hours: 0 });
                     deptData.get(dept).employees.add(empId);
@@ -980,8 +1069,10 @@
             const reportData = Array.from(deptData.keys())
                 .filter(dept => dept !== 'A&G' && dept !== 'A & G')
                 .map(dept => ({
-                department: dept, employees: deptData.get(dept).employees.size, hours: parseFloat(deptData.get(dept).hours.toFixed(1))
-            })).sort((a, b) => b.hours !== a.hours ? b.hours - a.hours : b.employees - a.employees);
+                    department: dept,
+                    employees: deptData.get(dept).employees.size,
+                    hours: parseFloat(deptData.get(dept).hours.toFixed(1))
+                })).sort((a, b) => b.hours !== a.hours ? b.hours - a.hours : b.employees - a.employees);
 
             const rows = [['Participating Departments in Off Job'], [], ['Dep', 'Employees', 'Hours']];
             let totEmp = 0, totHrs = 0;
@@ -996,7 +1087,6 @@
         // ================= التهيئة والمصادقة =================
         onAuthStateChanged(auth, async (user) => {
             if (user) {
-                // تعيين الشهر الحالي كافتراضي
                 selectedMonth = new Date().getMonth().toString();
                 await loadDataByFilters();
                 buildUI();
