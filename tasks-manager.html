@@ -44,21 +44,25 @@ body:not(.is-admin) .admin-only {
 .toolbar{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
 .search-input{flex:1;min-width:200px;padding:.7rem 1rem;border:2px solid #e2e8f0;border-radius:2rem;font-size:.9rem}
 .search-input:focus{outline:none;border-color:#2b7a4b}
-.filter-select{padding:.7rem 1rem;border:2px solid #e2e8f0;border-radius:2rem;font-size:.9rem;background:#fff;cursor:pointer;min-width:150px}
+.filter-select{padding:.7rem 1rem;border:2px solid #e2e8f0;border-radius:2rem;font-size:.9rem;background:#fff;cursor:pointer;min-width:145px}
+.filter-select:focus{outline:none;border-color:#2b7a4b}
 .btn{padding:.65rem 1.2rem;border:none;border-radius:2rem;font-weight:700;cursor:pointer;font-size:.85rem;transition:.2s;display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap}
 .btn:hover{transform:translateY(-1px)}
 .btn-primary{background:#2b7a4b;color:#fff}
 .btn-primary:hover{background:#1e5a38}
 .btn-secondary{background:#4299e1;color:#fff}
+.btn-purple{background:#6b46c1;color:#fff}
+.btn-purple:hover{background:#553c9a}
 .btn-danger{background:#e53e3e;color:#fff}
 .btn-warn{background:#ed8936;color:#fff}
-.btn-sm{padding:.4rem .8rem;font-size:.78rem;border-radius:1rem}
+.btn-ghost{background:#edf2f7;color:#4a5568}
+.btn-sm{padding:.4rem .75rem;font-size:.78rem;border-radius:1rem}
 .btn-icon{width:34px;height:34px;padding:0;justify-content:center;border-radius:50%}
 
 /* Table */
 .table-card{background:#fff;border-radius:1.2rem;padding:1rem;box-shadow:0 3px 12px rgba(0,0,0,.05)}
 .table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:800px}
+table{width:100%;border-collapse:collapse;min-width:850px}
 th,td{padding:.75rem .6rem;text-align:center;border-bottom:1px solid #e2e8f0;font-size:.87rem;vertical-align:middle}
 th{background:#1e3a5f;color:#fff;font-weight:700;font-size:.82rem}
 tr:hover{background:#f7fafc}
@@ -71,6 +75,7 @@ tr:hover{background:#f7fafc}
 .sch-always{background:#e6fffa;color:#234e52}
 .sch-single{background:#fefcbf;color:#744210}
 .sch-range{background:#bee3f8;color:#2c5282}
+.sch-monthly{background:#e9d8fd;color:#44337a}
 .sch-today{background:#fed7d7;color:#822727;animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
 .date-cell{font-size:.78rem;color:#4a5568;direction:ltr;font-weight:600}
@@ -82,7 +87,7 @@ tr:hover{background:#f7fafc}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);justify-content:center;align-items:center;z-index:2000;padding:1rem;overflow-y:auto}
 .modal.open{display:flex;animation:fadeIn .2s}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-.modal-content{background:#fff;border-radius:1.2rem;padding:1.5rem;width:100%;max-width:520px;animation:slideUp .25s;max-height:95vh;overflow-y:auto}
+.modal-content{background:#fff;border-radius:1.2rem;padding:1.5rem;width:100%;max-width:540px;animation:slideUp .25s;max-height:95vh;overflow-y:auto}
 @keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
 .modal-content h3{color:#1e3a5f;margin-bottom:1rem;padding-right:.7rem;border-right:4px solid #2b7a4b}
 .modal-content label{display:block;font-weight:700;color:#1e3a5f;font-size:.85rem;margin:.9rem 0 .35rem}
@@ -90,15 +95,20 @@ tr:hover{background:#f7fafc}
 .modal-content input:focus,.modal-content textarea:focus,.modal-content select:focus{outline:none;border-color:#2b7a4b}
 .modal-content textarea{resize:vertical;min-height:60px}
 
+.info-banner{background:#ebf8ff;border:1.5px solid #90cdf4;color:#2c5282;border-radius:.75rem;padding:.65rem .85rem;font-size:.8rem;line-height:1.5;margin-bottom:.6rem;display:none}
+.info-banner.visible{display:block}
+.existing-picker-box{background:#f7fafc;border:1.5px dashed #cbd5e0;border-radius:.8rem;padding:.75rem;margin-bottom:.5rem}
+.existing-picker-box label{margin-top:0 !important;color:#4a5568 !important;font-size:.8rem !important}
+
 .checkbox-row{display:flex;align-items:center;gap:.5rem;margin-top:.8rem}
 .checkbox-row input[type=checkbox]{width:18px;height:18px;accent-color:#2b7a4b;cursor:pointer}
 .checkbox-row label{margin:0;cursor:pointer}
 
 /* Schedule Radios */
-.schedule-radios{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-top:.4rem}
+.schedule-radios{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin-top:.4rem}
 .schedule-radio{position:relative}
 .schedule-radio input{position:absolute;opacity:0;pointer-events:none}
-.schedule-radio label{display:block;padding:.7rem .5rem;text-align:center;border:2px solid #e2e8f0;border-radius:.7rem;cursor:pointer;font-size:.82rem;font-weight:700;color:#4a5568;transition:.15s;margin:0}
+.schedule-radio label{display:block;padding:.65rem .4rem;text-align:center;border:2px solid #e2e8f0;border-radius:.7rem;cursor:pointer;font-size:.8rem;font-weight:700;color:#4a5568;transition:.15s;margin:0}
 .schedule-radio input:checked + label{background:#ebf8ff;border-color:#3182ce;color:#2c5282}
 .schedule-radio label:hover{border-color:#a0aec0}
 
@@ -144,7 +154,7 @@ tr:hover{background:#f7fafc}
   .toolbar{flex-direction:column;align-items:stretch}
   .btn{justify-content:center}
   .modal-buttons{flex-direction:column}
-  .schedule-radios{grid-template-columns:1fr}
+  .schedule-radios{grid-template-columns:1fr 1fr}
   .date-range-row{grid-template-columns:1fr}
 }
 </style>
@@ -152,7 +162,7 @@ tr:hover{background:#f7fafc}
 <body>
 
 <div class="navbar">
-  <div class="logo"><h2>📚 إدارة <span>مواضيع</span> الـ  Task of the Day</h2></div>
+  <div class="logo"><h2>📚 إدارة <span>مواضيع</span> الـ Task of the Day</h2></div>
   <div class="nav-links">
     <a href="index.html" class="home">🏠 الرئيسية</a>
     <a href="task.html" class="spot">🎯 Spot Check</a>
@@ -189,16 +199,35 @@ tr:hover{background:#f7fafc}
   <!-- Toolbar -->
   <div class="toolbar">
     <input type="text" id="searchInput" class="search-input"
-           placeholder="🔍 ابحث في المواضيع ثم اضغط Enter..."
+           placeholder="🔍 ابحث في المواضيع..."
            onkeydown="if(event.key==='Enter'){renderTable();}">
     <select id="statusFilter" class="filter-select" onchange="renderTable()">
       <option value="all">كل الحالات</option>
       <option value="active">✅ نشطة فقط</option>
       <option value="inactive">⏸️ معطّلة فقط</option>
       <option value="today">🔥 مواضيع اليوم</option>
-      <option value="upcoming">📅 قادمة</option>
+      <option value="upcoming">📅 قادمة / متكررة</option>
+      <option value="monthly">🔁 تكرار شهري</option>
       <option value="past">🕓 سابقة</option>
     </select>
+    <!-- ✅ فلتر الشهر -->
+    <select id="monthFilter" class="filter-select" onchange="renderTable()">
+      <option value="all">🗓️ كل الشهور</option>
+      <option value="current">⭐ الشهر الحالي</option>
+      <option value="01">يناير (1)</option>
+      <option value="02">فبراير (2)</option>
+      <option value="03">مارس (3)</option>
+      <option value="04">أبريل (4)</option>
+      <option value="05">مايو (5)</option>
+      <option value="06">يونيو (6)</option>
+      <option value="07">يوليو (7)</option>
+      <option value="08">أغسطس (8)</option>
+      <option value="09">سبتمبر (9)</option>
+      <option value="10">أكتوبر (10)</option>
+      <option value="11">نوفمبر (11)</option>
+      <option value="12">ديسمبر (12)</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" id="resetFiltersBtn" onclick="resetFilters()" style="display:none" title="إعادة ضبط الفلاتر">✖️ مسح الفلتر</button>
     <!-- ✅ admin-only -->
     <button class="btn btn-primary admin-only" onclick="openAddModal()">➕ إضافة موضوع</button>
     <button class="btn btn-secondary btn-icon" onclick="refreshData()" title="تحديث">🔄</button>
@@ -212,10 +241,10 @@ tr:hover{background:#f7fafc}
           <tr>
             <th style="width:50px">#</th>
             <th style="text-align:right">الموضوع / Standard</th>
-            <th style="width:160px">📅 الجدولة</th>
+            <th style="width:185px">📅 الجدولة</th>
             <th style="width:110px">الحالة</th>
             <!-- ✅ admin-only -->
-            <th class="admin-only" style="width:220px">العمليات</th>
+            <th class="admin-only" style="width:280px">العمليات</th>
           </tr>
         </thead>
         <tbody id="tableBody">
@@ -231,6 +260,19 @@ tr:hover{background:#f7fafc}
 <div class="modal" id="editModal">
   <div class="modal-content">
     <h3 id="modalTitle">➕ إضافة موضوع جديد</h3>
+
+    <!-- ✅ تنبيه الحفاظ على السجل القديم عند النسخ لتاريخ جديد -->
+    <div id="copyNoticeBanner" class="info-banner">
+      📌 <strong>إضافة كسجل جديد:</strong> سيتم جدولة هذا الموضوع للتاريخ الجديد مع الحفاظ على السجل الأصلي وبياناته السابقة كاملة دون تعديل.
+    </div>
+
+    <!-- ✅ اختيار تاسك موجود حالياً -->
+    <div id="existingTaskPickerBox" class="existing-picker-box" style="display:none">
+      <label for="existingTaskSelect">📂 أو اختر من المواضيع الموجودة حالياً لجدولته في تاريخ جديد:</label>
+      <select id="existingTaskSelect" onchange="onSelectExistingTask()">
+        <option value="">-- موضوع جديد يدوياً --</option>
+      </select>
+    </div>
 
     <label>📝 اسم الموضوع / Standard *</label>
     <input type="text" id="taskName" maxlength="120" placeholder="مثال: Telephone Standards">
@@ -251,6 +293,10 @@ tr:hover{background:#f7fafc}
       <div class="schedule-radio">
         <input type="radio" name="scheduleType" id="schRange" value="range" onchange="onScheduleChange()">
         <label for="schRange">📆 فترة</label>
+      </div>
+      <div class="schedule-radio">
+        <input type="radio" name="scheduleType" id="schMonthly" value="monthly" onchange="onScheduleChange()">
+        <label for="schMonthly">🔁 تكرار شهري</label>
       </div>
     </div>
 
@@ -276,6 +322,18 @@ tr:hover{background:#f7fafc}
           <label>📅 إلى تاريخ</label>
           <input type="date" id="taskToDate">
         </div>
+      </div>
+    </div>
+
+    <!-- ✅ Monthly Recurring Day -->
+    <div id="monthlyDateField" class="date-field">
+      <label>🗓️ يتكرر في نفس اليوم من كل شهر</label>
+      <select id="taskMonthlyDay"></select>
+      <div class="checkbox-row" style="margin-top:.55rem">
+        <input type="checkbox" id="taskMonthlyLastDayFallback" checked>
+        <label for="taskMonthlyLastDayFallback" style="font-size:.78rem;color:#4a5568;font-weight:600">
+          تفعيله في آخر يوم بالشهر إذا كان الشهر أقصر (مثل يوم 31 في فبراير)
+        </label>
       </div>
     </div>
 
@@ -330,6 +388,26 @@ const todayISO = () => {
   return `${y}-${m}-${day}`;
 };
 
+const currentMonthStr = () => String(new Date().getMonth() + 1).padStart(2, '0');
+
+/* ✅ توحيد صيغة التاريخ سواء كان نصاً أو Firestore Timestamp */
+function normalizeDateISO(val) {
+  if (!val) return '';
+  if (typeof val === 'object') {
+    const d = typeof val.toDate === 'function'
+      ? val.toDate()
+      : (val.seconds ? new Date(val.seconds * 1000) : null);
+    if (!d || isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  const str = String(val).trim();
+  const match = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (match) {
+    return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+  }
+  return '';
+}
+
 function toast(msg, type='') {
   const t = document.createElement('div');
   t.className = 'toast ' + type;
@@ -344,9 +422,22 @@ function escapeHtml(s) {
 }
 
 function fmtDateShort(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso + 'T00:00:00');
+  const clean = normalizeDateISO(iso);
+  if (!clean) return '—';
+  const d = new Date(clean + 'T00:00:00');
   return d.toLocaleDateString('ar-EG', {day:'2-digit',month:'short',year:'numeric'});
+}
+
+function isMonthlyToday(t) {
+  const day = Number(t.scheduleDay);
+  if (!day || day < 1 || day > 31) return false;
+  const now = new Date();
+  const todayDay = now.getDate();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const effectiveDay = (t.monthlyLastDayFallback !== false && day > daysInMonth)
+    ? daysInMonth
+    : day;
+  return todayDay === effectiveDay;
 }
 
 function getScheduleState(t) {
@@ -356,19 +447,27 @@ function getScheduleState(t) {
   const today = todayISO();
 
   if (type === 'single') {
-    if (!t.scheduleDate) return 'always';
-    if (t.scheduleDate === today) return 'today';
-    if (t.scheduleDate > today) return 'upcoming';
+    const sDate = normalizeDateISO(t.scheduleDate);
+    if (!sDate) return 'always';
+    if (sDate === today) return 'today';
+    if (sDate > today) return 'upcoming';
     return 'past';
   }
 
   if (type === 'range') {
-    if (!t.scheduleFrom && !t.scheduleTo) return 'always';
-    const from = t.scheduleFrom || '0000-01-01';
-    const to   = t.scheduleTo   || '9999-12-31';
+    const sFrom = normalizeDateISO(t.scheduleFrom);
+    const sTo   = normalizeDateISO(t.scheduleTo);
+    if (!sFrom && !sTo) return 'always';
+    const from = sFrom || '0000-01-01';
+    const to   = sTo   || '9999-12-31';
     if (today >= from && today <= to) return 'today';
     if (today < from) return 'upcoming';
     return 'past';
+  }
+
+  if (type === 'monthly') {
+    if (!t.scheduleDay) return 'always';
+    return isMonthlyToday(t) ? 'today' : 'upcoming';
   }
 
   return 'always';
@@ -379,24 +478,69 @@ function getScheduleLabel(t) {
   if (type === 'always') return { text:'♾️ دائم', cls:'sch-always' };
 
   if (type === 'single') {
-    if (!t.scheduleDate) return { text:'♾️ دائم', cls:'sch-always' };
+    const sDate = normalizeDateISO(t.scheduleDate);
+    if (!sDate) return { text:'♾️ دائم', cls:'sch-always' };
     const state = getScheduleState(t);
     const cls = state === 'today' ? 'sch-today' : 'sch-single';
     const prefix = state === 'today' ? '🔥 ' : '';
-    return { text: prefix + fmtDateShort(t.scheduleDate), cls };
+    return { text: prefix + fmtDateShort(sDate), cls };
   }
 
   if (type === 'range') {
-    if (!t.scheduleFrom && !t.scheduleTo) return { text:'♾️ دائم', cls:'sch-always' };
+    const sFrom = normalizeDateISO(t.scheduleFrom);
+    const sTo   = normalizeDateISO(t.scheduleTo);
+    if (!sFrom && !sTo) return { text:'♾️ دائم', cls:'sch-always' };
     const state = getScheduleState(t);
     const cls = state === 'today' ? 'sch-today' : 'sch-range';
     const prefix = state === 'today' ? '🔥 ' : '';
-    const from = t.scheduleFrom ? fmtDateShort(t.scheduleFrom) : '…';
-    const to   = t.scheduleTo   ? fmtDateShort(t.scheduleTo)   : '…';
+    const from = sFrom ? fmtDateShort(sFrom) : '…';
+    const to   = sTo   ? fmtDateShort(sTo)   : '…';
     return { text: `${prefix}${from} → ${to}`, cls };
   }
 
+  if (type === 'monthly') {
+    const day = Number(t.scheduleDay);
+    if (!day) return { text:'♾️ دائم', cls:'sch-always' };
+    const state = getScheduleState(t);
+    const cls = state === 'today' ? 'sch-today' : 'sch-monthly';
+    const prefix = state === 'today' ? '🔥 ' : '🔁 ';
+    return { text: `${prefix}يوم ${day} من كل شهر`, cls };
+  }
+
   return { text:'—', cls:'' };
+}
+
+/* ✅ فحص تطابق التاسك مع الشهر المختار */
+function matchesMonthFilter(t, monthVal) {
+  if (!monthVal || monthVal === 'all') return true;
+  const targetMonth = monthVal === 'current' ? currentMonthStr() : monthVal;
+  const targetNum = Number(targetMonth);
+  const type = t.scheduleType || 'always';
+
+  if (type === 'always') return false;
+  if (type === 'monthly') return true;
+
+  if (type === 'single') {
+    const sDate = normalizeDateISO(t.scheduleDate);
+    return Boolean(sDate && sDate.split('-')[1] === targetMonth);
+  }
+
+  if (type === 'range') {
+    const sFrom = normalizeDateISO(t.scheduleFrom);
+    const sTo   = normalizeDateISO(t.scheduleTo);
+    if (!sFrom && !sTo) return false;
+    const from = sFrom || sTo;
+    const to   = sTo   || sFrom;
+    const [fromY, fromM] = from.split('-').map(Number);
+    const [toY, toM]     = to.split('-').map(Number);
+
+    if (toY - fromY > 1) return true;
+    if (toY === fromY) return targetNum >= fromM && targetNum <= toM;
+    if (toM >= fromM) return true;
+    return targetNum >= fromM || targetNum <= toM;
+  }
+
+  return false;
 }
 
 /* ===================== Load ===================== */
@@ -423,10 +567,22 @@ function renderStats() {
   document.getElementById('statToday').textContent = todayCount;
 }
 
-function renderTable() {
+window.resetFilters = function() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('statusFilter').value = 'all';
+  document.getElementById('monthFilter').value = 'all';
+  renderTable();
+};
+
+window.renderTable = function renderTable() {
   renderStats();
-  const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
-  const status = document.getElementById('statusFilter').value;
+  const q = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+  const status = document.getElementById('statusFilter')?.value || 'all';
+  const monthVal = document.getElementById('monthFilter')?.value || 'all';
+
+  const hasActiveFilter = Boolean(q || status !== 'all' || monthVal !== 'all');
+  const resetBtn = document.getElementById('resetFiltersBtn');
+  if (resetBtn) resetBtn.style.display = hasActiveFilter ? 'inline-flex' : 'none';
 
   let filtered = [...tasks];
   if (q) {
@@ -438,41 +594,47 @@ function renderTable() {
   if (status === 'inactive') filtered = filtered.filter(t => t.isActive === false);
   if (status === 'today')    filtered = filtered.filter(t => getScheduleState(t) === 'today');
   if (status === 'upcoming') filtered = filtered.filter(t => getScheduleState(t) === 'upcoming');
+  if (status === 'monthly')  filtered = filtered.filter(t => (t.scheduleType || 'always') === 'monthly');
   if (status === 'past')     filtered = filtered.filter(t => getScheduleState(t) === 'past');
+
+  if (monthVal !== 'all') {
+    filtered = filtered.filter(t => matchesMonthFilter(t, monthVal));
+  }
 
   /* ✅ ترتيب حسب التاريخ */
   const getSortDate = (t) => {
     const type = t.scheduleType || 'always';
-    if (type === 'single' && t.scheduleDate) return t.scheduleDate;
-    if (type === 'range') return t.scheduleFrom || t.scheduleTo || '';
-    return ''; // دائم
+    if (type === 'single') return normalizeDateISO(t.scheduleDate);
+    if (type === 'range') return normalizeDateISO(t.scheduleFrom) || normalizeDateISO(t.scheduleTo) || '';
+    if (type === 'monthly' && t.scheduleDay) {
+      const now = new Date();
+      const day = Number(t.scheduleDay);
+      const y = now.getFullYear();
+      const m = now.getMonth() + (day < now.getDate() ? 1 : 0);
+      const target = new Date(y, m, Math.min(day, 28));
+      return `${target.getFullYear()}-${String(target.getMonth()+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    }
+    return '';
   };
 
   const stateOrder = { today: 0, upcoming: 1, always: 2, past: 3 };
 
   filtered.sort((a, b) => {
-    // 1) النشطة أولاً
     const aActive = a.isActive !== false ? 0 : 1;
     const bActive = b.isActive !== false ? 0 : 1;
     if (aActive !== bActive) return aActive - bActive;
 
-    // 2) حسب الحالة (اليوم → قادم → دائم → سابق)
     const aState = stateOrder[getScheduleState(a)] ?? 99;
     const bState = stateOrder[getScheduleState(b)] ?? 99;
     if (aState !== bState) return aState - bState;
 
-    // 3) داخل نفس الحالة: حسب التاريخ
     const aDate = getSortDate(a);
     const bDate = getSortDate(b);
 
-    // لو الاتنين دائم → ترتيب أبجدي
     if (!aDate && !bDate) return (a.name||'').localeCompare(b.name||'', 'ar');
-
-    // دائم بعد اللي له تاريخ في نفس الحالة (احتياطي)
     if (!aDate) return 1;
     if (!bDate) return -1;
 
-    // القادم: الأقرب أولاً | السابق: الأحدث أولاً
     const state = getScheduleState(a);
     if (state === 'upcoming') return aDate.localeCompare(bDate);
     if (state === 'past')     return bDate.localeCompare(aDate);
@@ -489,7 +651,7 @@ function renderTable() {
     const isActive = t.isActive !== false;
     const sched = getScheduleLabel(t);
     const state = getScheduleState(t);
-    const dimmed = state === 'past' ? 'opacity:.6' : '';
+    const dimmed = state === 'past' ? 'opacity:.65' : '';
 
     return `
       <tr style="${dimmed}">
@@ -506,23 +668,36 @@ function renderTable() {
         </td>
         <td class="admin-only">
           <div class="action-btns">
+            <button class="btn btn-purple btn-sm" onclick="openDuplicateScheduleModal('${t.id}')" title="إضافة هذا الموضوع لتاريخ جديد مع الحفاظ على السجل الحالي">📋 جدولة لتاريخ</button>
             <button class="btn btn-secondary btn-sm" onclick="openEditModal('${t.id}')">✏️ تعديل</button>
-            <button class="btn ${isActive?'btn-warn':'btn-primary'} btn-sm" onclick="toggleActive('${t.id}')">
+            <button class="btn ${isActive?'btn-warn':'btn-primary'} btn-sm" onclick="toggleActive('${t.id}')" title="${isActive?'تعطيل':'تنشيط'}">
               ${isActive?'⏸️':'✅'}
             </button>
-            <button class="btn btn-danger btn-sm" onclick="openDeleteModal('${t.id}')">🗑️</button>
+            <button class="btn btn-danger btn-sm" onclick="openDeleteModal('${t.id}')" title="حذف">🗑️</button>
           </div>
         </td>
       </tr>
     `;
   }).join('');
-}
+};
 
 /* ===================== Schedule UI ===================== */
+function initMonthlyDaySelect() {
+  const sel = document.getElementById('taskMonthlyDay');
+  if (!sel || sel.options.length > 0) return;
+  for (let d = 1; d <= 31; d++) {
+    const opt = document.createElement('option');
+    opt.value = String(d);
+    opt.textContent = `يوم ${d} من كل شهر`;
+    sel.appendChild(opt);
+  }
+}
+
 window.onScheduleChange = function() {
   const type = document.querySelector('input[name="scheduleType"]:checked').value;
   document.getElementById('singleDateField').classList.toggle('visible', type === 'single');
   document.getElementById('rangeDateField').classList.toggle('visible', type === 'range');
+  document.getElementById('monthlyDateField').classList.toggle('visible', type === 'monthly');
 
   if (type === 'single' && !document.getElementById('taskSingleDate').value) {
     document.getElementById('taskSingleDate').value = todayISO();
@@ -530,13 +705,21 @@ window.onScheduleChange = function() {
   if (type === 'range' && !document.getElementById('taskFromDate').value) {
     document.getElementById('taskFromDate').value = todayISO();
   }
+  if (type === 'monthly') {
+    const singleVal = document.getElementById('taskSingleDate').value;
+    const daySel = document.getElementById('taskMonthlyDay');
+    if (singleVal) {
+      daySel.value = String(Number(singleVal.slice(8, 10)));
+    } else if (!daySel.value) {
+      daySel.value = String(new Date().getDate());
+    }
+  }
 };
 
 window.setQuickDate = function(when) {
   const input = document.getElementById('taskSingleDate');
   const d = new Date();
-  if (when === 'today') { /* today */ }
-  else if (when === 'tomorrow') d.setDate(d.getDate() + 1);
+  if (when === 'tomorrow') d.setDate(d.getDate() + 1);
   else if (when === '+7') d.setDate(d.getDate() + 7);
   const y = d.getFullYear();
   const m = String(d.getMonth()+1).padStart(2,'0');
@@ -544,12 +727,66 @@ window.setQuickDate = function(when) {
   input.value = `${y}-${m}-${day}`;
 };
 
-/* ===================== Add/Edit ===================== */
+function populateExistingTasksSelect(selectedId = '') {
+  const sel = document.getElementById('existingTaskSelect');
+  if (!sel) return;
+
+  const uniqueByName = new Map();
+  tasks.forEach(t => {
+    const key = (t.name || '').trim().toLowerCase();
+    if (key && !uniqueByName.has(key)) {
+      uniqueByName.set(key, t);
+    }
+  });
+
+  const sorted = Array.from(uniqueByName.values())
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+
+  sel.innerHTML = '<option value="">-- موضوع جديد يدوياً --</option>' +
+    sorted.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+
+  if (selectedId) {
+    const target = tasks.find(x => String(x.id) === String(selectedId));
+    const match = target ? uniqueByName.get((target.name || '').trim().toLowerCase()) : null;
+    if (match) sel.value = match.id;
+  }
+}
+
+window.onSelectExistingTask = function() {
+  const sel = document.getElementById('existingTaskSelect');
+  const banner = document.getElementById('copyNoticeBanner');
+  const chosenId = sel.value;
+
+  if (!chosenId) {
+    banner.classList.remove('visible');
+    return;
+  }
+
+  const t = tasks.find(x => String(x.id) === String(chosenId));
+  if (!t) return;
+
+  document.getElementById('taskName').value = t.name || '';
+  document.getElementById('taskDesc').value = t.description || '';
+  document.getElementById('taskActive').checked = true;
+  banner.classList.add('visible');
+
+  if (document.getElementById('schAlways').checked) {
+    document.getElementById('schSingle').checked = true;
+    onScheduleChange();
+  }
+  setTimeout(() => document.getElementById('taskSingleDate')?.focus(), 80);
+};
+
+/* ===================== Add / Duplicate / Edit ===================== */
 window.openAddModal = function() {
   if (!isAdminUser) { toast('⛔ للأدمن فقط', 'error'); return; }
 
   editingId = null;
   document.getElementById('modalTitle').textContent = '➕ إضافة موضوع جديد';
+  document.getElementById('copyNoticeBanner').classList.remove('visible');
+  document.getElementById('existingTaskPickerBox').style.display = tasks.length > 0 ? 'block' : 'none';
+  populateExistingTasksSelect('');
+
   document.getElementById('taskName').value = '';
   document.getElementById('taskDesc').value = '';
   document.getElementById('taskActive').checked = true;
@@ -557,10 +794,41 @@ window.openAddModal = function() {
   document.getElementById('taskSingleDate').value = '';
   document.getElementById('taskFromDate').value = '';
   document.getElementById('taskToDate').value = '';
+  document.getElementById('taskMonthlyDay').value = String(new Date().getDate());
+  document.getElementById('taskMonthlyLastDayFallback').checked = true;
   document.getElementById('saveBtn').textContent = '💾 حفظ';
   onScheduleChange();
   document.getElementById('editModal').classList.add('open');
   setTimeout(()=>document.getElementById('taskName').focus(), 100);
+};
+
+window.openDuplicateScheduleModal = function(id) {
+  if (!isAdminUser) { toast('⛔ للأدمن فقط', 'error'); return; }
+
+  const t = tasks.find(x => String(x.id) === String(id));
+  if (!t) return;
+
+  editingId = null;
+  document.getElementById('modalTitle').textContent = '📋 جدولة موضوع موجود لتاريخ جديد';
+  document.getElementById('copyNoticeBanner').classList.add('visible');
+  document.getElementById('existingTaskPickerBox').style.display = 'block';
+  populateExistingTasksSelect(t.id);
+
+  document.getElementById('taskName').value = t.name || '';
+  document.getElementById('taskDesc').value = t.description || '';
+  document.getElementById('taskActive').checked = true;
+
+  document.getElementById('schSingle').checked = true;
+  document.getElementById('taskSingleDate').value = todayISO();
+  document.getElementById('taskFromDate').value = '';
+  document.getElementById('taskToDate').value = '';
+  document.getElementById('taskMonthlyDay').value = String(t.scheduleDay || new Date().getDate());
+  document.getElementById('taskMonthlyLastDayFallback').checked = t.monthlyLastDayFallback !== false;
+
+  document.getElementById('saveBtn').textContent = '💾 إضافة للتاريخ الجديد';
+  onScheduleChange();
+  document.getElementById('editModal').classList.add('open');
+  setTimeout(()=>document.getElementById('taskSingleDate').focus(), 100);
 };
 
 window.openEditModal = function(id) {
@@ -570,18 +838,25 @@ window.openEditModal = function(id) {
   if (!t) return;
   editingId = t.id;
   document.getElementById('modalTitle').textContent = '✏️ تعديل الموضوع';
+  document.getElementById('copyNoticeBanner').classList.remove('visible');
+  document.getElementById('existingTaskPickerBox').style.display = 'none';
+
   document.getElementById('taskName').value = t.name || '';
   document.getElementById('taskDesc').value = t.description || '';
   document.getElementById('taskActive').checked = t.isActive !== false;
 
   const type = t.scheduleType || 'always';
-  document.getElementById(type === 'single' ? 'schSingle'
-        : type === 'range'  ? 'schRange'
-        : 'schAlways').checked = true;
+  const radioId = type === 'single'  ? 'schSingle'
+                : type === 'range'   ? 'schRange'
+                : type === 'monthly' ? 'schMonthly'
+                : 'schAlways';
+  document.getElementById(radioId).checked = true;
 
-  document.getElementById('taskSingleDate').value = t.scheduleDate || '';
-  document.getElementById('taskFromDate').value = t.scheduleFrom || '';
-  document.getElementById('taskToDate').value = t.scheduleTo || '';
+  document.getElementById('taskSingleDate').value = normalizeDateISO(t.scheduleDate);
+  document.getElementById('taskFromDate').value = normalizeDateISO(t.scheduleFrom);
+  document.getElementById('taskToDate').value = normalizeDateISO(t.scheduleTo);
+  document.getElementById('taskMonthlyDay').value = String(t.scheduleDay || new Date().getDate());
+  document.getElementById('taskMonthlyLastDayFallback').checked = t.monthlyLastDayFallback !== false;
 
   document.getElementById('saveBtn').textContent = '💾 حفظ التعديلات';
   onScheduleChange();
@@ -604,13 +879,19 @@ window.saveTask = async function() {
 
   if (!name) { toast('❌ أدخل اسم الموضوع', 'error'); return; }
 
-  const schedule = { scheduleType };
+  const schedule = {
+    scheduleType,
+    scheduleDate: '',
+    scheduleFrom: '',
+    scheduleTo: '',
+    scheduleDay: null,
+    monthlyLastDayFallback: true
+  };
+
   if (scheduleType === 'single') {
     const d = document.getElementById('taskSingleDate').value;
     if (!d) { toast('❌ اختر التاريخ', 'error'); return; }
     schedule.scheduleDate = d;
-    schedule.scheduleFrom = '';
-    schedule.scheduleTo = '';
   } else if (scheduleType === 'range') {
     const from = document.getElementById('taskFromDate').value;
     const to   = document.getElementById('taskToDate').value;
@@ -618,22 +899,23 @@ window.saveTask = async function() {
     if (to < from) { toast('❌ تاريخ النهاية قبل البداية', 'error'); return; }
     schedule.scheduleFrom = from;
     schedule.scheduleTo = to;
-    schedule.scheduleDate = '';
-  } else {
-    schedule.scheduleDate = '';
-    schedule.scheduleFrom = '';
-    schedule.scheduleTo = '';
+  } else if (scheduleType === 'monthly') {
+    const day = Number(document.getElementById('taskMonthlyDay').value);
+    if (!day || day < 1 || day > 31) { toast('❌ اختر يوم الشهر', 'error'); return; }
+    schedule.scheduleDay = day;
+    schedule.monthlyLastDayFallback = document.getElementById('taskMonthlyLastDayFallback').checked;
   }
 
   const dup = tasks.find(t =>
     String(t.id) !== String(editingId) &&
     (t.name||'').toLowerCase().trim() === name.toLowerCase() &&
     (t.scheduleType || 'always') === scheduleType &&
-    (t.scheduleDate || '') === (schedule.scheduleDate || '') &&
-    (t.scheduleFrom || '') === (schedule.scheduleFrom || '') &&
-    (t.scheduleTo   || '') === (schedule.scheduleTo   || '')
+    normalizeDateISO(t.scheduleDate) === (schedule.scheduleDate || '') &&
+    normalizeDateISO(t.scheduleFrom) === (schedule.scheduleFrom || '') &&
+    normalizeDateISO(t.scheduleTo)   === (schedule.scheduleTo   || '') &&
+    Number(t.scheduleDay || 0) === Number(schedule.scheduleDay || 0)
   );
-  if (dup) { toast('⚠️ يوجد موضوع بنفس الاسم والجدولة', 'warn'); return; }
+  if (dup) { toast('⚠️ يوجد سجل مطابق بنفس الاسم ونفس التاريخ/الجدولة بالفعل', 'warn'); return; }
 
   try {
     if (editingId) {
@@ -648,7 +930,7 @@ window.saveTask = async function() {
         created_by: auth.currentUser?.uid || 'unknown'
       };
       await DB.insert('tasks', newTask);
-      toast('✅ تمت إضافة الموضوع');
+      toast('✅ تمت إضافة السجل بنجاح');
     }
     closeModal();
     await loadTasks();
@@ -896,26 +1178,26 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeModal(); closeDeleteModal(); }
 });
 
-/* ===================== ✅ Search on Enter ===================== */
+/* ===================== ✅ Live Search & Filters Binding ===================== */
 function initSearchBehavior() {
   const input = document.getElementById('searchInput');
-  if (!input) return;
-
-  // عند مسح الحقل → أعد العرض تلقائياً
-  input.addEventListener('input', () => {
-    if (input.value.trim() === '') {
-      renderTable();
-    }
-  });
+  if (input) {
+    let timer = null;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => renderTable(), 180);
+    });
+  }
+  document.getElementById('statusFilter')?.addEventListener('change', renderTable);
+  document.getElementById('monthFilter')?.addEventListener('change', renderTable);
 }
 
 /* ===================== Init ===================== */
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.href = 'login.html'; return; }
 
-  // ✅ فحص دور المستخدم (بدون منع الدخول)
   try {
-    await DB.refresh('users').catch(() => null);   // تجنّب كاش قديم
+    await DB.refresh('users').catch(() => null);
     const userDoc = await DB.get('users', user.uid);
     const role = userDoc?.role || '';
     isAdminUser = ['admin', 'Admin'].includes(role);
@@ -924,10 +1206,8 @@ onAuthStateChanged(auth, async (user) => {
     isAdminUser = false;
   }
 
-  // ✅ إضافة/إزالة كلاس is-admin على body
   document.body.classList.toggle('is-admin', isAdminUser);
-
-  // ✅ تهيئة سلوك البحث
+  initMonthlyDaySelect();
   initSearchBehavior();
 
   await loadTasks();
