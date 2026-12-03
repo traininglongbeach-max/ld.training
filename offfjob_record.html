@@ -123,6 +123,106 @@
         .toast-msg { position: fixed; bottom: 1rem; right: 1rem; left: 1rem; background: #2b7a4b; color: white; padding: 0.6rem; border-radius: 2rem; text-align: center; z-index: 1000; font-size: 0.8rem; max-width: calc(100% - 2rem); margin: 0 auto; }
         .toast-msg.error { background: #e53e3e; }
         .toast-msg.warn { background: #ed8936; }
+
+        .tabs-bar { display: flex; gap: 0.6rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+        .tab-btn {
+            background: white;
+            color: #1e3a5f;
+            border: 2px solid #cbd5e0;
+            padding: 0.65rem 1.3rem;
+            border-radius: 2rem;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .tab-btn:hover { background: #edf2f7; transform: translateY(-1px); }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #1e3a5f, #2b7a4b);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 4px 10px rgba(30, 58, 95, 0.25);
+        }
+
+        .grades-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            margin-bottom: 1.5rem;
+        }
+        .grades-card h3 { color: #1e3a5f; margin-bottom: 1rem; font-size: 1.05rem; }
+        .grades-search-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            align-items: flex-end;
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 0.8rem;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1rem;
+        }
+        .grades-search-row .form-group { flex: 1; min-width: 220px; margin-bottom: 0; }
+        .session-meta-bar {
+            background: linear-gradient(135deg, #ebf8ff, #f0fff4);
+            border: 1px solid #bee3f8;
+            border-radius: 0.8rem;
+            padding: 0.85rem 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: space-between;
+            align-items: center;
+            color: #1e3a5f;
+            font-size: 0.85rem;
+        }
+        .grades-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+        }
+        .grades-toolbar input { max-width: 300px; }
+        .grades-table-wrap {
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.8rem;
+        }
+        .grades-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 880px;
+        }
+        .grades-table th, .grades-table td {
+            padding: 0.65rem 0.6rem;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: center;
+            font-size: 0.82rem;
+        }
+        .grades-table th {
+            background: #1e3a5f;
+            color: white;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .grades-table tr:nth-child(even) { background: #f8fafc; }
+        .grades-table tr.row-dirty { background: #fefcbf !important; }
+        .grades-table input, .grades-table select {
+            padding: 0.4rem 0.5rem;
+            font-size: 0.8rem;
+            border-radius: 0.5rem;
+            border: 1px solid #cbd5e0;
+        }
+        .grades-table input[type="number"] { width: 85px; text-align: center; }
+        .grades-table input[type="date"] { width: 135px; }
+        .grades-table input[type="text"] { min-width: 140px; }
+        .grades-table select { min-width: 120px; }
+        .row-actions { display: flex; gap: 0.35rem; justify-content: center; }
+        .row-actions button { padding: 0.35rem 0.65rem; font-size: 0.75rem; }
     </style>
 </head>
 <body>
@@ -143,6 +243,11 @@
         let employeesList = [];
         let enrollments = [];
         let searchTerm = "";
+        let activeTab = "main"; // "main" | "grades"
+        let selectedGradeSessionCode = "";
+        let selectedGradeDateFilter = "";
+        let gradeEmployeeFilter = "";
+        let isSavingGrades = false;
 
         // ===== أقفال الحفظ لمنع الضغط المزدوج (Race Condition) =====
         let isSavingCourse = false;
@@ -874,6 +979,320 @@
         window.searchData = () => { searchTerm = document.getElementById('searchInput')?.value.trim() || ""; renderPage(); };
         window.clearSearch = () => { document.getElementById('searchInput').value = ''; searchTerm = ''; renderPage(); };
 
+
+        // ===== تبويب تعديل الدرجات وبيانات الجلسة =====
+        window.switchTab = (tab) => {
+            activeTab = tab;
+            renderPage();
+        };
+
+        window.loadSessionForGrades = (codeOverride = null) => {
+            const inputVal = codeOverride !== null
+                ? String(codeOverride).trim()
+                : (document.getElementById('gradeSessionSelect')?.value.trim() || document.getElementById('gradeSessionSearchInput')?.value.trim() || '');
+
+            if (!inputVal) {
+                showToast('⚠️ يرجى إدخال أو اختيار كود الجلسة', true);
+                return;
+            }
+            const foundSession = findExistingSession(inputVal);
+            if (!foundSession) {
+                showToast(`❌ لم يتم العثور على جلسة بالكود ${inputVal}`, true);
+                return;
+            }
+            selectedGradeSessionCode = String(foundSession.session_code).trim();
+            gradeEmployeeFilter = '';
+            renderPage();
+        };
+
+        window.onGradeSessionSearchEnter = (e) => {
+            if (e.key === 'Enter') window.loadSessionForGrades();
+        };
+
+        window.onGradeDateFilterChange = (dateVal) => {
+            selectedGradeDateFilter = (dateVal || '').trim();
+            if (selectedGradeDateFilter) {
+                const matching = sessions.filter(s => String(s.session_date || '').trim() === selectedGradeDateFilter);
+                if (matching.length === 1) {
+                    selectedGradeSessionCode = String(matching[0].session_code).trim();
+                    gradeEmployeeFilter = '';
+                } else if (matching.length > 0 && selectedGradeSessionCode) {
+                    const stillMatches = matching.some(s => String(s.session_code).trim() === selectedGradeSessionCode);
+                    if (!stillMatches) selectedGradeSessionCode = '';
+                } else if (matching.length === 0) {
+                    selectedGradeSessionCode = '';
+                    showToast(`📭 لا توجد جلسات مسجلة بتاريخ ${selectedGradeDateFilter}`, false, true);
+                }
+            }
+            renderPage();
+        };
+
+        window.clearGradeDateFilter = () => {
+            selectedGradeDateFilter = '';
+            renderPage();
+        };
+
+        window.filterGradeEmployees = (val) => {
+            gradeEmployeeFilter = (val || '').trim().toLowerCase();
+            renderGradesTableBody();
+        };
+
+        window.markGradeRowDirty = (docId) => {
+            const tr = document.querySelector(`tr[data-doc-id="${docId}"]`);
+            if (tr) tr.classList.add('row-dirty');
+        };
+
+        function getSessionGradeRows() {
+            if (!selectedGradeSessionCode) return [];
+            const empMap = new Map();
+            employeesList.forEach(emp => empMap.set(String(emp.id).trim(), emp));
+
+            return enrollments
+                .filter(e => String(e.session_code).trim() === selectedGradeSessionCode)
+                .map(e => {
+                    const empId = String(e.employee_id).trim();
+                    const emp = empMap.get(empId);
+                    return {
+                        enrollment: e,
+                        empId,
+                        fullName: emp?.fullName || 'غير مسجل بجدول الموظفين',
+                        department: emp?.department || '-'
+                    };
+                })
+                .sort((a, b) => a.empId.localeCompare(b.empId, undefined, { numeric: true }));
+        }
+
+        function renderGradesTableBody() {
+            const tbody = document.getElementById('gradesTableBody');
+            if (!tbody) return;
+            const rows = getSessionGradeRows().filter(r => {
+                if (!gradeEmployeeFilter) return true;
+                return r.empId.toLowerCase().includes(gradeEmployeeFilter) ||
+                       r.fullName.toLowerCase().includes(gradeEmployeeFilter) ||
+                       r.department.toLowerCase().includes(gradeEmployeeFilter);
+            });
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="padding:2rem; color:#718096;">📭 لا يوجد موظفين مسجلين مطابقين في هذه الجلسة</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map((r, idx) => {
+                const e = r.enrollment;
+                const docId = String(e.id);
+                const statusVal = e.enrollment_status || 'Completed';
+                const scoreVal = (e.score !== null && e.score !== undefined) ? e.score : '';
+                const dateVal = e.completion_date || (e.registered_at ? String(e.registered_at).slice(0, 10) : '');
+                const feedbackVal = (e.feedback || '').replace(/"/g, '&quot;');
+
+                return `
+                    <tr data-doc-id="${docId}">
+                        <td>${idx + 1}</td>
+                        <td><strong>${r.empId}</strong></td>
+                        <td style="text-align:left; direction:ltr; font-weight:500;">${r.fullName}</td>
+                        <td>${r.department}</td>
+                        <td>
+                            <select class="grade-status-input" onchange="window.markGradeRowDirty('${docId}')">
+                                <option value="Completed" ${statusVal === 'Completed' ? 'selected' : ''}>✅ Completed</option>
+                                <option value="In Progress" ${statusVal === 'In Progress' ? 'selected' : ''}>🔄 In Progress</option>
+                                <option value="Failed" ${statusVal === 'Failed' ? 'selected' : ''}>❌ Failed</option>
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" class="grade-score-input" min="0" max="100" step="0.5" placeholder="-" value="${scoreVal}" oninput="window.markGradeRowDirty('${docId}')">
+                        </td>
+                        <td>
+                            <input type="date" class="grade-date-input" value="${dateVal}" onchange="window.markGradeRowDirty('${docId}')">
+                        </td>
+                        <td>
+                            <input type="text" class="grade-feedback-input" placeholder="ملاحظات..." value="${feedbackVal}" oninput="window.markGradeRowDirty('${docId}')">
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <button onclick="window.saveSingleEnrollmentEdit('${docId}')" style="background:#2b7a4b;">💾 حفظ</button>
+                                <button onclick="window.deleteEnrollmentRowFromGrades('${docId}', '${r.empId}')" style="background:#e53e3e;">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function readRowValues(tr, original) {
+            const status = tr.querySelector('.grade-status-input').value;
+            const scoreRaw = tr.querySelector('.grade-score-input').value.trim();
+            const completionDate = tr.querySelector('.grade-date-input').value;
+            const feedback = tr.querySelector('.grade-feedback-input').value.trim();
+
+            let score = null;
+            if (scoreRaw !== '') {
+                const parsed = parseFloat(scoreRaw);
+                if (isNaN(parsed) || parsed < 0 || parsed > 100) {
+                    throw new Error(`الدرجة (${scoreRaw}) للموظف ${original.employee_id} يجب أن تكون بين 0 و 100`);
+                }
+                score = parsed;
+            }
+
+            return {
+                ...original,
+                enrollment_status: String(status),
+                score,
+                completion_date: completionDate || original.completion_date || '',
+                feedback,
+                updated_at: new Date().toISOString()
+            };
+        }
+
+        window.saveSingleEnrollmentEdit = async (docId) => {
+            if (isSavingGrades) { showToast('⏳ جاري الحفظ...', true); return; }
+            const tr = document.querySelector(`tr[data-doc-id="${docId}"]`);
+            const original = enrollments.find(e => String(e.id) === String(docId));
+            if (!tr || !original) return;
+
+            isSavingGrades = true;
+            try {
+                const updated = readRowValues(tr, original);
+                await DB.update('offjob_enrollments', updated);
+                tr.classList.remove('row-dirty');
+                await loadAllDataFromDB();
+                renderPage();
+                showToast(`✅ تم حفظ بيانات الموظف ${original.employee_id} بنجاح`);
+            } catch (err) {
+                console.error(err);
+                showToast('❌ ' + (err.message || 'فشل الحفظ'), true);
+            } finally {
+                isSavingGrades = false;
+            }
+        };
+
+        window.saveAllModifiedGrades = async () => {
+            if (isSavingGrades) { showToast('⏳ جاري الحفظ...', true); return; }
+            const dirtyRows = Array.from(document.querySelectorAll('#gradesTableBody tr.row-dirty'));
+            if (dirtyRows.length === 0) {
+                showToast('ℹ️ لا توجد تعديلات غير محفوظة', false, true);
+                return;
+            }
+
+            isSavingGrades = true;
+            try {
+                const updates = [];
+                for (const tr of dirtyRows) {
+                    const docId = tr.dataset.docId;
+                    const original = enrollments.find(e => String(e.id) === String(docId));
+                    if (!original) continue;
+                    updates.push(readRowValues(tr, original));
+                }
+
+                for (const item of updates) {
+                    await DB.update('offjob_enrollments', item);
+                }
+
+                await loadAllDataFromDB();
+                renderPage();
+                showToast(`✅ تم حفظ تعديلات ${updates.length} موظف بنجاح`);
+            } catch (err) {
+                console.error(err);
+                showToast('❌ ' + (err.message || 'فشل حفظ التعديلات'), true);
+            } finally {
+                isSavingGrades = false;
+            }
+        };
+
+        window.deleteEnrollmentRowFromGrades = async (docId, empId) => {
+            if (isDeleting) return;
+            if (!confirm(`⚠️ هل أنت متأكد من حذف تسجيل الموظف ${empId} من الجلسة ${selectedGradeSessionCode}؟`)) return;
+            isDeleting = true;
+            try {
+                await DB.delete('offjob_enrollments', String(docId));
+                await loadAllDataFromDB();
+                renderPage();
+                showToast(`🗑️ تم حذف تسجيل الموظف ${empId}`);
+            } catch (err) {
+                console.error(err);
+                showToast('❌ فشل الحذف', true);
+            } finally {
+                isDeleting = false;
+            }
+        };
+
+        function renderGradesTab() {
+            const filteredSessions = [...sessions]
+                .filter(s => !selectedGradeDateFilter || String(s.session_date || '').trim() === selectedGradeDateFilter)
+                .sort((a, b) => parseInt(b.session_code) - parseInt(a.session_code));
+            const courseMap = new Map(courses.map(c => [String(c.course_code).trim(), c.course_name]));
+
+            const sessionOptions = filteredSessions.map(s => {
+                const cName = courseMap.get(String(s.course_code).trim()) || '';
+                const label = `${s.session_code}${cName ? ' - ' + cName : ''}${s.session_date ? ' (' + s.session_date + ')' : ''}`;
+                return `<option value="${s.session_code}" ${selectedGradeSessionCode === String(s.session_code).trim() ? 'selected' : ''}>${label}</option>`;
+            }).join('');
+
+            const sessionObj = selectedGradeSessionCode ? findExistingSession(selectedGradeSessionCode) : null;
+            const sessionCourseName = sessionObj ? (courseMap.get(String(sessionObj.course_code).trim()) || '-') : '';
+            const sessionRowsCount = sessionObj ? getSessionGradeRows().length : 0;
+
+            return `
+                <div class="grades-card">
+                    <h3>🎯 البحث عن جلسة وتعديل الدرجات وبيانات الموظفين</h3>
+                    <div class="grades-search-row">
+                        <div class="form-group" style="max-width: 220px;">
+                            <label>📅 تصفية بالتاريخ ${selectedGradeDateFilter ? `(${filteredSessions.length})` : ''}</label>
+                            <div style="display:flex; gap:0.4rem; align-items:center;">
+                                <input type="date" id="gradeSessionDateFilter" value="${selectedGradeDateFilter}" onchange="window.onGradeDateFilterChange(this.value)">
+                                ${selectedGradeDateFilter ? `<button type="button" onclick="window.clearGradeDateFilter()" style="background:#718096; padding:0.45rem 0.65rem;" title="إلغاء فلتر التاريخ">✖️</button>` : ''}
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>🔎 اختر الجلسة من القائمة</label>
+                            <select id="gradeSessionSelect" onchange="window.loadSessionForGrades(this.value)">
+                                <option value="">-- اختر الجلسة (${filteredSessions.length}) --</option>
+                                ${sessionOptions}
+                            </select>
+                        </div>
+                        <div class="form-group" style="max-width: 200px;">
+                            <label>أو ابحث بكود الجلسة مباشرة</label>
+                            <input type="number" id="gradeSessionSearchInput" placeholder="مثال: 2100" value="${selectedGradeSessionCode}" onkeyup="window.onGradeSessionSearchEnter(event)">
+                        </div>
+                        <button onclick="window.loadSessionForGrades()" style="background:#4299e1; height:40px;">🔍 عرض الموظفين</button>
+                    </div>
+
+                    ${sessionObj ? `
+                        <div class="session-meta-bar">
+                            <div><strong>🎯 الجلسة:</strong> ${sessionObj.session_code} | <strong>📚 الكورس:</strong> ${sessionCourseName}</div>
+                            <div><strong>👨‍🏫 المدرب:</strong> ${sessionObj.trainer_name || '-'} | <strong>📅 التاريخ:</strong> ${sessionObj.session_date || '-'}</div>
+                            <div><strong>👥 المسجلين:</strong> ${sessionRowsCount}</div>
+                        </div>
+
+                        <div class="grades-toolbar">
+                            <input type="text" id="gradeEmployeeFilterInput" placeholder="🔍 تصفية بكود الموظف أو الاسم أو القسم..." value="${gradeEmployeeFilter}" oninput="window.filterGradeEmployees(this.value)">
+                            <button onclick="window.saveAllModifiedGrades()" style="background:#2b7a4b;">💾 حفظ جميع التعديلات</button>
+                        </div>
+
+                        <div class="grades-table-wrap">
+                            <table class="grades-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>كود الموظف</th>
+                                        <th>اسم الموظف</th>
+                                        <th>القسم</th>
+                                        <th>الحالة</th>
+                                        <th>الدرجة</th>
+                                        <th>تاريخ الإتمام</th>
+                                        <th>ملاحظات</th>
+                                        <th>إجراء</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="gradesTableBody"></tbody>
+                            </table>
+                        </div>
+                    ` : `
+                        <div class="empty-msg">👆 اختر جلسة من القائمة أو اكتب كود الجلسة لعرض الموظفين وتعديل درجاتهم وبياناتهم</div>
+                    `}
+                </div>
+            `;
+        }
+
         function renderPage() {
             const totalDup = lastDuplicatesInfo.courses + lastDuplicatesInfo.sessions + lastDuplicatesInfo.enrollments;
             const dupBanner = totalDup > 0 ? `
@@ -885,9 +1304,14 @@
                 </div>
             ` : '';
 
-            const html = `
-                ${renderLastCodesCard()}
-                ${dupBanner}
+            const tabsHtml = `
+                <div class="tabs-bar">
+                    <button class="tab-btn ${activeTab === 'main' ? 'active' : ''}" onclick="window.switchTab('main')">📝 التسجيل والإدارة</button>
+                    <button class="tab-btn ${activeTab === 'grades' ? 'active' : ''}" onclick="window.switchTab('grades')">🎯 تعديل الدرجات وبيانات الجلسة</button>
+                </div>
+            `;
+
+            const mainTabHtml = `
 
                 <div class="enrollment-card">
                     <h3>⚡ تسجيل سريع لمتدرب</h3>
@@ -955,7 +1379,17 @@
                     </div>
                 </div>
             `;
+
+            const html = `
+                ${renderLastCodesCard()}
+                ${dupBanner}
+                ${tabsHtml}
+                ${activeTab === 'grades' ? renderGradesTab() : mainTabHtml}
+            `;
             document.getElementById('content').innerHTML = html;
+            if (activeTab === 'grades' && selectedGradeSessionCode) {
+                renderGradesTableBody();
+            }
         }
 
         async function logout() {
