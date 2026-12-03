@@ -163,6 +163,7 @@
                 <div class="form-group">
                     <label>Google API Key (اختياري)</label>
                     <input type="text" id="googleApiKey" placeholder="AIza...">
+                    <span class="hint">يُستخدم لبعض واجهات Google العامة فقط.</span>
                 </div>
                 <div class="modal-actions">
                     <button class="btn btn-secondary" id="btnTestGoogle" type="button">🔗 اختبار الاتصال</button>
@@ -350,13 +351,37 @@
             if (selectedLevels.length === 0) return showToast('❌ الرجاء اختيار فئة واحدة على الأقل', true);
 
             const course = courses.find(c => String(c.course_code).trim() === String(courseCode).trim());
-            const { employeeAttendance, employeeScores, examRequired } = getEmployeesWhoAttendedCourse(courseCode, isAnnualTraining ? currentYear : null);
+            const targetYearFilter = isAnnualTraining ? currentYear : null;
+            const { employeeAttendance, employeeScores, examRequired } = getEmployeesWhoAttendedCourse(courseCode, targetYearFilter);
 
             const courseNameLower = (course?.course_name || '').toLowerCase();
             const isNewHireCourse = courseNameLower.includes('new hire') || courseNameLower.includes('تعريف الموظفين');
             const effectiveNewHireOnly = isNewHireCourse ? true : newHireOnly;
-            const isFoodSafetyCourse = courseNameLower.includes('food safety') || courseNameLower.includes('سلامة الغذاء') || courseNameLower.includes('haccp');
             const isHaccpCourse = courseNameLower.includes('haccp') || courseNameLower.includes('الهاسب');
+            const isFoodSafetyCourse = !isHaccpCourse && (courseNameLower.includes('food safety') || courseNameLower.includes('سلامة الغذاء'));
+
+            // في تدريب سلامة الغذاء: البحث أيضاً في حضور ودرجات تدريب New Hire Induction
+            if (isFoodSafetyCourse) {
+                const newHireCourseNames = ['new hire induction', 'تعريف الموظفين الجدد', 'new hire', 'employee induction', 'induction'];
+                const newHireCourse = courses.find(c => {
+                    const cName = (c.course_name || '').toLowerCase();
+                    const cCode = String(c.course_code || '').toLowerCase();
+                    return newHireCourseNames.some(n => cName.includes(n) || cCode.includes(n));
+                });
+
+                if (newHireCourse && String(newHireCourse.course_code).trim() !== String(courseCode).trim()) {
+                    const nhData = getEmployeesWhoAttendedCourse(newHireCourse.course_code, targetYearFilter);
+                    nhData.employeeAttendance.forEach((attended, empId) => {
+                        if (attended) employeeAttendance.set(empId, true);
+                    });
+                    nhData.employeeScores.forEach((nhScore, empId) => {
+                        const existingScore = employeeScores.get(empId);
+                        if (existingScore === undefined || nhScore > existingScore) {
+                            employeeScores.set(empId, nhScore);
+                        }
+                    });
+                }
+            }
 
             const requiredEmployees = [];
 
@@ -371,6 +396,28 @@
                     const empPosition = String(emp.position || '').trim().toLowerCase();
                     const allowedDepts = ['f&b', 'kit', 'stew'];
                     const allowedPositions = [
+                        'store keeper',
+                        'porter',
+                        'head store keeper',
+                        'receiving supervisor',
+                        'supervisor store keeper',
+                        'assistant stores manager',
+                        'receving clerk',
+                        'receiving clerk',
+                        'cost controller mgr.',
+                        'acct. cost controller mgr.',
+                        'team restaurant shift leader',
+                        'team restaurant s.supervisor',
+                        'team rest. supervisor',
+                        'team restaurant attendant'
+                    ];
+                    if (!allowedDepts.includes(empDept) && !allowedPositions.includes(empPosition)) return;
+                }
+
+                if (isHaccpCourse) {
+                    const empPosition = String(emp.position || '').trim().toLowerCase();
+                    const haccpAllowedDepts = ['f&b', 'kit', 'stew'];
+                    const haccpAllowedPositions = [
                         'shift leader team rest.', 'team rest. supervisor', 'team res. att.', 'shift leader housing',
                         'team restaurant shift leader', 'staff housing att.', 'senior supervisor staff housing',
                         'team restaurant s.supervisor', 'team restaurant attendant', 'head store keeper', 'porter',
@@ -379,7 +426,7 @@
                         'plumber forman', 'shift leader plumber', 'plumber senior supervisor', 'plumber supervisor',
                         's.supervisor staff housing'
                     ];
-                    if (!allowedDepts.includes(empDept) && !allowedPositions.includes(empPosition)) return;
+                    if (!haccpAllowedDepts.includes(empDept) && !haccpAllowedPositions.includes(empPosition)) return;
                 }
 
                 if (effectiveNewHireOnly && !isNewHire(emp)) return;
@@ -1345,8 +1392,6 @@
                     <div class="page-header">
                         <h1>📋 الموظفين المطلوبين للتدريب</h1>
                     </div>
-                    <div class="cache-info">📦 يتم جلب البيانات من السيرفر وعرضها من الذاكرة لسرعة الأداء</div>
-
                     <div class="selection-card">
                         <h3>🎯 إعدادات الفلترة والبحث</h3>
                         <div class="form-row">
