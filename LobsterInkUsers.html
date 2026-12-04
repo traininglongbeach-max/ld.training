@@ -1105,6 +1105,9 @@ function setText(id, val){
 const CACHE_KEY = 'lobsterInkReport_v4';
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 
+// ⭐ عدد صفوف الجدول في كل صفحة PDF (يتحكم في تقسيم الصفحات)
+const PDF_ROWS_PER_PAGE = 15;
+
 let allData = [];
 let filteredData = [];
 let deletedIds = new Set();
@@ -1716,16 +1719,19 @@ async function exportAllDeptsPDF(){
   else explainHtml = t('printExplainAll');
 
   const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
 
   const overlay = document.getElementById('loadingOverlay');
   const loadingTextEl = overlay ? overlay.querySelector('.loading-text') : null;
   if (overlay) overlay.classList.add('show');
 
-  // حاوية مؤقتة مخفية خارج الشاشة لتوليد كل PDF
+  // حاوية مؤقتة خارج الشاشة — نمرّر لها الغلاف الداخلي لـ html2pdf
   const stage = document.createElement('div');
-  stage.style.cssText = 'position:fixed; left:-99999px; top:0; width:1040px; background:#fff; z-index:-1;';
+  stage.style.cssText = 'position:fixed; left:-99999px; top:0; width:1040px; background:#ffffff; z-index:-1;';
   document.body.appendChild(stage);
+
+  const dir   = I18N[currentLang].dir;
+  const align = currentLang === 'ar' ? 'right' : 'left';
 
   try {
     for (let idx = 0; idx < deptNames.length; idx++){
@@ -1744,14 +1750,39 @@ async function exportAllDeptsPDF(){
       }
       infoTxt += ` &nbsp;|&nbsp; ${escapeHtml(modeTxt)}`;
 
-      const tableRowsHtml = rows.map((r, i) => {
+      // ===== تقسيم صفوف القسم إلى صفحات =====
+      const pages = [];
+      for (let i = 0; i < rows.length; i += PDF_ROWS_PER_PAGE){
+        pages.push(rows.slice(i, i + PDF_ROWS_PER_PAGE));
+      }
+      if (!pages.length) pages.push([]);
+      const totalPages = pages.length;
+
+      // ===== رأس الجدول (يُبنى داخل كل صفحة ليُكرَّر تلقائياً) =====
+      const theadHtml = `
+        <thead style="display:table-header-group;">
+          <tr style="background:#052c65; color:#fff;">
+            <th style="padding:8px; text-align:center; width:40px;">#</th>
+            <th style="padding:8px; text-align:${align};">${escapeHtml(t('thEmpId'))}</th>
+            <th style="padding:8px; text-align:${align};">${escapeHtml(t('thName'))}</th>
+            <th style="padding:8px; text-align:${align};">${escapeHtml(t('thDept'))}</th>
+            <th style="padding:8px; text-align:${align};">${escapeHtml(t('thLogin'))}</th>
+            <th style="padding:8px; text-align:${align};">${escapeHtml(t('thActivity'))}</th>
+            <th style="padding:8px; text-align:center;">${escapeHtml(t('thStatus'))}</th>
+          </tr>
+        </thead>`;
+
+      // ===== بناء صف واحد =====
+      const buildRowHtml = (r, i) => {
         const st = getStatus(r, monthVal);
         const statusHtml = st === 'active'
           ? '<span style="background:#dcfce7;color:#166534;padding:3px 9px;border-radius:16px;font-weight:700;font-size:10px;">Active</span>'
           : '<span style="background:#fee2e2;color:#991b1b;padding:3px 9px;border-radius:16px;font-weight:700;font-size:10px;">Inactive</span>';
         const lastLoginTxt = r.lastLogin ? fmtDatePlain(r.lastLogin) : `<span style="color:#dc2626;font-weight:600;">${t('noActivity')}</span>`;
         const lastActivityTxt = r.lastActivity ? fmtDatePlain(r.lastActivity) : `<span style="color:#dc2626;font-weight:600;">${t('noActivity')}</span>`;
-        const mgrBadge = r.isManager ? ` <span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:600;">${t('manager')}</span>` : '';
+        const mgrBadge = r.isManager
+          ? ` <span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:600;">${t('manager')}</span>`
+          : '';
 
         return `
           <tr style="page-break-inside:avoid; background:${i % 2 === 1 ? '#f8fafc' : '#ffffff'};">
@@ -1762,41 +1793,53 @@ async function exportAllDeptsPDF(){
             <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${lastLoginTxt}</td>
             <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${lastActivityTxt}</td>
             <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; text-align:center;">${statusHtml}</td>
-          </tr>
-        `;
+          </tr>`;
+      };
+
+      // ===== بناء كل صفحات القسم =====
+      const pagesHtml = pages.map((pageRows, pIdx) => {
+        const startIdx = pIdx * PDF_ROWS_PER_PAGE;
+        const isFirst  = pIdx === 0;
+        const isLast   = pIdx === totalPages - 1;
+
+        const headerBlock = isFirst
+          ? `
+            <div style="padding-bottom:10px; border-bottom:3px double #052c65; margin-bottom:10px; text-align:center;">
+              <h2 style="margin:0; color:#052c65; font-size:22px; font-weight:800;">Inactive Lobster Ink Users</h2>
+              <div style="margin-top:6px; color:#334155; font-size:13px;">${infoTxt}</div>
+              <div style="display:inline-block; background:#052c65; color:#fff; padding:5px 16px; border-radius:20px; font-weight:700; margin-top:8px; font-size:12px;">
+                ${t('printCount')}: ${rows.length}
+              </div>
+              <div style="margin-top:10px; padding:8px 12px; background:#f1f5f9; border-${currentLang === 'ar' ? 'right' : 'left'}:4px solid #052c65; border-radius:6px; font-size:11.5px; color:#334155; text-align:${align};">
+                ${explainHtml}
+              </div>
+            </div>`
+          : `
+            <div style="padding-bottom:6px; border-bottom:2px solid #052c65; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#052c65;">
+              <strong style="font-size:14px;">Inactive Lobster Ink Users</strong>
+              <span>${escapeHtml(dept)} &nbsp;|&nbsp; ${t('printCount')}: ${rows.length}</span>
+            </div>`;
+
+        return `
+          <div class="pdf-page"
+               style="width:1040px; box-sizing:border-box; padding:10px 14px; background:#ffffff;
+                      page-break-after:${isLast ? 'auto' : 'always'};
+                      font-family:'Segoe UI', Tahoma, sans-serif; color:#1e293b;">
+            ${headerBlock}
+            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+              ${theadHtml}
+              <tbody>
+                ${pageRows.map((r, i) => buildRowHtml(r, startIdx + i)).join('')}
+              </tbody>
+            </table>
+            <div style="margin-top:8px; text-align:center; font-size:10.5px; color:#64748b;">
+              ${currentLang === 'ar' ? 'صفحة' : 'Page'} ${pIdx + 1} / ${totalPages}
+            </div>
+          </div>`;
       }).join('');
 
-      stage.innerHTML = `
-        <div dir="${I18N[currentLang].dir}" style="font-family:'Segoe UI', Tahoma, sans-serif; color:#1e293b; padding:12px; background:#fff;">
-          <div style="padding-bottom:12px; border-bottom:3px double #052c65; margin-bottom:14px; text-align:center;">
-            <h2 style="margin:0; color:#052c65; font-size:22px; font-weight:800;">Inactive Lobster Ink Users</h2>
-            <div style="margin-top:6px; color:#334155; font-size:13px;">${infoTxt}</div>
-            <div style="display:inline-block; background:#052c65; color:#fff; padding:5px 16px; border-radius:20px; font-weight:700; margin-top:8px; font-size:12px;">
-              ${t('printCount')}: ${rows.length}
-            </div>
-            <div style="margin-top:10px; padding:8px 12px; background:#f1f5f9; border-${currentLang === 'ar' ? 'right' : 'left'}:4px solid #052c65; border-radius:6px; font-size:11.5px; color:#334155; text-align:${currentLang === 'ar' ? 'right' : 'left'};">
-              ${explainHtml}
-            </div>
-          </div>
-
-          <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
-            <thead>
-              <tr style="background:#052c65; color:#fff;">
-                <th style="padding:8px; text-align:center; width:40px;">#</th>
-                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thEmpId'))}</th>
-                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thName'))}</th>
-                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thDept'))}</th>
-                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thLogin'))}</th>
-                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thActivity'))}</th>
-                <th style="padding:8px; text-align:center;">${escapeHtml(t('thStatus'))}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${tableRowsHtml}
-            </tbody>
-          </table>
-        </div>
-      `;
+      // ⭐ مهم: نغلّف كل الصفحات داخل عنصر واحد غير ثابت (position) ثم نمرّره لـ html2pdf
+      stage.innerHTML = `<div dir="${dir}" style="width:1040px; background:#ffffff;">${pagesHtml}</div>`;
 
       const safeDept = String(dept).replace(/[\/:*?"<>|]/g, '-').trim();
       const filename = `Inactive Lobster Ink Users - ${safeDept} - ${todayStr}.pdf`;
@@ -1805,10 +1848,10 @@ async function exportAllDeptsPDF(){
         .set({
           margin: [8, 8, 8, 8],
           filename: filename,
-          image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, letterRendering: true, backgroundColor: '#ffffff' },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
-          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+          pagebreak: { mode: ['css', 'legacy'] }
         })
         .from(stage.firstElementChild)
         .save();
