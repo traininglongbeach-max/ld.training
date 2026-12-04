@@ -17,6 +17,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
 
 <!-- ⭐ نظام الحماية - الطبقة 1 -->
 <script type="module" src="auth-guard.js"></script>
@@ -665,6 +666,9 @@
         <button class="btn btn-outline-primary" onclick="window.print()">
           <i class="bi bi-printer"></i> <span id="btnPrint">طباعة</span>
         </button>
+        <button class="btn btn-outline-danger" onclick="exportAllDeptsPDF()">
+          <i class="bi bi-file-earmark-pdf-fill"></i> <span id="btnExportAllPdf">تصدير PDF لكل قسم</span>
+        </button>
         <button class="btn btn-outline-secondary ms-auto" onclick="changeFile()">
           <i class="bi bi-upload"></i> <span id="btnNewFile">رفع ملف جديد</span>
         </button>
@@ -869,7 +873,7 @@ const I18N = {
     optNever: 'لم يدخلوا مطلقاً (بدون تاريخ)', optAll: 'الكل',
     btnReset: 'إعادة تعيين', btnRestoreAll: 'استعادة الكل',
     btnSave: 'حفظ في المتصفح (24 ساعة)', btnClearCache: 'حذف الكاش',
-    btnCopy: 'نسخ القائمة', btnExport: 'تصدير Excel', btnPrint: 'طباعة', btnNewFile: 'رفع ملف جديد',
+    btnCopy: 'نسخ القائمة', btnExport: 'تصدير Excel', btnPrint: 'طباعة', btnExportAllPdf: 'تصدير PDF لكل قسم', btnNewFile: 'رفع ملف جديد',
     thEmpId: 'الرقم الوظيفي',
     thName: 'الاسم', thDept: 'الإدارة', thLogin: 'آخر دخول',
     thActivity: 'آخر نشاط', thStatus: 'الحالة', thDelete: 'حذف',
@@ -943,7 +947,7 @@ const I18N = {
     optNever: 'Never logged in (no date)', optAll: 'All',
     btnReset: 'Reset', btnRestoreAll: 'Restore All',
     btnSave: 'Save to Browser (24h)', btnClearCache: 'Clear Cache',
-    btnCopy: 'Copy List', btnExport: 'Export Excel', btnPrint: 'Print', btnNewFile: 'Upload New File',
+    btnCopy: 'Copy List', btnExport: 'Export Excel', btnPrint: 'Print', btnExportAllPdf: 'Export PDF per Dept', btnNewFile: 'Upload New File',
     thEmpId: 'Employee ID',
     thName: 'Name', thDept: 'Department', thLogin: 'Last Login',
     thActivity: 'Last Activity', thStatus: 'Status', thDelete: 'Delete',
@@ -1066,6 +1070,7 @@ function applyLang(){
   setText('btnCopy', L.btnCopy);
   setText('btnExport', L.btnExport);
   setText('btnPrint', L.btnPrint);
+  setText('btnExportAllPdf', L.btnExportAllPdf);
   setText('btnNewFile', L.btnNewFile);
   setText('thEmpId', L.thEmpId);
   setText('thName', L.thName);
@@ -1668,6 +1673,160 @@ function exportExcel(){
   const month = monthVal || '';
   XLSX.writeFile(wb, `Inactive_LobsterInk_${dept}_${month}.xlsx`);
   toast(t('toastExported'));
+}
+
+
+async function exportAllDeptsPDF(){
+  if (!filteredData.length){ toast(t('toastNoDataExport')); return; }
+  if (typeof html2pdf === 'undefined'){
+    toast(currentLang === 'ar' ? '❌ تعذر تحميل مكتبة PDF، تحقق من الإنترنت' : '❌ Failed to load PDF library');
+    return;
+  }
+
+  // تجميع البيانات المعروضة حالياً حسب القسم
+  const grouped = new Map();
+  filteredData.forEach(r => {
+    const d = r.dept || 'غير محدد';
+    if (!grouped.has(d)) grouped.set(d, []);
+    grouped.get(d).push(r);
+  });
+
+  const deptNames = [...grouped.keys()].sort(sortAlphaEnglish);
+  if (!deptNames.length){ toast(t('toastNoDataExport')); return; }
+
+  const monthVal = document.getElementById('monthFilter').value;
+  const mode = document.getElementById('viewMode').value;
+  const modeTxt = {
+    inactive: t('modeInactiveTxt'),
+    active:   t('modeActiveTxt'),
+    never:    t('modeNeverTxt'),
+    all:      t('modeAllTxt')
+  }[mode];
+
+  let monthName = '';
+  if (monthVal){
+    const [y, m] = monthVal.split('-');
+    monthName = getMonthName(m) + ' ' + y;
+  }
+
+  let explainHtml = '';
+  if (monthVal && mode === 'inactive') explainHtml = t('printExplainInactive', monthName);
+  else if (monthVal && mode === 'active') explainHtml = t('printExplainActive', monthName);
+  else if (mode === 'never') explainHtml = t('printExplainNever');
+  else explainHtml = t('printExplainAll');
+
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  const overlay = document.getElementById('loadingOverlay');
+  const loadingTextEl = overlay ? overlay.querySelector('.loading-text') : null;
+  if (overlay) overlay.classList.add('show');
+
+  // حاوية مؤقتة مخفية خارج الشاشة لتوليد كل PDF
+  const stage = document.createElement('div');
+  stage.style.cssText = 'position:fixed; left:-99999px; top:0; width:1040px; background:#fff; z-index:-1;';
+  document.body.appendChild(stage);
+
+  try {
+    for (let idx = 0; idx < deptNames.length; idx++){
+      const dept = deptNames[idx];
+      const rows = grouped.get(dept);
+
+      if (loadingTextEl){
+        loadingTextEl.textContent = currentLang === 'ar'
+          ? `⏳ جاري تصدير PDF (${idx + 1} / ${deptNames.length}): ${dept}...`
+          : `⏳ Exporting PDF (${idx + 1} / ${deptNames.length}): ${dept}...`;
+      }
+
+      let infoTxt = `${t('printDept')}: <strong>${escapeHtml(dept)}</strong>`;
+      if (monthVal && mode !== 'never' && mode !== 'all'){
+        infoTxt += ` &nbsp;|&nbsp; ${t('printPeriod')}: <strong>${escapeHtml(monthName)}</strong>`;
+      }
+      infoTxt += ` &nbsp;|&nbsp; ${escapeHtml(modeTxt)}`;
+
+      const tableRowsHtml = rows.map((r, i) => {
+        const st = getStatus(r, monthVal);
+        const statusHtml = st === 'active'
+          ? '<span style="background:#dcfce7;color:#166534;padding:3px 9px;border-radius:16px;font-weight:700;font-size:10px;">Active</span>'
+          : '<span style="background:#fee2e2;color:#991b1b;padding:3px 9px;border-radius:16px;font-weight:700;font-size:10px;">Inactive</span>';
+        const lastLoginTxt = r.lastLogin ? fmtDatePlain(r.lastLogin) : `<span style="color:#dc2626;font-weight:600;">${t('noActivity')}</span>`;
+        const lastActivityTxt = r.lastActivity ? fmtDatePlain(r.lastActivity) : `<span style="color:#dc2626;font-weight:600;">${t('noActivity')}</span>`;
+        const mgrBadge = r.isManager ? ` <span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:600;">${t('manager')}</span>` : '';
+
+        return `
+          <tr style="page-break-inside:avoid; background:${i % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+            <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; text-align:center;">${i + 1}</td>
+            <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; font-family:monospace; font-weight:700; color:#334155;">${escapeHtml(r.empId || '—')}</td>
+            <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; font-weight:500;">${escapeHtml(r.name)}${mgrBadge}</td>
+            <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;"><span style="background:#dbeafe;color:#052c65;padding:3px 8px;border-radius:16px;font-weight:600;font-size:10px;">${escapeHtml(r.dept)}</span></td>
+            <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${lastLoginTxt}</td>
+            <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${lastActivityTxt}</td>
+            <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; text-align:center;">${statusHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      stage.innerHTML = `
+        <div dir="${I18N[currentLang].dir}" style="font-family:'Segoe UI', Tahoma, sans-serif; color:#1e293b; padding:12px; background:#fff;">
+          <div style="padding-bottom:12px; border-bottom:3px double #052c65; margin-bottom:14px; text-align:center;">
+            <h2 style="margin:0; color:#052c65; font-size:22px; font-weight:800;">Inactive Lobster Ink Users</h2>
+            <div style="margin-top:6px; color:#334155; font-size:13px;">${infoTxt}</div>
+            <div style="display:inline-block; background:#052c65; color:#fff; padding:5px 16px; border-radius:20px; font-weight:700; margin-top:8px; font-size:12px;">
+              ${t('printCount')}: ${rows.length}
+            </div>
+            <div style="margin-top:10px; padding:8px 12px; background:#f1f5f9; border-${currentLang === 'ar' ? 'right' : 'left'}:4px solid #052c65; border-radius:6px; font-size:11.5px; color:#334155; text-align:${currentLang === 'ar' ? 'right' : 'left'};">
+              ${explainHtml}
+            </div>
+          </div>
+
+          <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+            <thead>
+              <tr style="background:#052c65; color:#fff;">
+                <th style="padding:8px; text-align:center; width:40px;">#</th>
+                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thEmpId'))}</th>
+                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thName'))}</th>
+                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thDept'))}</th>
+                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thLogin'))}</th>
+                <th style="padding:8px; text-align:${currentLang === 'ar' ? 'right' : 'left'};">${escapeHtml(t('thActivity'))}</th>
+                <th style="padding:8px; text-align:center;">${escapeHtml(t('thStatus'))}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      const safeDept = String(dept).replace(/[\/:*?"<>|]/g, '-').trim();
+      const filename = `Inactive Lobster Ink Users - ${safeDept} - ${todayStr}.pdf`;
+
+      await html2pdf()
+        .set({
+          margin: [8, 8, 8, 8],
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        })
+        .from(stage.firstElementChild)
+        .save();
+
+      // مهلة بسيطة حتى لا يحجب المتصفح التحميلات المتتالية
+      await new Promise(res => setTimeout(res, 450));
+    }
+
+    toast(currentLang === 'ar'
+      ? `✅ تم تصدير ${deptNames.length} ملف PDF بنجاح`
+      : `✅ Exported ${deptNames.length} PDF files`);
+  } catch (err){
+    console.error('PDF export error:', err);
+    toast(currentLang === 'ar' ? '❌ حدث خطأ أثناء تصدير ملفات PDF' : '❌ Error exporting PDF files');
+  } finally {
+    stage.remove();
+    if (overlay) overlay.classList.remove('show');
+  }
 }
 
 function updatePrintHeader(){
