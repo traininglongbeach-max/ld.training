@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0B3B82">
+
+<script type="module" src="auth-guard.js"></script>
+<script type="module" src="database.js"></script>
+
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+    body { background: #f0f4f8; overflow-x: hidden; }
+
+    /* ===== Navbar ===== */
+    .navbar {
+        background: white;
+        padding: 1rem 2rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        position: sticky;
+        top: 0;
+        z-index: 999;
+    }
+    .logo h2 { color: #1e3a5f; font-size: 1.4rem; }
+    .logo span { color: #2b7a4b; }
+    .nav-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .nav-links a, .nav-links button {
+        text-decoration: none;
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        font-size: 0.85rem;
+        transition: 0.3s;
+    }
+    .nav-links a:hover, .nav-links button:hover { transform: translateY(-2px); opacity: 0.9; }
+    .nav-links .home { background: #2b7a4b; color: white; }
+    .nav-links .refresh { background: #3182ce; color: white; }
+    .nav-links .logout { background: #e53e3e; color: white; }
+
+    .container { max-width: 1600px; margin: 2rem auto; padding: 0 1.5rem; }
+
+    /* ===== Page header ===== */
+    .page-header { margin-bottom: 1.5rem; }
+    .page-header h1 { color: #1e3a5f; font-size: 2rem; font-weight: 800; }
+    .page-header p { color: #718096; font-size: 0.95rem; margin-top: 0.4rem; }
+
+    /* ===== Loading ===== */
+    .loading-overlay {
+        position: fixed; inset: 0;
+        background: rgba(255,255,255,0.92);
+        display: none; justify-content: center; align-items: center;
+        z-index: 9999; flex-direction: column;
+    }
+    .loading-overlay.show { display: flex; }
+    .loader {
+        width: 60px; height: 60px;
+        border: 6px solid #e2e8f0; border-top: 6px solid #f59e0b;
+        border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 1rem;
+    }
+    .loading-text { font-size: 1.1rem; color: #1e3a5f; font-weight: 500; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    /* ===== Tabs ===== */
+    .tabs {
+        position: sticky;
+        top: 84px;
+        z-index: 900;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: white;
+        padding: 0.5rem 0.6rem;
+        border-radius: 1.5rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+        overflow-x: auto;
+        min-height: 60px;
+    }
+    .tabs::-webkit-scrollbar { height: 4px; }
+    .tabs::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
+    .tab-btn {
+        padding: 0.6rem 1.2rem;
+        border: none;
+        background: transparent;
+        color: #4a5568;
+        font-family: inherit;
+        font-size: 0.88rem;
+        font-weight: 700;
+        border-radius: 1rem;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: 0.2s;
+    }
+    .tab-btn:hover { background: #f1f5f9; }
+    .tab-btn.active {
+        background: #0B3B82;
+        color: white;
+        box-shadow: 0 3px 10px rgba(11, 59, 130, 0.3);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.3s; }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== Filter bar ===== */
+    .filter-bar {
+        background: white;
+        border-radius: 1.5rem;
+        padding: 1.2rem 1.5rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+        position: sticky;
+        top: 152px;
+        z-index: 899;
+    }
+    .filter-group { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .filter-group label { font-weight: bold; color: #1e3a5f; font-size: 0.85rem; }
+    .filter-select {
+        padding: 0.5rem 1rem;
+        border: 2px solid #e2e8f0;
+        border-radius: 2rem;
+        font-size: 0.9rem;
+        background: white;
+        color: #1e3a5f;
+        cursor: pointer;
+        font-family: 'Tajawal', sans-serif;
+        min-width: 110px;
+    }
+    .filter-select:focus { border-color: #f59e0b; outline: none; }
+    .btn-reset {
+        background: #edf2f7; color: #4a5568; border: none;
+        padding: 0.5rem 1.1rem; border-radius: 2rem; cursor: pointer;
+        font-weight: 700; font-size: 0.85rem; font-family: 'Tajawal', sans-serif;
+    }
+    .btn-reset:hover { background: #e2e8f0; }
+    .period-chip {
+        background: #fffbeb; color: #92400e; border: 1px solid #fcd34d;
+        padding: 0.4rem 1rem; border-radius: 2rem; font-size: 0.85rem; font-weight: 700;
+    }
+
+    /* ===== Section ===== */
+    .section { margin-bottom: 2.5rem; }
+    .section-title {
+        font-size: 1.35rem;
+        color: #1e3a5f;
+        margin: 0 0 1rem 0;
+        padding-left: 15px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 700;
+        border-left: 5px solid #f59e0b;
+    }
+    .section-title.green { border-left-color: #10b981; }
+    .section-title.blue { border-left-color: #3b82f6; }
+    .section-title.purple { border-left-color: #8b5cf6; }
+    .section-title.pink { border-left-color: #ec4899; }
+    .section-title.red { border-left-color: #ef4444; }
+    .section-title.teal { border-left-color: #14b8a6; }
+    .section-sub { color: #718096; font-size: 0.85rem; font-weight: 500; margin-left: auto; }
+
+    /* ===== KPI cards ===== */
+    .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+    }
+    .kpi {
+        background: white;
+        border-radius: 1.2rem;
+        padding: 1.1rem 1.2rem;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        border-left: 5px solid #cbd5e1;
+        transition: 0.3s;
+    }
+    .kpi:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+    .kpi .kpi-label { color: #718096; font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; gap: 0.35rem; }
+    .kpi .kpi-value { color: #1e3a5f; font-size: 2rem; font-weight: 800; margin-top: 0.35rem; line-height: 1.1; }
+    .kpi .kpi-hint { color: #a0aec0; font-size: 0.75rem; margin-top: 0.2rem; }
+    .kpi.amber { border-left-color: #f59e0b; }
+    .kpi.green { border-left-color: #10b981; }
+    .kpi.blue { border-left-color: #3b82f6; }
+    .kpi.purple { border-left-color: #8b5cf6; }
+    .kpi.pink { border-left-color: #ec4899; }
+    .kpi.red { border-left-color: #ef4444; }
+    .kpi.teal { border-left-color: #14b8a6; }
+    .kpi.slate { border-left-color: #64748b; }
+    .kpi.amber .kpi-value { color: #b45309; }
+    .kpi.green .kpi-value { color: #047857; }
+    .kpi.blue .kpi-value { color: #1d4ed8; }
+    .kpi.purple .kpi-value { color: #6d28d9; }
+    .kpi.pink .kpi-value { color: #be185d; }
+    .kpi.red .kpi-value { color: #b91c1c; }
+    .kpi.teal .kpi-value { color: #0f766e; }
+
+    /* ===== Cards / panels ===== */
+    .panel {
+        background: white;
+        border-radius: 1.5rem;
+        padding: 1.5rem;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+    .panel h3 {
+        font-size: 1.1rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.7rem;
+        border-bottom: 2px solid #f1f5f9;
+        color: #1e3a5f;
+        display: flex; align-items: center; gap: 0.5rem;
+    }
+    .split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.5rem; align-items: start; }
+    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .split > *, .split-2 > *, .split-3 > * { min-width: 0; }
+    .split-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; }
+    .chart-box { position: relative; width: 100%; height: 300px; }
+    .chart-box.short { height: 260px; }
+
+    /* ===== Tables ===== */
+    table.data { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    table.data thead th {
+        background: #f8fafc; color: #1e3a5f; font-weight: 700;
+        padding: 0.6rem 0.5rem; text-align: left; border-bottom: 2px solid #e2e8f0;
+        white-space: nowrap;
+    }
+    table.data tbody td { padding: 0.55rem 0.5rem; border-bottom: 1px solid #f1f5f9; color: #4a5568; }
+    table.data tbody tr:hover { background: #f8fafc; }
+    table.data .num { font-weight: 800; color: #1e3a5f; }
+    .tag {
+        display: inline-block; padding: 0.15rem 0.6rem; border-radius: 1rem;
+        font-size: 0.72rem; font-weight: 700;
+    }
+    .tag.green { background: #d1fae5; color: #065f46; }
+    .tag.amber { background: #fef3c7; color: #92400e; }
+    .tag.red { background: #fee2e2; color: #991b1b; }
+    .tag.blue { background: #dbeafe; color: #1e40af; }
+    .tag.purple { background: #ede9fe; color: #5b21b6; }
+    .tag.slate { background: #e2e8f0; color: #475569; }
+
+    /* ===== Top performers ===== */
+    .top-item {
+        display: flex; align-items: center; gap: 0.9rem;
+        padding: 0.7rem 0.9rem; border-radius: 1rem; margin-bottom: 0.6rem;
+        background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+        border-left: 5px solid #f59e0b;
+    }
+    .top-item.r2 { border-left-color: #94a3b8; }
+    .top-item.r3 { border-left-color: #d97706; }
+    .top-item.r4, .top-item.r5 { border-left-color: #cbd5e1; }
+    .top-rank {
+        width: 34px; height: 34px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        background: #f59e0b; color: white; font-weight: 800; font-size: 0.9rem; flex-shrink: 0;
+    }
+    .top-item.r2 .top-rank { background: #94a3b8; }
+    .top-item.r3 .top-rank { background: #d97706; }
+    .top-item.r4 .top-rank, .top-item.r5 .top-rank { background: #64748b; }
+    .top-info { flex: 1; min-width: 0; }
+    .top-name { font-weight: 700; color: #1e3a5f; font-size: 0.92rem; }
+    .top-meta { color: #718096; font-size: 0.75rem; margin-top: 2px; }
+    .top-value { font-weight: 800; font-size: 1.1rem; color: #10b981; white-space: nowrap; }
+    .top-value small { font-weight: 500; font-size: 0.7rem; color: #718096; }
+
+    /* ===== Empty / notices ===== */
+    .no-data {
+        text-align: center; padding: 1.6rem 1rem;
+        background: #f8fafc; border-radius: 1rem;
+        border: 2px dashed #cbd5e1; color: #94a3b8; font-size: 0.9rem;
+    }
+    .no-data strong { display: block; color: #475569; margin-bottom: 0.3rem; font-size: 1rem; }
+    .warn-note {
+        background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+        border-radius: 0.9rem; padding: 0.7rem 1rem; font-size: 0.82rem;
+        margin-bottom: 1rem; line-height: 1.6;
+    }
+    .warn-note.err { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .footer { text-align: center; padding: 2rem; color: #a0aec0; font-size: 0.8rem; }
+
+    @media (max-width: 640px) {
+        .container { padding: 0 0.8rem; }
+        .panel { padding: 1rem; }
+        .section-title { font-size: 1.1rem; }
+        table.data { font-size: 0.78rem; }
+        table.data thead th { white-space: normal; }
+        .kpi .kpi-value { font-size: 1.5rem; }
+    }
+
+    @media (max-width: 900px) {
+        .split, .split-2 { grid-template-columns: 1fr; }
+        .tabs { position: static; }
+        .filter-bar { position: static; }
+        .page-header h1 { font-size: 1.5rem; }
+        .kpi .kpi-value { font-size: 1.6rem; }
+    }
+
+    /* ===== Read stats & sources ===== */
+    .read-stats {
+        background: #fff; border-radius: 1.2rem; padding: 0.85rem 1.2rem; margin-bottom: 1.5rem;
+        display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.05); font-size: 0.82rem; color: #4a5568;
+    }
+    .read-stats .rs-item { background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 2rem; padding: 0.3rem 0.8rem; font-weight: 700; }
+    .read-stats .rs-item b { color: #1e3a5f; }
+    .read-stats .rs-spacer { margin-left: auto; }
+    .btn-soft {
+        background: #edf2f7; color: #2d3748; border: 1px solid #e2e8f0; border-radius: 2rem;
+        padding: 0.35rem 0.9rem; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .btn-soft:hover { background: #e2e8f0; }
+    .sources { display: none; background: #fff; border-radius: 1.2rem; padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; box-shadow: 0 2px 15px rgba(0,0,0,0.05); }
+    .sources.open { display: block; }
+    .sources h3 { color: #1e3a5f; font-size: 1rem; margin-bottom: 0.8rem; }
+    .sources table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .sources thead th { background: #f7fafc; color: #4a5568; text-align: left; padding: 0.5rem 0.6rem; font-weight: 700; white-space: nowrap; }
+    .sources tbody td { padding: 0.5rem 0.6rem; border-top: 1px solid #edf2f7; color: #2d3748; }
+    .sources .tag-src { border-radius: 1rem; padding: 0.15rem 0.55rem; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+    .sources .tag-src.srv { background: #ebf8ff; color: #2b6cb0; }
+    .sources .tag-src.cache { background: #f0fff4; color: #276749; }
+    .sources .tag-src.full { background: #fffaf0; color: #975a16; }
+    .sources .tag-src.err { background: #fff5f5; color: #c53030; }
+</style>
+</head>
+<body>
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loader"></div>
+    <div class="loading-text" id="loadingText">⏳ Loading dashboard data...</div>
+</div>
+
+<div class="navbar">
+    <div class="logo"><h2>🎓 <span>L&D</span> Management System</h2></div>
+    <div class="nav-links">
+        <a href="index.html" class="home">🏠 Home</a>
+        <button onclick="refreshData()" class="refresh" id="refreshBtn">🔄 Refresh Data</button>
+        <button onclick="logout()" class="logout">🚪 Logout</button>
+    </div>
+</div>
+
+<div class="container">
+
+    <div class="page-header">
+        <h1>📊 Training Dashboard</h1>
+        <p>Daily and monthly summary of training activities: On Job &amp; Off Job, Checklist, Telephone Manners, and Spot Checks.</p>
+    </div>
+
+    <div class="tabs" id="mainTabs">
+        <button class="tab-btn active" data-tab="overview">📊 Overview</button>
+        <button class="tab-btn" data-tab="training">📚 Training</button>
+        <button class="tab-btn" data-tab="daily">📋 Daily Activities</button>
+        <button class="tab-btn" data-tab="birthdays">🎂 Birthdays</button>
+        <button class="tab-btn" data-tab="upcoming">🗓️ Upcoming</button>
+        <button class="tab-btn" data-tab="top">🏆 Top Performers</button>
+    </div>
+
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label>📅 Year:</label>
+            <select id="filterYear" class="filter-select" onchange="onYearChange()"></select>
+            <label>Half-Year:</label>
+            <select id="filterHalf" class="filter-select" onchange="onHalfChange()">
+                <option value="all">Full Year</option>
+                <option value="H1">H1 (Jan - Jun)</option>
+                <option value="H2">H2 (Jul - Dec)</option>
+            </select>
+            <label>Quarter:</label>
+            <select id="filterQuarter" class="filter-select" onchange="onQuarterChange()">
+                <option value="all">All Quarters</option>
+                <option value="Q1">Q1 (Jan - Mar)</option>
+                <option value="Q2">Q2 (Apr - Jun)</option>
+                <option value="Q3">Q3 (Jul - Sep)</option>
+                <option value="Q4">Q4 (Oct - Dec)</option>
+            </select>
+            <label>Month:</label>
+            <select id="filterMonth" class="filter-select" onchange="onMonthChange()">
+                <option value="all">All Months</option>
+            </select>
+            <label>Day:</label>
+            <select id="filterDay" class="filter-select" onchange="onDayChange()">
+                <option value="all">All Days</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="period-chip" id="periodChip">Period: —</span>
+            <button class="btn-reset" onclick="resetFilters()">↺ Reset</button>
+        </div>
+    </div>
+
+    <div class="read-stats" id="readStats"></div>
+    <div class="sources" id="sourcesPanel">
+        <h3>🔍 Data Sources — Where each section reads from</h3>
+        <div id="sourcesBody"></div>
+    </div>
+
+    <div id="globalNotice"></div>
+
+    <!-- ============ TAB 1: OVERVIEW ============ -->
+    <div class="tab-panel active" id="tab-overview">
+        <div class="section" id="secEmployees">
+            <div class="section-title">👥 Total Active Employees <span class="section-sub" id="empSource"></span></div>
+            <div class="cards" id="empCards"><div class="no-data">Loading...</div></div>
+            <div class="panel" style="margin-top:1rem;">
+                <h3>🏢 Largest Departments by Active Employees</h3>
+                <div class="chart-box short"><canvas id="chartEmpDept"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ TAB 2: TRAINING ============ -->
+    <div class="tab-panel" id="tab-training">
+        <div class="section" id="secOffjob">
+            <div class="section-title green">📘 Off Job Training <span class="section-sub">For selected period</span></div>
+            <div class="cards" id="offjobCards"><div class="no-data">Loading...</div></div>
+            <div class="split" style="margin-top:1rem;">
+                <div class="panel">
+                    <h3>📈 Off Job Training Hours by Month</h3>
+                    <div class="chart-box short"><canvas id="chartOffjobMonths"></canvas></div>
+                </div>
+                <div class="panel">
+                    <h3>🏢 Hours by Department (Top 8)</h3>
+                    <div class="chart-box short"><canvas id="chartOffjobDept"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="secOnjob">
+            <div class="section-title blue">📗 On Job Training <span class="section-sub">For selected period</span></div>
+            <div class="cards" id="onjobCards"><div class="no-data">Loading...</div></div>
+            <div class="split" style="margin-top:1rem;">
+                <div class="panel">
+                    <h3>📈 On Job Training Hours by Month</h3>
+                    <div class="chart-box short"><canvas id="chartOnjobMonths"></canvas></div>
+                </div>
+                <div class="panel">
+                    <h3>🏢 Hours by Department (Top 8)</h3>
+                    <div class="chart-box short"><canvas id="chartOnjobDept"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ TAB 3: DAILY ACTIVITIES ============ -->
+    <div class="tab-panel" id="tab-daily">
+        <div class="section" id="secChecklist">
+            <div class="section-title teal">📋 Checklist Management <span class="section-sub" id="chkDateLabel"></span></div>
+            <div class="cards" id="chkCards"><div class="no-data">Loading...</div></div>
+            <div class="split" style="margin-top:1rem;">
+                <div class="panel">
+                    <h3>📊 Execution Status</h3>
+                    <div class="chart-box short"><canvas id="chartChecklist"></canvas></div>
+                </div>
+                <div class="panel">
+                    <h3>🏢 Records by Department</h3>
+                    <div id="chkTable"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="secPhone">
+            <div class="section-title red">☎️ Daily Check — Telephone Manners <span class="section-sub" id="phoneDateLabel"></span></div>
+            <div class="cards" id="phoneCards"><div class="no-data">Loading...</div></div>
+            <div class="split" style="margin-top:1rem;">
+                <div class="panel">
+                    <h3>📊 Call Results Distribution</h3>
+                    <div class="chart-box short"><canvas id="chartPhone"></canvas></div>
+                </div>
+                <div class="panel">
+                    <h3>🏢 Results by Department</h3>
+                    <div id="phoneTable"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="secSpot">
+            <div class="section-title amber">📋 Spot Check <span class="section-sub" id="spotDateLabel"></span></div>
+            <div class="cards" id="spotCards"><div class="no-data">Loading...</div></div>
+            <div class="split" style="margin-top:1rem;">
+                <div class="panel">
+                    <h3>📊 Visit Results (Know / Don't Know)</h3>
+                    <div class="chart-box short"><canvas id="chartSpot"></canvas></div>
+                </div>
+                <div class="panel">
+                    <h3>🏢 Results by Department</h3>
+                    <div id="spotTable"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ TAB 4: BIRTHDAYS ============ -->
+    <div class="tab-panel" id="tab-birthdays">
+        <div class="section" id="secBirthdays">
+            <div class="section-title pink">🎂 Today's Birthdays <span class="section-sub" id="bdayDateLabel"></span></div>
+            <div class="cards" id="bdayCards"><div class="no-data">Loading...</div></div>
+            <div class="panel" style="margin-top:1rem;">
+                <h3>🎁 Today's Birthday List</h3>
+                <div id="bdayTable"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ TAB 5: UPCOMING ============ -->
+    <div class="tab-panel" id="tab-upcoming">
+        <div class="section" id="secUpcoming">
+            <div class="section-title purple">🗓️ Upcoming Trainings <span class="section-sub">From monthly training schedule</span></div>
+            <div class="cards" id="upcomingCards"><div class="no-data">Loading...</div></div>
+            <div class="panel" style="margin-top:1rem;">
+                <h3>📅 Upcoming Sessions</h3>
+                <div id="upcomingTable"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ TAB 6: TOP PERFORMERS ============ -->
+    <div class="tab-panel" id="tab-top">
+        <div class="section" id="secTop">
+            <div class="section-title green">🏆 Top Performers &amp; Departments <span class="section-sub" id="topPeriodLabel"></span></div>
+            <div class="split-2">
+                <div class="panel">
+                    <h3>⏰ Top 5 Employees by Hours</h3>
+                    <div id="topHours"></div>
+                </div>
+                <div class="panel">
+                    <h3>🏢 Top Departments by Hours</h3>
+                    <div id="topDeptTable"></div>
+                </div>
+            </div>
+            <div class="split-2" style="margin-top:1.5rem;">
+                <div class="panel">
+                    <h3>📘 Off Job Training Hours by Department</h3>
+                    <div class="chart-box"><canvas id="chartTopOffDept"></canvas></div>
+                </div>
+                <div class="panel">
+                    <h3>📗 On Job Training Hours by Department</h3>
+                    <div class="chart-box"><canvas id="chartTopOnDept"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">Education &amp; Training Management System — Training Dashboard</div>
+</div>
+<script type="module">
+import { auth, db } from './database.js';
+import { collection, query, where, getDocs, limit, getCountFromServer } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+
+/* =====================================================================
+   1) State & Data
+   ===================================================================== */
+const STATE = {
+    employees: [], birthdays: [],
+    off: { courses: [], sessions: [], enrollments: [] },
+    on:  { courses: [], sessions: [], enrollments: [] },
+    schedule: [], chkRecords: [],
+    phoneRecords: [],
+    spotChecks: [], spotResults: [],
+    errors: {},
+    meta: {},
+    filters: defaultFilters(),
+    charts: {},
+    reads: 0,
+    cacheHits: 0,
+    ready: false
+};
+
+const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const QUARTER_MONTHS = { Q1: [0,1,2], Q2: [3,4,5], Q3: [6,7,8], Q4: [9,10,11] };
+const EXCLUDED_COURSES = ['new hire induction','تعريف الموظفين الجدد','الهاسب'];
+const EXCLUDED_LEVELS = ['HODs','GM','Director'];
+const EXCLUDED_POSITIONS = ['General Manager','Hotel Manager','Department Head'];
+
+function defaultFilters() {
+    const now = new Date();
+    const m = now.getMonth();
+    return {
+        year: now.getFullYear(),
+        month: String(m),
+        half: m < 6 ? 'H1' : 'H2',
+        quarter: m < 3 ? 'Q1' : m < 6 ? 'Q2' : m < 9 ? 'Q3' : 'Q4',
+        day: 'all'
+    };
+}
+
+/* =====================================================================
+   2) Cache — memory + localStorage
+   ===================================================================== */
+const CACHE_PREFIX = 'lms_dash_v1::';
+const TTL = {
+    ref:    24 * 3600e3,
+    period:  6 * 3600e3,
+    sched:   6 * 3600e3,
+    bday:   12 * 3600e3,
+    today:  30 * 60e3,
+    probe:   7 * 24 * 3600e3
+};
+const memCache = new Map();
+
+function cacheGet(k, ttl) {
+    const now = Date.now();
+    const m = memCache.get(k);
+    if (m) {
+        if (now - m.at < ttl) return m;
+        memCache.delete(k);
+    }
+    try {
+        const raw = localStorage.getItem(CACHE_PREFIX + k);
+        if (!raw) return null;
+        const e = JSON.parse(raw);
+        if (!e || typeof e.at !== 'number' || now - e.at >= ttl) {
+            localStorage.removeItem(CACHE_PREFIX + k);
+            return null;
+        }
+        memCache.set(k, e);
+        return e;
+    } catch (err) {
+        return null;
+    }
+}
+
+function cachePrune() {
+    try {
+        const items = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.indexOf(CACHE_PREFIX) === 0) {
+                let at = 0;
+                try { at = JSON.parse(localStorage.getItem(k)).at || 0; } catch (e) {}
+                items.push({ k, at });
+            }
+        }
+        items.sort((a, b) => a.at - b.at);
+        items.slice(0, Math.max(1, Math.ceil(items.length / 3))).forEach(x => localStorage.removeItem(x.k));
+    } catch (e) {}
+}
+
+function cacheSet(k, data, meta) {
+    const entry = { at: Date.now(), data, meta: meta || {} };
+    memCache.set(k, entry);
+    try {
+        localStorage.setItem(CACHE_PREFIX + k, JSON.stringify(entry));
+    } catch (err) {
+        try { cachePrune(); localStorage.setItem(CACHE_PREFIX + k, JSON.stringify(entry)); }
+        catch (err2) { console.warn('⚠️ Cache full — using memory only:', k); }
+    }
+    return entry;
+}
+
+function cacheClearAll() {
+    memCache.clear();
+    try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.indexOf(CACHE_PREFIX) === 0) keys.push(k);
+        }
+        keys.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+}
+
+function countReads(n) {
+    STATE.reads += Math.max(1, n || 0);
+}
+
+/* =====================================================================
+   3) Data source (Firestore)
+   ===================================================================== */
+function rowsOf(snap) {
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+const SRC = window.__DASH_SRC__ || {
+    async all(name) {
+        const snap = await getDocs(collection(db, name));
+        countReads(snap.size);
+        return rowsOf(snap);
+    },
+    async sample(name, n) {
+        const snap = await getDocs(query(collection(db, name), limit(n)));
+        countReads(snap.size);
+        return rowsOf(snap);
+    },
+    async range(name, field, lower, upper) {
+        const snap = await getDocs(query(collection(db, name), where(field, '>=', lower), where(field, '<', upper)));
+        countReads(snap.size);
+        return rowsOf(snap);
+    },
+    async eq(name, field, value) {
+        const snap = await getDocs(query(collection(db, name), where(field, '==', value)));
+        countReads(snap.size);
+        return rowsOf(snap);
+    },
+    async inList(name, field, values) {
+        if (!values || !values.length) return [];
+        const snap = await getDocs(query(collection(db, name), where(field, 'in', values)));
+        countReads(snap.size);
+        return rowsOf(snap);
+    },
+    async count(name) {
+        const snap = await getCountFromServer(collection(db, name));
+        countReads(1);
+        return snap.data().count;
+    }
+};
+
+/* =====================================================================
+   Utilities
+   ===================================================================== */
+function esc(v) {
+    return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function num(v) { const n = Number(v); return isFinite(n) ? n : 0; }
+function fmt(n) { return num(n).toLocaleString('en-US'); }
+function fmt1(n) { return (Math.round(num(n) * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+function pct(a, b) { return b ? Math.round((a / b) * 1000) / 10 : 0; }
+function norm(v) { return String(v === null || v === undefined ? '' : v).trim(); }
+function key(v) { return norm(v); }
+
+function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function isoOf(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+/* The day used by daily sections (checklist/phone/spot) */
+function selectedDayISO() {
+    const f = STATE.filters;
+    if (f.day !== 'all' && f.month !== 'all') {
+        return `${f.year}-${String(Number(f.month) + 1).padStart(2,'0')}-${String(Number(f.day)).padStart(2,'0')}`;
+    }
+    return todayISO();
+}
+
+function parseDate(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
+    if (typeof v === 'number') {
+        if (v > 20000 && v < 80000) {
+            return new Date(Math.round((v - 25569) * 86400000));
+        }
+        const d = new Date(v);
+        return isNaN(d.getTime()) ? null : d;
+    }
+    const s = String(v).trim();
+    if (!s) return null;
+    let m = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+    m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+    if (m) {
+        let a = +m[1], b = +m[2], y = +m[3];
+        if (y < 100) y += 2000;
+        if (b > 12 && a <= 12) { const t = a; a = b; b = t; }
+        if (a >= 1 && a <= 31 && b >= 1 && b <= 12) return new Date(y, b - 1, a);
+    }
+    const MON = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12 };
+    m = s.match(/^(\d{1,2})[\s\-\/.]([A-Za-z]{3,})[\s\-\/.](\d{2,4})/);
+    if (m && MON[m[2].slice(0,3).toLowerCase()]) {
+        let y = +m[3]; if (y < 100) y += 2000;
+        return new Date(y, MON[m[2].slice(0,3).toLowerCase()] - 1, +m[1]);
+    }
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+}
+
+function parseClock(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (typeof v === 'number') {
+        if (v > 0 && v < 1) return v * 24;
+        if (v >= 1 && v < 24) return v;
+        if (v >= 25569) { const f = v % 1; return f * 24; }
+        return null;
+    }
+    const s = String(v).trim().toLowerCase();
+    const m = s.match(/(\d{1,2})(?::(\d{1,2}))?(?::\d{1,2})?\s*(am|pm)?/);
+    if (!m) return null;
+    let h = +m[1], mi = m[2] ? +m[2] : 0;
+    if (m[3] === 'pm' && h < 12) h += 12;
+    if (m[3] === 'am' && h === 12) h = 0;
+    return h + mi / 60;
+}
+function sessionHours(s) {
+    if (!s) return 0;
+    const a = parseClock(s.start_time), b = parseClock(s.end_time);
+    if (a === null || b === null) return 0;
+    let h = b - a;
+    if (h < 0) h += 24;
+    return Math.round(h * 100) / 100;
+}
+
+function dedupe(arr) {
+    const map = new Map();
+    (arr || []).forEach((item, i) => {
+        if (!item) return;
+        const k = norm(item.id) || `__${i}`;
+        if (!map.has(k)) map.set(k, item);
+    });
+    return Array.from(map.values());
+}
+
+/* =====================================================================
+   Loading
+   ===================================================================== */
+const DATE_FIELDS = ['session_date','date','Date','Session_Date','start_date','scheduled_date','training_date'];
+const CODE_FIELDS = ['session_code','Session_Code','Session Code','sessionCode','SessionCode','session_id','Session_ID','Session ID','code','Code'];
+
+function excelSerial(iso) {
+    const p = iso.split('-').map(Number);
+    return Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(1899, 11, 30)) / 86400000);
+}
+
+function valueKind(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (typeof v === 'number') return 'number';
+    if (v instanceof Date) return 'timestamp';
+    if (typeof v === 'object') return ('seconds' in v || 'toDate' in v) ? 'timestamp' : 'other';
+    if (typeof v === 'string') return /^\d{4}-\d{1,2}-\d{1,2}/.test(v.trim()) ? 'iso' : 'text';
+    return 'other';
+}
+
+async function probeDateType(name) {
+    const key = 'probe::' + name;
+    const hit = cacheGet(key, TTL.probe);
+    if (hit) { STATE.cacheHits++; return hit.data; }
+
+    let sample = [];
+    try { sample = await SRC.sample(name, 6); } catch (e) { sample = []; }
+
+    let out = { kind: 'empty', field: 'date', kinds: [] };
+    for (const f of DATE_FIELDS) {
+        const kinds = new Set();
+        sample.forEach(d => { const k = valueKind(d[f]); if (k) kinds.add(k); });
+        if (!kinds.size) continue;
+        let kind = kinds.size > 1 ? 'mixed' : [...kinds][0];
+        if (kinds.has('text')) kind = 'text';
+        out = { kind, field: f, kinds: [...kinds] };
+        break;
+    }
+    if (out.kind !== 'empty') cacheSet(key, out, { mode: 'probe' });
+    return out;
+}
+
+async function probeCodeField(name) {
+    const key = 'codefield::' + name;
+    const hit = cacheGet(key, TTL.probe);
+    if (hit) { STATE.cacheHits++; return hit.data; }
+    let sample = [];
+    try { sample = await SRC.sample(name, 4); } catch (e) { sample = []; }
+    const found = CODE_FIELDS.find(f => sample.some(d => {
+        const k = valueKind(d[f]);
+        return k && k !== 'other';
+    }));
+    const out = { field: found || 'session_code' };
+    cacheSet(key, out, { mode: 'probe' });
+    return out;
+}
+
+function errCode(err) {
+    if (!err) return 'Unknown error';
+    const code = err.code || '';
+    const msg = String(err.message || '');
+    if (code === 'permission-denied' || /permission|insufficient/i.test(msg)) return 'Permission denied (login required)';
+    if (code === 'resource-exhausted' || /quota/i.test(msg)) return 'Daily project quota exhausted';
+    if (code === 'failed-precondition' || /index/i.test(msg)) return 'Firebase index required';
+    if (code === 'unavailable') return 'Server unavailable';
+    return code || msg || 'Read error';
+}
+
+async function loadRef(name) {
+    const key = 'ref::' + name;
+    const hit = cacheGet(key, TTL.ref);
+    if (hit) { STATE.cacheHits++; return { rows: hit.data.rows, mode: 'full', from: 'cache', at: hit.at }; }
+    const rows = await SRC.all(name);
+    cacheSet(key, { rows }, { mode: 'full' });
+    return { rows, mode: 'full', from: 'server', at: Date.now() };
+}
+
+async function loadByPeriod(name, startISO, endISO, ttl) {
+    const p = await probeDateType(name);
+
+    if (p.kind === 'text' || p.kind === 'empty') {
+        const fk = 'full::' + name;
+        const hitF = cacheGet(fk, ttl);
+        if (hitF) { STATE.cacheHits++; return { rows: hitF.data.rows, mode: 'full', field: p.field, from: 'cache', at: hitF.at }; }
+        const rows = await SRC.all(name);
+        cacheSet(fk, { rows }, { mode: 'full' });
+        return { rows, mode: 'full', field: p.field, from: 'server', at: Date.now() };
+    }
+
+    const key = 'period::' + name + '::' + startISO + '::' + endISO;
+    const hit = cacheGet(key, ttl);
+    if (hit) {
+        STATE.cacheHits++;
+        return { rows: hit.data.rows, mode: hit.data.mode, field: hit.data.field, from: 'cache', at: hit.at };
+    }
+
+    const map = new Map();
+    const add = rs => rs.forEach(r => map.set(r.id, r));
+    if (p.kind === 'iso' || p.kind === 'mixed') add(await SRC.range(name, p.field, startISO, endISO));
+    if (p.kind === 'number' || p.kind === 'mixed') add(await SRC.range(name, p.field, excelSerial(startISO), excelSerial(endISO)));
+    if (p.kind === 'timestamp') add(await SRC.range(name, p.field, new Date(startISO + 'T00:00:00'), new Date(endISO + 'T00:00:00')));
+
+    const rows = [...map.values()];
+    cacheSet(key, { rows, mode: 'range', field: p.field }, { mode: 'range' });
+    return { rows, mode: 'range', field: p.field, from: 'server', at: Date.now() };
+}
+
+async function loadEnrollments(name, sessionCodes, startISO, endISO) {
+    const key = 'enr::' + name + '::' + startISO + '::' + endISO;
+    const hit = cacheGet(key, TTL.period);
+    if (hit) { STATE.cacheHits++; return { rows: hit.data.rows, mode: 'range', field: hit.data.field, from: 'cache', at: hit.at }; }
+
+    const codes = (sessionCodes || []).map(c => String(c).trim()).filter(Boolean);
+    if (!codes.length) {
+        cacheSet(key, { rows: [], field: 'session_code' }, { mode: 'range' });
+        return { rows: [], mode: 'range', field: 'session_code', from: 'server', at: Date.now() };
+    }
+
+    const { field } = await probeCodeField(name);
+    const values = [];
+    const seen = new Set();
+    codes.forEach(c => {
+        if (!seen.has(c)) { seen.add(c); values.push(c); }
+        const n = Number(c);
+        if (Number.isFinite(n) && !seen.has(n)) { seen.add(n); values.push(n); }
+    });
+
+    const map = new Map();
+    for (let i = 0; i < values.length; i += 30) {
+        const chunk = values.slice(i, i + 30);
+        const rows = await SRC.inList(name, field, chunk);
+        rows.forEach(r => map.set(r.id, r));
+    }
+    const rows = [...map.values()];
+    cacheSet(key, { rows, field }, { mode: 'range' });
+    return { rows, mode: 'range', field, from: 'server', at: Date.now() };
+}
+
+async function loadDay(name, day) {
+    const key = 'day::' + name + '::' + day;
+    const hit = cacheGet(key, TTL.today);
+    if (hit) { STATE.cacheHits++; return { rows: hit.data.rows, mode: 'day', from: 'cache', at: hit.at }; }
+    const rows = await SRC.eq(name, 'date', day);
+    cacheSet(key, { rows }, { mode: 'day' });
+    return { rows, mode: 'day', field: 'date', from: 'server', at: Date.now() };
+}
+
+async function loadSpotResults(checks, day) {
+    const key = 'spotres::' + day;
+    const hit = cacheGet(key, TTL.today);
+    if (hit) { STATE.cacheHits++; return { rows: hit.data.rows, mode: 'ids', from: 'cache', at: hit.at }; }
+    const ids = [...new Set((checks || []).map(c => String(c.id || '')).filter(Boolean))];
+    const map = new Map();
+    for (let i = 0; i < ids.length; i += 30) {
+        const rows = await SRC.inList('spot_check_results', 'spot_check_id', ids.slice(i, i + 30));
+        rows.forEach(r => map.set(r.id, r));
+    }
+    const rows = [...map.values()];
+    cacheSet(key, { rows }, { mode: 'ids' });
+    return { rows, mode: 'ids', field: 'spot_check_id', from: 'server', at: Date.now() };
+}
+
+async function loadBirthdays(month) {
+    const key = 'bday::' + month;
+    const hit = cacheGet(key, TTL.bday);
+    if (hit) { STATE.cacheHits++; return { rows: hit.data.rows, mode: 'range', field: hit.data.field, from: 'cache', at: hit.at }; }
+
+    const numM = Number(month);
+    const tries = [
+        ['month', numM], ['Month', numM],
+        ['month', String(numM)], ['Month', String(numM)],
+        ['month', String(numM).padStart(2, '0')], ['Month', String(numM).padStart(2, '0')]
+    ];
+
+    let rows = [], field = 'month';
+    for (const [f, v] of tries) {
+        const got = await SRC.eq('employee_birthdays_final', f, v);
+        if (got.length) { rows = got; field = f; break; }
+    }
+
+    cacheSet(key, { rows, field }, { mode: 'range' });
+    return { rows, mode: 'range', field, from: 'server', at: Date.now() };
+}
+
+async function guard(name, label, fn) {
+    try {
+        const res = await fn();
+        STATE.meta[name] = {
+            label, from: res.from, at: res.at,
+            count: (res.rows || []).length,
+            mode: res.mode || 'range', field: res.field || ''
+        };
+        return res.rows || [];
+    } catch (err) {
+        STATE.errors[name] = errCode(err);
+        STATE.meta[name] = { label, error: true };
+        console.warn('⚠️ Failed to load ' + name + ':', err && err.message ? err.message : err);
+        return [];
+    }
+}
+
+async function loadAllData() {
+    STATE.errors = {};
+    STATE.meta = {};
+    const p = currentPeriod();
+    const startISO = isoOf(p.start), endISO = isoOf(p.end);
+    const day = selectedDayISO();
+    const month = new Date().getMonth() + 1;
+
+    const [emps, offCourses, onCourses] = await Promise.all([
+        guard('employees', 'Employees', () => loadRef('employees')),
+        guard('offjob_courses', 'Off Job Courses', () => loadRef('offjob_courses')),
+        guard('onjob_courses', 'On Job Courses', () => loadRef('onjob_courses'))
+    ]);
+    STATE.employees = dedupe(emps);
+    STATE.off.courses = dedupe(offCourses);
+    STATE.on.courses = dedupe(onCourses);
+
+    const [offSessions, onSessions] = await Promise.all([
+        guard('offjob_sessions', 'Off Job Sessions', () => loadByPeriod('offjob_sessions', startISO, endISO, TTL.period)),
+        guard('onjob_sessions', 'On Job Sessions', () => loadByPeriod('onjob_sessions', startISO, endISO, TTL.period))
+    ]);
+    STATE.off.sessions = dedupe(offSessions);
+    STATE.on.sessions = dedupe(onSessions);
+
+    const codesOf = list => list.map(s => s.session_code).filter(v => v !== undefined && v !== null && v !== '');
+    const [offEnr, onEnr] = await Promise.all([
+        guard('offjob_enrollments', 'Off Job Enrollments', () => loadEnrollments('offjob_enrollments', codesOf(STATE.off.sessions), startISO, endISO)),
+        guard('onjob_enrollments', 'On Job Enrollments', () => loadEnrollments('onjob_enrollments', codesOf(STATE.on.sessions), startISO, endISO))
+    ]);
+    STATE.off.enrollments = dedupe(offEnr);
+    STATE.on.enrollments = dedupe(onEnr);
+
+    const [chk, phone, spots, bdays, sched] = await Promise.all([
+        guard('checklist_records', 'Checklist Records', () => loadDay('checklist_records', day)),
+        guard('telephone_manners_records', 'Telephone Records', () => loadDay('telephone_manners_records', day)),
+        guard('spot_checks', 'Spot Checks', () => loadDay('spot_checks', day)),
+        guard('employee_birthdays_final', 'Birthdays', () => loadBirthdays(month)),
+        guard('training_schedule', 'Training Schedule', () => {
+            const from = isoOf(new Date(Date.now() - 90 * 86400000));
+            const to = isoOf(new Date(Date.now() + 365 * 86400000));
+            return loadByPeriod('training_schedule', from, to, TTL.sched);
+        })
+    ]);
+    STATE.chkRecords = dedupe(chk);
+    STATE.phoneRecords = dedupe(phone);
+    STATE.spotChecks = dedupe(spots);
+    STATE.birthdays = dedupe(bdays);
+    STATE.schedule = dedupe(sched);
+
+    const spotRes = await guard('spot_check_results', 'Spot Check Results', () => loadSpotResults(STATE.spotChecks, day));
+    STATE.spotResults = dedupe(spotRes);
+
+    STATE.ready = true;
+}
+
+/* =====================================================================
+   Filters
+   ===================================================================== */
+function currentPeriod() {
+    const f = STATE.filters;
+    if (f.day !== 'all' && f.month !== 'all') {
+        const m = Number(f.month);
+        const d = Number(f.day);
+        const start = new Date(f.year, m, d);
+        const end = new Date(f.year, m, d + 1);
+        return { year: f.year, months: [m], start, end, day: d };
+    }
+    let months;
+    if (f.month !== 'all') months = [Number(f.month)];
+    else if (f.quarter !== 'all') months = QUARTER_MONTHS[f.quarter].slice();
+    else if (f.half === 'H1') months = [0,1,2,3,4,5];
+    else if (f.half === 'H2') months = [6,7,8,9,10,11];
+    else months = [0,1,2,3,4,5,6,7,8,9,10,11];
+    const start = new Date(f.year, Math.min(...months), 1);
+    const end = new Date(f.year, Math.max(...months) + 1, 1);
+    return { year: f.year, months, start, end };
+}
+function inPeriod(dateStr) {
+    const d = parseDate(dateStr);
+    if (!d) return false;
+    const p = currentPeriod();
+    return d >= p.start && d < p.end;
+}
+function periodLabel() {
+    const f = STATE.filters;
+    if (f.day !== 'all' && f.month !== 'all') {
+        return `${MONTHS_SHORT[Number(f.month)]} ${f.day}, ${f.year}`;
+    }
+    if (f.month !== 'all') return `${MONTHS_FULL[Number(f.month)]} ${f.year}`;
+    if (f.quarter !== 'all') return `${f.quarter} ${f.year}`;
+    if (f.half !== 'all') return f.half === 'H1' ? `H1 ${f.year} (Jan - Jun)` : `H2 ${f.year} (Jul - Dec)`;
+    return `Year ${f.year}`;
+}
+
+function fillYearOptions() {
+    const sel = document.getElementById('filterYear');
+    const years = new Set();
+    const nowY = new Date().getFullYear();
+    for (let y = nowY - 3; y <= nowY + 1; y++) years.add(y);
+    years.add(STATE.filters.year);
+    const list = Array.from(years).sort((a, b) => b - a);
+    sel.innerHTML = list.map(y => `<option value="${y}"${y === STATE.filters.year ? ' selected' : ''}>${y}</option>`).join('');
+}
+
+function fillMonthOptions() {
+    const sel = document.getElementById('filterMonth');
+    const f = STATE.filters;
+    let allowed = [0,1,2,3,4,5,6,7,8,9,10,11];
+    if (f.quarter !== 'all') allowed = QUARTER_MONTHS[f.quarter];
+    else if (f.half === 'H1') allowed = [0,1,2,3,4,5];
+    else if (f.half === 'H2') allowed = [6,7,8,9,10,11];
+    const keep = f.month !== 'all' && allowed.includes(Number(f.month)) ? String(f.month) : 'all';
+    if (keep === 'all') f.month = 'all';
+    sel.innerHTML = '<option value="all">All Months</option>' +
+        allowed.map(m => `<option value="${m}"${String(m) === keep ? ' selected' : ''}>${MONTHS_FULL[m]}</option>`).join('');
+}
+
+function fillDayOptions() {
+    const sel = document.getElementById('filterDay');
+    const f = STATE.filters;
+    if (f.month === 'all') {
+        f.day = 'all';
+        sel.innerHTML = '<option value="all">All Days</option>';
+        return;
+    }
+    const m = Number(f.month);
+    const daysInMonth = new Date(f.year, m + 1, 0).getDate();
+    const keep = f.day !== 'all' && Number(f.day) <= daysInMonth ? String(f.day) : 'all';
+    if (keep === 'all') f.day = 'all';
+    sel.innerHTML = '<option value="all">All Days</option>' +
+        Array.from({length: daysInMonth}, (_, i) => i + 1)
+            .map(d => `<option value="${d}"${String(d) === keep ? ' selected' : ''}>${d}</option>`).join('');
+}
+
+function onYearChange() {
+    STATE.filters.year = Number(document.getElementById('filterYear').value);
+    fillDayOptions();
+    applyFilters();
+}
+function onHalfChange() {
+    const f = STATE.filters;
+    f.half = document.getElementById('filterHalf').value;
+    f.day = 'all';
+    if (f.half !== 'all') {
+        const allowed = f.half === 'H1' ? [0,1,2,3,4,5] : [6,7,8,9,10,11];
+        if (f.quarter !== 'all' && !QUARTER_MONTHS[f.quarter].every(m => allowed.includes(m))) f.quarter = 'all';
+        if (f.month !== 'all' && !allowed.includes(Number(f.month))) f.month = 'all';
+    }
+    syncFilterUI();
+    applyFilters();
+}
+function onQuarterChange() {
+    const f = STATE.filters;
+    f.quarter = document.getElementById('filterQuarter').value;
+    f.day = 'all';
+    if (f.quarter !== 'all') {
+        const months = QUARTER_MONTHS[f.quarter];
+        f.half = months[0] < 6 ? 'H1' : 'H2';
+        if (f.month !== 'all' && !months.includes(Number(f.month))) f.month = 'all';
+    }
+    syncFilterUI();
+    applyFilters();
+}
+function onMonthChange() {
+    const f = STATE.filters;
+    f.month = document.getElementById('filterMonth').value;
+    f.day = 'all';
+    if (f.month !== 'all') {
+        const m = Number(f.month);
+        f.half = m < 6 ? 'H1' : 'H2';
+        f.quarter = m < 3 ? 'Q1' : m < 6 ? 'Q2' : m < 9 ? 'Q3' : 'Q4';
+    }
+    syncFilterUI();
+    applyFilters();
+}
+function onDayChange() {
+    const f = STATE.filters;
+    f.day = document.getElementById('filterDay').value;
+    if (f.day !== 'all' && f.month === 'all') {
+        const now = new Date();
+        if (f.year === now.getFullYear()) {
+            f.month = String(now.getMonth());
+            const m = now.getMonth();
+            f.half = m < 6 ? 'H1' : 'H2';
+            f.quarter = m < 3 ? 'Q1' : m < 6 ? 'Q2' : m < 9 ? 'Q3' : 'Q4';
+        } else {
+            f.month = '0';
+            f.half = 'H1';
+            f.quarter = 'Q1';
+        }
+    }
+    syncFilterUI();
+    applyFilters();
+}
+function syncFilterUI() {
+    document.getElementById('filterHalf').value = STATE.filters.half;
+    document.getElementById('filterQuarter').value = STATE.filters.quarter;
+    fillMonthOptions();
+    fillDayOptions();
+}
+function resetFilters() {
+    STATE.filters = defaultFilters();
+    fillYearOptions();
+    syncFilterUI();
+    applyFilters();
+}
+
+/* =====================================================================
+   Calculations
+   ===================================================================== */
+function employeeIndex() {
+    const map = new Map();
+    STATE.employees.forEach(e => {
+        const id = key(e.id);
+        if (id) map.set(id, e);
+    });
+    return map;
+}
+function isActive(emp) {
+    const st = norm(emp.status).toLowerCase();
+    return st !== 'left' && st !== 'resigned' && st !== 'terminated';
+}
+function isExcludedCourse(name) {
+    const cn = norm(name).toLowerCase();
+    if (!cn) return false;
+    return EXCLUDED_COURSES.some(x => cn.includes(x));
+}
+
+function computeTraining(kind) {
+    const set = kind === 'off' ? STATE.off : STATE.on;
+    const empIdx = employeeIndex();
+    const sessions = set.sessions.filter(s => inPeriod(s.session_date || s.date));
+    const sessionCodes = new Set(sessions.map(s => key(s.session_code)).filter(Boolean));
+    const enrollments = set.enrollments.filter(e => sessionCodes.has(key(e.session_code)));
+    const completed = enrollments.filter(e => norm(e.enrollment_status).toLowerCase().includes('complet'));
+
+    const codesWithCompleted = new Set(completed.map(e => key(e.session_code)));
+    const hoursByCode = new Map();
+    sessions.forEach(s => hoursByCode.set(key(s.session_code), sessionHours(s)));
+
+    let completedSessions = 0, activePlans = 0, cancelledSessions = 0;
+    sessions.forEach(s => {
+        const st = norm(s.session_status || s.status).toLowerCase();
+        if (st.includes('cancel')) { cancelledSessions++; return; }
+        if (st.includes('complet') || codesWithCompleted.has(key(s.session_code))) completedSessions++;
+        else activePlans++;
+    });
+
+    const trained = new Set();
+    const deptMap = new Map();
+    const monthHours = new Array(12).fill(0);
+    let totalHours = 0;
+
+    completed.forEach(e => {
+        const empId = key(e.employee_id);
+        const code = key(e.session_code);
+        const h = num(hoursByCode.get(code));
+        totalHours += h;
+        if (empId) trained.add(empId);
+        const emp = empIdx.get(empId);
+        const dept = norm(emp && emp.department) || 'Unassigned';
+        if (!deptMap.has(dept)) deptMap.set(dept, { hours: 0, employees: new Set(), sessions: new Set() });
+        const d = deptMap.get(dept);
+        d.hours += h;
+        if (empId) d.employees.add(empId);
+        d.sessions.add(code);
+        const sd = parseDate((sessions.find(s => key(s.session_code) === code) || {}).session_date);
+        if (sd) monthHours[sd.getMonth()] += h;
+    });
+
+    const deptStats = Array.from(deptMap.entries()).map(([department, v]) => ({
+        department, hours: Math.round(v.hours * 10) / 10,
+        employees: v.employees.size, sessions: v.sessions.size
+    })).sort((a, b) => b.hours - a.hours);
+
+    const employeesTrained = trained.size;
+    return {
+        sessionsCount: sessions.length,
+        activePlans, completedSessions, cancelledSessions,
+        employeesTrained,
+        totalHours: Math.round(totalHours * 10) / 10,
+        avgHours: employeesTrained ? Math.round((totalHours / employeesTrained) * 10) / 10 : 0,
+        deptStats, monthHours,
+        enrollments: enrollments.length,
+        coursesCount: set.courses.length,
+        completionRate: enrollments.length ? Math.round((completed.length / enrollments.length) * 1000) / 10 : 0
+    };
+}
+
+function computeTopPerformers() {
+    const empIdx = employeeIndex();
+    const combined = {
+        sessions: [...STATE.off.sessions, ...STATE.on.sessions].filter(s => inPeriod(s.session_date || s.date)),
+        enrollments: [...STATE.off.enrollments, ...STATE.on.enrollments],
+        courses: [...STATE.off.courses, ...STATE.on.courses]
+    };
+    const codes = new Set(combined.sessions.map(s => key(s.session_code)).filter(Boolean));
+    const hoursByCode = new Map();
+    combined.sessions.forEach(s => hoursByCode.set(key(s.session_code), sessionHours(s)));
+    const courseByCode = new Map();
+    combined.courses.forEach(c => { const k = key(c.course_code); if (k) courseByCode.set(k, c); });
+    const sessionByCode = new Map();
+    combined.sessions.forEach(s => sessionByCode.set(key(s.session_code), s));
+
+    const completed = combined.enrollments.filter(e =>
+        codes.has(key(e.session_code)) && norm(e.enrollment_status).toLowerCase().includes('complet'));
+
+    const empMap = new Map();
+    const deptMap = new Map();
+    completed.forEach(e => {
+        const empId = key(e.employee_id);
+        if (!empId) return;
+        const emp = empIdx.get(empId);
+        if (!emp || !isActive(emp)) return;
+        const session = sessionByCode.get(key(e.session_code));
+        const course = session ? courseByCode.get(key(session.course_code)) : null;
+        const h = num(hoursByCode.get(key(e.session_code)));
+        const countHours = !isExcludedCourse(course ? course.course_name : '');
+
+        if (!empMap.has(empId)) empMap.set(empId, { id: empId, sessions: 0, hours: 0, courses: new Set() });
+        const st = empMap.get(empId);
+        st.sessions++;
+        if (countHours) st.hours += h;
+        if (course && course.course_name) st.courses.add(course.course_name);
+
+        const dept = norm(emp.department) || 'Unassigned';
+        if (!deptMap.has(dept)) deptMap.set(dept, { hours: 0, employees: new Set(), sessions: new Set() });
+        const ds = deptMap.get(dept);
+        if (countHours) ds.hours += h;
+        ds.employees.add(empId);
+        ds.sessions.add(key(e.session_code));
+    });
+
+    const list = Array.from(empMap.values()).map(x => {
+        const emp = empIdx.get(x.id) || {};
+        return {
+            id: x.id,
+            name: norm(emp.fullName || emp.name) || `Employee ${x.id}`,
+            department: norm(emp.department) || 'Unassigned',
+            position: norm(emp.position) || '-',
+            level: norm(emp.level),
+            sessions: x.sessions,
+            hours: Math.round(x.hours * 10) / 10,
+            courses: x.courses.size
+        };
+    }).filter(x => !EXCLUDED_LEVELS.includes(x.level) &&
+        !EXCLUDED_POSITIONS.some(p => x.position.includes(p)));
+
+    const deptStats = Array.from(deptMap.entries()).map(([department, v]) => ({
+        department,
+        hours: Math.round(v.hours * 10) / 10,
+        employees: v.employees.size,
+        sessions: v.sessions.size
+    })).sort((a, b) => b.hours - a.hours || b.employees - a.employees);
+
+    return {
+        topByHours: [...list].sort((a, b) => b.hours - a.hours || b.sessions - a.sessions || a.name.localeCompare(b.name, 'ar')).slice(0, 5),
+        deptStats,
+        trainedCount: list.length
+    };
+}
+
+function computeTodayBirthdays() {
+    const now = new Date();
+    const day = now.getDate(), month = now.getMonth() + 1;
+    const activeIds = new Set(STATE.employees.filter(isActive).map(e => key(e.id)).filter(Boolean));
+    const rows = STATE.birthdays.filter(b => {
+        const d = num(b.day || b.Day), m = num(b.month || b.Month);
+        return d === day && m === month;
+    }).map(b => {
+        const code = key(b.code || b.id);
+        const emp = employeeIndex().get(code) || {};
+        const year = num(b.year || b.Year);
+        return {
+            code,
+            name: norm(b.name || b.fullName || emp.fullName) || 'Unnamed',
+            department: norm(b.department || emp.department) || 'Unassigned',
+            position: norm(b.position || emp.position) || '-',
+            age: year > 1900 ? now.getFullYear() - year : null,
+            active: activeIds.size ? activeIds.has(code) : true
+        };
+    });
+    const thisMonth = STATE.birthdays.filter(b => num(b.month || b.Month) === month).length;
+    return {
+        today: rows.filter(r => r.active).sort((a, b) => a.name.localeCompare(b.name, 'ar')),
+        inactiveCount: rows.filter(r => !r.active).length,
+        thisMonth
+    };
+}
+
+function computeChecklistToday() {
+    const day = selectedDayISO();
+    const rows = STATE.chkRecords.filter(r => norm(r.date) === day);
+    let existYes = 0, existNo = 0, implYes = 0, implNo = 0, complete = 0;
+    const byDept = new Map();
+    rows.forEach(r => {
+        const eY = norm(r.existStatus).toUpperCase() === 'YES';
+        const iY = norm(r.implementedStatus).toUpperCase() === 'YES';
+        if (eY) existYes++; else existNo++;
+        if (iY) implYes++; else implNo++;
+        if (eY && iY) complete++;
+        const dept = norm(r.department) || 'Unassigned';
+        if (!byDept.has(dept)) byDept.set(dept, { total: 0, exist: 0, impl: 0, complete: 0 });
+        const d = byDept.get(dept);
+        d.total++; if (eY) d.exist++; if (iY) d.impl++; if (eY && iY) d.complete++;
+    });
+    return {
+        total: rows.length, existYes, existNo, implYes, implNo, complete,
+        byDept: Array.from(byDept.entries()).map(([department, v]) => ({ department, ...v }))
+            .sort((a, b) => b.total - a.total)
+    };
+}
+
+function computePhoneToday() {
+    const day = selectedDayISO();
+    const rows = STATE.phoneRecords.filter(r => norm(r.date) === day);
+    const counts = { 'Satisfactory': 0, 'Needs Improvement': 0, 'Not Satisfactory': 0, 'N.A': 0 };
+    const byDept = new Map();
+    rows.forEach(r => {
+        const reply = norm(r.reply);
+        if (counts[reply] === undefined) counts[reply] = 0;
+        counts[reply]++;
+        const dept = norm(r.department) || 'Unassigned';
+        if (!byDept.has(dept)) byDept.set(dept, { total: 0, sat: 0, needs: 0, not: 0, na: 0 });
+        const d = byDept.get(dept);
+        d.total++;
+        if (reply === 'Satisfactory') d.sat++;
+        else if (reply === 'Needs Improvement') d.needs++;
+        else if (reply === 'Not Satisfactory') d.not++;
+        else if (reply === 'N.A') d.na++;
+    });
+    const totalReply = counts['Satisfactory'] + counts['Needs Improvement'] + counts['Not Satisfactory'];
+    return {
+        total: rows.length, totalReply,
+        sat: counts['Satisfactory'], needs: counts['Needs Improvement'],
+        notSat: counts['Not Satisfactory'], na: counts['N.A'] || 0,
+        byDept: Array.from(byDept.entries()).map(([department, v]) => ({ department, ...v }))
+            .sort((a, b) => b.total - a.total)
+    };
+}
+
+function computeUpcoming() {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const weekEnd = new Date(today.getTime() + 7 * 86400000);
+    const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    const rows = STATE.schedule.map(s => {
+        const d = parseDate(s.date);
+        return {
+            date: d, dateStr: d ? isoOf(d) : norm(s.date),
+            topic: norm(s.topic) || '-', time: norm(s.time) || '-',
+            category: norm(s.required_category) || '-',
+            status: norm(s.status).toLowerCase() || 'scheduled'
+        };
+    }).filter(r => r.date);
+    const upcoming = rows.filter(r => r.date >= today && r.status !== 'completed' && r.status !== 'cancelled')
+        .sort((a, b) => a.date - b.date);
+    return {
+        upcoming,
+        next7: upcoming.filter(r => r.date < weekEnd).length,
+        thisMonth: upcoming.filter(r => r.date < monthEnd).length,
+        completed: rows.filter(r => r.status === 'completed').length,
+        cancelled: rows.filter(r => r.status === 'cancelled' || r.status === 'postponed').length,
+        total: rows.length
+    };
+}
+
+function computeSpotToday() {
+    const day = selectedDayISO();
+    const checks = STATE.spotChecks.filter(s => norm(s.date) === day);
+    const ids = new Set(checks.map(c => key(c.id)));
+    const results = STATE.spotResults.filter(r => ids.has(key(r.spot_check_id)));
+    const know = results.filter(r => norm(r.result).toUpperCase() === 'KNOW').length;
+    const dont = results.filter(r => norm(r.result).toUpperCase() === 'DONT_KNOW').length;
+    const byDept = new Map();
+    results.forEach(r => {
+        const dept = norm(r.department) || 'Unassigned';
+        if (!byDept.has(dept)) byDept.set(dept, { total: 0, know: 0, dont: 0 });
+        const d = byDept.get(dept);
+        d.total++;
+        if (norm(r.result).toUpperCase() === 'KNOW') d.know++; else d.dont++;
+    });
+    return {
+        checksCount: checks.length, tasks: [...new Set(checks.map(c => norm(c.task_name)).filter(Boolean))],
+        total: results.length, know, dont,
+        rate: results.length ? Math.round((know / results.length) * 1000) / 10 : 0,
+        byDept: Array.from(byDept.entries()).map(([department, v]) => ({ department, ...v }))
+            .sort((a, b) => b.total - a.total)
+    };
+}
+
+/* =====================================================================
+   Rendering helpers
+   ===================================================================== */
+function kpi(label, value, cls, hint) {
+    return `<div class="kpi ${cls || ''}">
+        <div class="kpi-label">${label}</div>
+        <div class="kpi-value">${value}</div>
+        ${hint ? `<div class="kpi-hint">${hint}</div>` : ''}
+    </div>`;
+}
+function noData(title, sub) {
+    return `<div class="no-data"><strong>${esc(title)}</strong>${sub ? esc(sub) : ''}</div>`;
+}
+function table(headers, rows, emptyMsg) {
+    if (!rows.length) return noData(emptyMsg || 'No data available');
+    return `<div style="overflow-x:auto;"><table class="data">
+        <thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>`;
+}
+function chart(id, config) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (config.type === 'bar' && config.options && config.options.indexAxis !== 'y') {
+        config.options.layout = Object.assign({ padding: { top: 26 } }, config.options.layout || {});
+    }
+    if (STATE.charts[id]) { STATE.charts[id].destroy(); }
+    STATE.charts[id] = new Chart(el.getContext('2d'), config);
+}
+const CHART_FONT = { family: 'Tajawal', size: 12, weight: '700' };
+function fmtDate(v) {
+    const d = parseDate(v);
+    if (!d) return esc(v);
+    return `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+const BASE_SCALES = {
+    y: { beginAtZero: true, grid: { display: false }, ticks: { font: CHART_FONT, color: '#4a5568' } },
+    x: { grid: { display: false }, ticks: { font: CHART_FONT, color: '#4a5568' } }
+};
+
+/* ---------- Employees ---------- */
+function renderEmployees() {
+    const wrap = document.getElementById('empCards');
+    if (STATE.errors['employees']) {
+        wrap.innerHTML = noData('Failed to load employees data', STATE.errors['employees']);
+        document.getElementById('empSource').textContent = '';
+        return;
+    }
+    const active = STATE.employees.filter(isActive);
+    const depts = new Map();
+    active.forEach(e => {
+        const d = norm(e.department) || 'Unassigned';
+        depts.set(d, (depts.get(d) || 0) + 1);
+    });
+    wrap.innerHTML = [
+        kpi('👥 Total Active Employees', fmt(active.length), 'green', `out of ${fmt(STATE.employees.length)} total records`),
+        kpi('🏢 Departments Count', fmt(depts.size), 'blue', 'Departments with active employees')
+    ].join('');
+    const empMeta = STATE.meta['employees'] || {};
+    document.getElementById('empSource').textContent = empMeta.from === 'cache'
+        ? `from cache (${Math.max(0, Math.round((Date.now() - empMeta.at) / 60000))} min ago)`
+        : 'Direct read from employees collection';
+
+    const topDepts = Array.from(depts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    chart('chartEmpDept', {
+        type: 'bar',
+        data: {
+            labels: topDepts.map(d => d[0]),
+            datasets: [{ label: 'Employees', data: topDepts.map(d => d[1]), backgroundColor: '#2b7a4b', borderRadius: 8 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+            layout: { padding: { right: 40 } },
+            plugins: { legend: { display: false }, datalabels: { display: true, color: '#ffffff', font: CHART_FONT, anchor: 'center', align: 'center' } },
+            scales: { x: { beginAtZero: true, grid: { display: false }, ticks: { font: CHART_FONT } }, y: { grid: { display: false }, ticks: { font: CHART_FONT } } }
+        }
+    });
+}
+
+/* ---------- Training (On/Off Job) ---------- */
+function renderTraining(kind) {
+    const isOff = kind === 'off';
+    const cardId = isOff ? 'offjobCards' : 'onjobCards';
+    const wrap = document.getElementById(cardId);
+    const errKey = isOff ? 'offjob_sessions' : 'onjob_sessions';
+    const errKey2 = isOff ? 'offjob_enrollments' : 'onjob_enrollments';
+
+    if (STATE.errors[errKey] || STATE.errors[errKey2]) {
+        wrap.innerHTML = `<div class="warn-note err">Failed to load ${isOff ? 'Off Job' : 'On Job'} data (${esc(STATE.errors[errKey] || STATE.errors[errKey2])}). Numbers unavailable. Rest of dashboard works normally.</div>`;
+        return;
+    }
+    const t = computeTraining(kind);
+    wrap.innerHTML = [
+        kpi('📚 Available Courses', fmt(t.coursesCount), 'amber', 'Courses in the catalog'),
+        kpi('🎯 Completed Sessions', fmt(t.completedSessions), 'green', `out of ${fmt(t.sessionsCount)} sessions`),
+        kpi('👥 Employees Trained', fmt(t.employeesTrained), 'blue', 'Employees who completed training'),
+        kpi('⏰ Total Hours', fmt1(t.totalHours), 'purple', 'Total attendance hours'),
+        kpi('📊 Avg Hours/Employee', fmt1(t.avgHours), 'teal', 'Average hours per employee')
+    ].join('');
+
+    chart(isOff ? 'chartOffjobMonths' : 'chartOnjobMonths', {
+        type: 'bar',
+        data: {
+            labels: MONTHS_SHORT,
+            datasets: [{
+                label: 'Hours', data: t.monthHours,
+                backgroundColor: isOff ? '#10b981' : '#3b82f6', borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                datalabels: { display: ctx => ctx.dataset.data[ctx.dataIndex] > 0, color: '#1e3a5f', anchor: 'end', align: 'top', font: { family: 'Tajawal', size: 10, weight: '700' }, formatter: v => fmt1(v) }
+            },
+            scales: BASE_SCALES
+        }
+    });
+
+    const depts = t.deptStats.slice(0, 8);
+    chart(isOff ? 'chartOffjobDept' : 'chartOnjobDept', {
+        type: 'bar',
+        data: {
+            labels: depts.length ? depts.map(d => d.department) : ['No data'],
+            datasets: [{ label: 'Hours', data: depts.length ? depts.map(d => d.hours) : [0], backgroundColor: isOff ? '#059669' : '#2563eb', borderRadius: 8 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+            layout: { padding: { right: 40 } },
+            plugins: { legend: { display: false }, datalabels: { display: true, color: '#ffffff', font: CHART_FONT, anchor: 'center', align: 'center', formatter: v => v ? fmt1(v) : '' } },
+            scales: { x: { beginAtZero: true, grid: { display: false }, ticks: { font: CHART_FONT } }, y: { grid: { display: false }, ticks: { font: CHART_FONT } } }
+        }
+    });
+}
+
+/* ---------- Birthdays ---------- */
+function renderBirthdays() {
+    const wrap = document.getElementById('bdayCards');
+    const label = document.getElementById('bdayDateLabel');
+    const now = new Date();
+    label.textContent = fmtDate(now);
+    if (STATE.errors['employee_birthdays_final']) {
+        wrap.innerHTML = noData('Failed to load birthdays', STATE.errors['employee_birthdays_final']);
+        document.getElementById('bdayTable').innerHTML = '';
+        return;
+    }
+    const b = computeTodayBirthdays();
+    wrap.innerHTML = [
+        kpi('🎂 Birthdays Today', fmt(b.today.length), 'pink', 'Active employees'),
+        kpi('📅 Birthdays This Month', fmt(b.thisMonth), 'purple', MONTHS_FULL[now.getMonth()])
+    ].join('');
+    document.getElementById('bdayTable').innerHTML = b.today.length
+        ? table(['Name', 'Department', 'Position', 'Age', 'Employee Code'],
+            b.today.map(r => [
+                `<strong>${esc(r.name)}</strong>`,
+                esc(r.department), esc(r.position),
+                r.age ? `${fmt(r.age)} years` : '-',
+                `<span class="tag blue">${esc(r.code)}</span>`
+            ]))
+        : noData('No birthdays today', "Dashboard shows only today's birthdays");
+}
+
+/* ---------- Checklist ---------- */
+function renderChecklist() {
+    const wrap = document.getElementById('chkCards');
+    const label = document.getElementById('chkDateLabel');
+    label.textContent = `Day: ${fmtDate(selectedDayISO())}`;
+    if (STATE.errors['checklist_records']) {
+        wrap.innerHTML = `<div class="warn-note err">Failed to load checklist records (${esc(STATE.errors['checklist_records'])}).</div>`;
+        document.getElementById('chkTable').innerHTML = '';
+        return;
+    }
+    const c = computeChecklistToday();
+    wrap.innerHTML = [
+        kpi('📋 Total Records', fmt(c.total), 'teal', 'Selected day records'),
+        kpi('✔ Exist', fmt(c.existYes), 'green', `✖ Not Exist: ${fmt(c.existNo)}`),
+        kpi('✔ Impl', fmt(c.implYes), 'blue', `✖ Not Impl: ${fmt(c.implNo)}`),
+        kpi('✅ Complete', fmt(c.complete), 'purple', 'Exists + Implemented')
+    ].join('');
+
+    chart('chartChecklist', {
+        type: 'bar',
+        data: {
+            labels: ['Exist ✔', 'Exist ✖', 'Impl ✔', 'Impl ✖', 'Complete ✅'],
+            datasets: [{
+                label: 'Records',
+                data: [c.existYes, c.existNo, c.implYes, c.implNo, c.complete],
+                backgroundColor: ['#10b981', '#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6'],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, datalabels: { display: true, color: '#1e3a5f', anchor: 'end', align: 'top', font: CHART_FONT } },
+            scales: BASE_SCALES
+        }
+    });
+
+    document.getElementById('chkTable').innerHTML = table(
+        ['Department', 'Records', 'Exist', 'Impl', 'Complete'],
+        c.byDept.slice(0, 10).map(d => [
+            esc(d.department), `<span class="num">${fmt(d.total)}</span>`,
+            `<span class="tag green">${fmt(d.exist)}</span>`,
+            `<span class="tag blue">${fmt(d.impl)}</span>`,
+            `<span class="tag purple">${fmt(d.complete)}</span>`
+        ]),
+        'No checklist records for selected day'
+    );
+}
+
+/* ---------- Telephone Manners ---------- */
+function renderPhone() {
+    const wrap = document.getElementById('phoneCards');
+    const label = document.getElementById('phoneDateLabel');
+    label.textContent = `Day: ${fmtDate(selectedDayISO())}`;
+    if (STATE.errors['telephone_manners_records']) {
+        wrap.innerHTML = `<div class="warn-note err">Failed to load telephone records (${esc(STATE.errors['telephone_manners_records'])}).</div>`;
+        document.getElementById('phoneTable').innerHTML = '';
+        return;
+    }
+    const p = computePhoneToday();
+    wrap.innerHTML = [
+        kpi('☎️ Total Checks', fmt(p.total), 'slate', 'Calls checked'),
+        kpi('📞 Total Replies', fmt(p.totalReply), 'blue', `No answer: ${fmt(p.na)}`),
+        kpi('✅ Satisfactory', fmt(p.sat), 'green', `${pct(p.sat, p.totalReply)}% of replies`),
+        kpi('⚠️ Needs Improvement', fmt(p.needs), 'amber', `${pct(p.needs, p.totalReply)}% of replies`),
+        kpi('❌ Not Satisfactory', fmt(p.notSat), 'red', `${pct(p.notSat, p.totalReply)}% of replies`),
+        kpi('🚫 N.A – No Answer', fmt(p.na), 'slate', `${pct(p.na, p.total)}% of total`)
+    ].join('');
+
+    chart('chartPhone', {
+        type: 'doughnut',
+        data: {
+            labels: [`Satisfactory (${fmt(p.sat)})`, `Needs Improvement (${fmt(p.needs)})`, `Not Satisfactory (${fmt(p.notSat)})`, `N.A – No Answer (${fmt(p.na)})`],
+            datasets: [{
+                data: [p.sat, p.needs, p.notSat, p.na],
+                backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#94a3b8'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '55%',
+            plugins: {
+                legend: { position: 'bottom', labels: { font: CHART_FONT, color: '#4a5568' } },
+                datalabels: { display: ctx => ctx.dataset.data[ctx.dataIndex] > 0 && ctx.dataset.data[ctx.dataIndex] / (p.total || 1) > 0.1, color: '#fff', font: { family: 'Tajawal', size: 13, weight: '800' }, formatter: v => fmt(v) }
+            }
+        }
+    });
+
+    document.getElementById('phoneTable').innerHTML = table(
+        ['Department', 'Checks', 'Satisfactory', 'Needs Imp', 'Not Sat', 'N.A'],
+        p.byDept.slice(0, 10).map(d => [
+            esc(d.department), `<span class="num">${fmt(d.total)}</span>`,
+            `<span class="tag green">${fmt(d.sat)}</span>`,
+            `<span class="tag amber">${fmt(d.needs)}</span>`,
+            `<span class="tag red">${fmt(d.not)}</span>`,
+            `<span class="tag slate">${fmt(d.na)}</span>`
+        ]),
+        'No telephone checks for selected day'
+    );
+}
+
+/* ---------- Upcoming ---------- */
+function renderUpcoming() {
+    const wrap = document.getElementById('upcomingCards');
+    if (STATE.errors['training_schedule']) {
+        wrap.innerHTML = `<div class="warn-note err">Failed to load training schedule (${esc(STATE.errors['training_schedule'])}).</div>`;
+        document.getElementById('upcomingTable').innerHTML = '';
+        return;
+    }
+    const u = computeUpcoming();
+    wrap.innerHTML = [
+        kpi('🗓️ Upcoming Sessions', fmt(u.upcoming.length), 'purple', 'From today'),
+        kpi('📆 Next 7 Days', fmt(u.next7), 'blue', 'Next week'),
+        kpi('📅 This Month', fmt(u.thisMonth), 'teal', MONTHS_FULL[new Date().getMonth()]),
+        kpi('✅ Completed', fmt(u.completed), 'green', `Cancelled/Postponed: ${fmt(u.cancelled)}`)
+    ].join('');
+
+    const statusTag = s => {
+        if (s === 'completed') return '<span class="tag green">Completed</span>';
+        if (s === 'cancelled') return '<span class="tag red">Cancelled</span>';
+        if (s === 'postponed') return '<span class="tag amber">Postponed</span>';
+        return '<span class="tag blue">Scheduled</span>';
+    };
+    document.getElementById('upcomingTable').innerHTML = table(
+        ['Date', 'Month', 'Topic', 'Time', 'Required Category', 'Status'],
+        u.upcoming.slice(0, 12).map(r => [
+            `<strong>${fmtDate(r.dateStr)}</strong>`,
+            `<span class="tag slate">${esc(MONTHS_SHORT[r.date.getMonth()])}</span>`,
+            esc(r.topic), esc(r.time), esc(r.category), statusTag(r.status)
+        ]),
+        'No upcoming sessions in schedule'
+    );
+}
+
+/* ---------- Spot Check ---------- */
+function renderSpot() {
+    const wrap = document.getElementById('spotCards');
+    const label = document.getElementById('spotDateLabel');
+    label.textContent = `Day: ${fmtDate(selectedDayISO())}`;
+    if (STATE.errors['spot_checks'] || STATE.errors['spot_check_results']) {
+        wrap.innerHTML = `<div class="warn-note err">Failed to load Spot Check data (${esc(STATE.errors['spot_checks'] || STATE.errors['spot_check_results'])}).</div>`;
+        document.getElementById('spotTable').innerHTML = '';
+        return;
+    }
+    const s = computeSpotToday();
+    wrap.innerHTML = [
+        kpi('📋 Visits', fmt(s.checksCount), 'amber', s.tasks.length ? esc(s.tasks.join(' · ')) : 'No visit recorded'),
+        kpi('👥 Employees Evaluated', fmt(s.total), 'blue', 'Results recorded'),
+        kpi('✅ Know', fmt(s.know), 'green', `${pct(s.know, s.total)}%`),
+        kpi("❌ Don't Know", fmt(s.dont), 'red', `${pct(s.dont, s.total)}%`),
+        kpi('🎯 Compliance Rate', `${fmt1(s.rate)}%`, 'purple', 'Know ÷ Total results')
+    ].join('');
+
+    chart('chartSpot', {
+        type: 'bar',
+        data: {
+            labels: ['Know ✅', "Don't Know ❌"],
+            datasets: [{ label: 'Employees', data: [s.know, s.dont], backgroundColor: ['#10b981', '#ef4444'], borderRadius: 8 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, datalabels: { display: true, color: '#1e3a5f', anchor: 'end', align: 'top', font: CHART_FONT } },
+            scales: BASE_SCALES
+        }
+    });
+
+    document.getElementById('spotTable').innerHTML = table(
+        ['Department', 'Evaluations', 'Know', "Don't Know", 'Rate'],
+        s.byDept.slice(0, 10).map(d => [
+            esc(d.department), `<span class="num">${fmt(d.total)}</span>`,
+            `<span class="tag green">${fmt(d.know)}</span>`,
+            `<span class="tag red">${fmt(d.dont)}</span>`,
+            `${fmt1(pct(d.know, d.total))}%`
+        ]),
+        'No Spot Check results for selected day'
+    );
+}
+
+/* ---------- Top Performers ---------- */
+function renderTop() {
+    document.getElementById('topPeriodLabel').textContent = periodLabel();
+    const empErr = STATE.errors['offjob_enrollments'] && STATE.errors['onjob_enrollments'];
+    if (empErr) {
+        document.getElementById('topHours').innerHTML = noData('Failed to load training data');
+        document.getElementById('topDeptTable').innerHTML = '';
+        return;
+    }
+    const t = computeTopPerformers();
+
+    const listHtml = (rows, unit, valueOf) => rows.length ? rows.map((r, i) => `
+        <div class="top-item ${i === 1 ? 'r2' : i === 2 ? 'r3' : i === 3 ? 'r4' : i === 4 ? 'r5' : ''}">
+            <div class="top-rank">${i + 1}</div>
+            <div class="top-info">
+                <div class="top-name">${esc(r.name)}</div>
+                <div class="top-meta">${esc(r.department)} · ${esc(r.position)}</div>
+            </div>
+            <div class="top-value">${fmt1(valueOf(r))}<br><small>${unit}</small></div>
+        </div>`).join('') : noData('No training data for selected period');
+
+    document.getElementById('topHours').innerHTML = listHtml(t.topByHours, 'hours', r => r.hours);
+
+    document.getElementById('topDeptTable').innerHTML = table(
+        ['Department', 'Hours', 'Employees', 'Sessions'],
+        t.deptStats.slice(0, 8).map(d => [
+            esc(d.department),
+            `<span class="num">${fmt1(d.hours)}</span>`,
+            fmt(d.employees), fmt(d.sessions)
+        ]),
+        'No department data for selected period'
+    );
+
+    /* Off Job dept chart */
+    const offT = computeTraining('off');
+    const offDepts = offT.deptStats.slice(0, 10);
+    chart('chartTopOffDept', {
+        type: 'bar',
+        data: {
+            labels: offDepts.length ? offDepts.map(d => d.department) : ['No data'],
+            datasets: [{ label: 'Off Job Hours', data: offDepts.length ? offDepts.map(d => d.hours) : [0], backgroundColor: '#10b981', borderRadius: 8 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                datalabels: { display: true, color: '#1e3a5f', anchor: 'end', align: 'top', font: CHART_FONT, formatter: v => v ? fmt1(v) : '' }
+            },
+            scales: BASE_SCALES
+        }
+    });
+
+    /* On Job dept chart */
+    const onT = computeTraining('on');
+    const onDepts = onT.deptStats.slice(0, 10);
+    chart('chartTopOnDept', {
+        type: 'bar',
+        data: {
+            labels: onDepts.length ? onDepts.map(d => d.department) : ['No data'],
+            datasets: [{ label: 'On Job Hours', data: onDepts.length ? onDepts.map(d => d.hours) : [0], backgroundColor: '#3b82f6', borderRadius: 8 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                datalabels: { display: true, color: '#1e3a5f', anchor: 'end', align: 'top', font: CHART_FONT, formatter: v => v ? fmt1(v) : '' }
+            },
+            scales: BASE_SCALES
+        }
+    });
+}
+
+/* ---------- Notices ---------- */
+function renderNotices() {
+    const box = document.getElementById('globalNotice');
+    const keys = Object.keys(STATE.errors);
+    if (!keys.length) { box.innerHTML = ''; return; }
+    const names = keys.map(k => (STATE.meta[k] && STATE.meta[k].label) || k);
+    const detail = keys.map(k => `${(STATE.meta[k] && STATE.meta[k].label) || k}: ${STATE.errors[k]}`).join(' · ');
+    box.innerHTML = `<div class="warn-note">⚠️ Failed to load: ${names.map(esc).join(' · ')}. Related sections show "unavailable" instead of incorrect numbers. The rest of the dashboard works normally.
+        <div style="margin-top:0.4rem;font-size:0.75rem;color:#975a16;">${esc(detail)}</div></div>`;
+}
+
+/* =====================================================================
+   Startup
+   ===================================================================== */
+function refreshAll() {
+    document.getElementById('periodChip').textContent = `Period: ${periodLabel()}`;
+    renderNotices();
+    renderEmployees();
+    renderTraining('off');
+    renderTraining('on');
+    renderBirthdays();
+    renderChecklist();
+    renderPhone();
+    renderUpcoming();
+    renderSpot();
+    renderTop();
+    renderReadStats();
+    const p = document.getElementById('sourcesPanel');
+    if (p && p.classList.contains('open')) renderSources();
+}
+
+function showLoading(show, text) {
+    const ov = document.getElementById('loadingOverlay');
+    if (!ov) return;
+    if (text) document.getElementById('loadingText').textContent = text;
+    ov.classList.toggle('show', !!show);
+}
+
+function renderReadStats() {
+    const el = document.getElementById('readStats');
+    if (!el) return;
+    const t = new Date();
+    const hhmm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    el.innerHTML = `
+        <span class="rs-item">📥 Session reads: <b>${fmt(STATE.reads)}</b></span>
+        <span class="rs-item">📦 From cache: <b>${fmt(STATE.cacheHits)}</b></span>
+        <span class="rs-item">📅 <b>${esc(periodLabel())}</b></span>
+        <span class="rs-item">🕒 Last load: <b>${hhmm}</b></span>
+        <span class="rs-spacer"></span>
+        <button class="btn-soft" onclick="toggleSources()">🔍 Data Sources</button>
+        <button class="btn-soft" onclick="clearDashCache()">🧹 Clear Cache &amp; Reload</button>`;
+}
+
+const MODE_TEXT = {
+    range: 'Server filter',
+    day: 'Day query',
+    ids: 'ID query',
+    full: 'Full cached read',
+    empty: 'No data',
+    probe: 'Probe'
+};
+
+function renderSources() {
+    const body = document.getElementById('sourcesBody');
+    if (!body) return;
+    const keys = Object.keys(STATE.meta);
+    if (!keys.length) { body.innerHTML = noData('No sources loaded'); return; }
+    const rows = keys.map(k => {
+        const m = STATE.meta[k] || {};
+        if (m.error) {
+            return `<tr><td>${esc(m.label || k)}</td><td><span class="tag-src err">Error</span></td><td>—</td><td>—</td><td>${esc(STATE.errors[k] || '')}</td></tr>`;
+        }
+        const src = m.from === 'cache' ? '<span class="tag-src cache">Cache</span>' : '<span class="tag-src srv">Server</span>';
+        const age = m.at ? Math.max(0, Math.round((Date.now() - m.at) / 60000)) : null;
+        const when = age === null ? '—' : (age < 1 ? 'just now' : `${age} min ago`);
+        const isRef = (k === 'employees' || /_courses$/.test(k));
+        const modeText = MODE_TEXT[m.mode] || m.mode || '';
+        const modeCell = (m.mode === 'full' && !isRef)
+            ? `<span class="tag-src full">${esc(modeText)}</span>`
+            : esc(modeText);
+        return `<tr><td>${esc(m.label || k)}</td><td>${src}</td><td>${fmt(m.count || 0)}</td><td>${esc(when)}</td><td>${modeCell}</td></tr>`;
+    }).join('');
+    body.innerHTML = `<div style="overflow-x:auto;"><table><thead><tr><th>Data</th><th>Source</th><th>Records</th><th>Loaded</th><th>Read Mode</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function toggleSources() {
+    const p = document.getElementById('sourcesPanel');
+    if (!p) return;
+    p.classList.toggle('open');
+    if (p.classList.contains('open')) renderSources();
+}
+
+async function clearDashCache() {
+    cacheClearAll();
+    await applyFilters();
+}
+
+/* ---------- Tabs ---------- */
+function initTabs() {
+    const buttons = document.querySelectorAll('.tab-btn');
+    buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.tab;
+            buttons.forEach(b => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('.tab-panel').forEach(p => {
+                p.classList.toggle('active', p.id === 'tab-' + target);
+            });
+            setTimeout(() => {
+                document.querySelectorAll('#tab-' + target + ' canvas').forEach(canvas => {
+                    const ch = STATE.charts[canvas.id];
+                    if (ch) { try { ch.resize(); } catch (e) {} }
+                });
+            }, 60);
+        });
+    });
+}
+
+/* ---------- Filter loader ---------- */
+let busy = false, queued = false;
+async function applyFilters() {
+    if (busy) { queued = true; return; }
+    busy = true;
+    try {
+        do {
+            queued = false;
+            showLoading(true, '⏳ Loading data for ' + periodLabel() + '...');
+            await loadAllData();
+            refreshAll();
+        } while (queued);
+    } catch (err) {
+        console.error('Dashboard load error:', err);
+        document.getElementById('globalNotice').innerHTML =
+            `<div class="warn-note err">Failed to load data: ${esc(err && err.message ? err.message : err)}</div>`;
+    } finally {
+        showLoading(false);
+        busy = false;
+    }
+}
+
+async function boot() {
+    Chart.register(ChartDataLabels);
+    Chart.defaults.font.family = 'Tajawal';
+    initTabs();
+    fillYearOptions();
+    syncFilterUI();
+    await applyFilters();
+}
+
+async function refreshData() {
+    const btn = document.getElementById('refreshBtn');
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.textContent = '⏳ Refreshing...'; btn.disabled = true; }
+    try {
+        cacheClearAll();
+        await applyFilters();
+    } finally {
+        if (btn) { btn.textContent = old || '🔄 Refresh Data'; btn.disabled = false; }
+    }
+}
+
+async function logout() {
+    try { await signOut(auth); window.location.href = 'login.html'; }
+    catch (e) { console.error(e); }
+}
+
+window.onYearChange = onYearChange;
+window.onHalfChange = onHalfChange;
+window.onQuarterChange = onQuarterChange;
+window.onMonthChange = onMonthChange;
+window.onDayChange = onDayChange;
+window.resetFilters = resetFilters;
+window.refreshData = refreshData;
+window.toggleSources = toggleSources;
+window.clearDashCache = clearDashCache;
+window.logout = logout;
+
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        boot();
+    } else {
+        window.location.href = 'login.html';
+    }
+});
+</script>
+</body>
+</html>
