@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Training Dashboard</title>
+<title>Training Dashboard - Education &amp; Training Management System</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
@@ -19,7 +19,6 @@
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
     body { background: #f0f4f8; overflow-x: hidden; }
 
-    /* ===== Navbar ===== */
     .navbar {
         background: white;
         padding: 1rem 2rem;
@@ -53,12 +52,10 @@
 
     .container { max-width: 1600px; margin: 2rem auto; padding: 0 1.5rem; }
 
-    /* ===== Page header ===== */
     .page-header { margin-bottom: 1.5rem; }
     .page-header h1 { color: #1e3a5f; font-size: 2rem; font-weight: 800; }
     .page-header p { color: #718096; font-size: 0.95rem; margin-top: 0.4rem; }
 
-    /* ===== Loading ===== */
     .loading-overlay {
         position: fixed; inset: 0;
         background: rgba(255,255,255,0.92);
@@ -74,7 +71,6 @@
     .loading-text { font-size: 1.1rem; color: #1e3a5f; font-weight: 500; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-    /* ===== Tabs ===== */
     .tabs {
         position: sticky;
         top: 84px;
@@ -118,7 +114,6 @@
         to { opacity: 1; transform: translateY(0); }
     }
 
-    /* ===== Filter bar ===== */
     .filter-bar {
         background: white;
         border-radius: 1.5rem;
@@ -159,7 +154,6 @@
         padding: 0.4rem 1rem; border-radius: 2rem; font-size: 0.85rem; font-weight: 700;
     }
 
-    /* ===== Section ===== */
     .section { margin-bottom: 2.5rem; }
     .section-title {
         font-size: 1.35rem;
@@ -180,7 +174,6 @@
     .section-title.teal { border-left-color: #14b8a6; }
     .section-sub { color: #718096; font-size: 0.85rem; font-weight: 500; margin-left: auto; }
 
-    /* ===== KPI cards ===== */
     .cards {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -214,7 +207,6 @@
     .kpi.red .kpi-value { color: #b91c1c; }
     .kpi.teal .kpi-value { color: #0f766e; }
 
-    /* ===== Cards / panels ===== */
     .panel {
         background: white;
         border-radius: 1.5rem;
@@ -236,7 +228,6 @@
     .chart-box { position: relative; width: 100%; height: 300px; }
     .chart-box.short { height: 260px; }
 
-    /* ===== Tables ===== */
     table.data { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     table.data thead th {
         background: #f8fafc; color: #1e3a5f; font-weight: 700;
@@ -256,8 +247,8 @@
     .tag.blue { background: #dbeafe; color: #1e40af; }
     .tag.purple { background: #ede9fe; color: #5b21b6; }
     .tag.slate { background: #e2e8f0; color: #475569; }
+    .tag.live { background: #fee2e2; color: #991b1b; }
 
-    /* ===== Top performers ===== */
     .top-item {
         display: flex; align-items: center; gap: 0.9rem;
         padding: 0.7rem 0.9rem; border-radius: 1rem; margin-bottom: 0.6rem;
@@ -281,7 +272,6 @@
     .top-value { font-weight: 800; font-size: 1.1rem; color: #10b981; white-space: nowrap; }
     .top-value small { font-weight: 500; font-size: 0.7rem; color: #718096; }
 
-    /* ===== Empty / notices ===== */
     .no-data {
         text-align: center; padding: 1.6rem 1rem;
         background: #f8fafc; border-radius: 1rem;
@@ -304,7 +294,6 @@
         table.data thead th { white-space: normal; }
         .kpi .kpi-value { font-size: 1.5rem; }
     }
-
     @media (max-width: 900px) {
         .split, .split-2 { grid-template-columns: 1fr; }
         .tabs { position: static; }
@@ -313,7 +302,6 @@
         .kpi .kpi-value { font-size: 1.6rem; }
     }
 
-    /* ===== Read stats & sources ===== */
     .read-stats {
         background: #fff; border-radius: 1.2rem; padding: 0.85rem 1.2rem; margin-bottom: 1.5rem;
         display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
@@ -338,6 +326,30 @@
     .sources .tag-src.cache { background: #f0fff4; color: #276749; }
     .sources .tag-src.full { background: #fffaf0; color: #975a16; }
     .sources .tag-src.err { background: #fff5f5; color: #c53030; }
+
+    /* Live indicator */
+    .live-banner {
+        display: flex; align-items: center; gap: 0.6rem;
+        background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+        border-radius: 1rem; padding: 0.65rem 1.1rem; margin-bottom: 1.2rem;
+        font-size: 0.85rem; font-weight: 700;
+    }
+    .live-dot {
+        width: 10px; height: 10px; border-radius: 50%; background: #ef4444;
+        animation: pulse 1.4s infinite; flex-shrink: 0;
+    }
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+        100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+    }
+    .live-banner .live-spacer { margin-left: auto; }
+    .live-banner .btn-live {
+        background: white; color: #991b1b; border: 1px solid #fecaca; border-radius: 2rem;
+        padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .live-banner .btn-live:hover { background: #fee2e2; }
+    .live-banner .btn-live:disabled { opacity: 0.6; cursor: wait; }
 </style>
 </head>
 <body>
@@ -347,7 +359,7 @@
 </div>
 
 <div class="navbar">
-    <div class="logo"><h2>🎓 <span>L&D</span> Management System</h2></div>
+    <div class="logo"><h2>🎓 <span>Education</span> &amp; Training Management</h2></div>
     <div class="nav-links">
         <a href="index.html" class="home">🏠 Home</a>
         <button onclick="refreshData()" class="refresh" id="refreshBtn">🔄 Refresh Data</button>
@@ -459,6 +471,14 @@
 
     <!-- ============ TAB 3: DAILY ACTIVITIES ============ -->
     <div class="tab-panel" id="tab-daily">
+        <div class="live-banner">
+            <span class="live-dot"></span>
+            <span>LIVE — auto-refresh every 60s ·</span>
+            <span class="live-spacer"></span>
+            <span id="dailyLastRefresh" style="font-weight:600;opacity:0.85;">Last: —</span>
+            <button class="btn-live" id="dailyRefreshBtn" onclick="manualDailyRefresh()">🔄 Refresh now</button>
+        </div>
+
         <div class="section" id="secChecklist">
             <div class="section-title teal">📋 Checklist Management <span class="section-sub" id="chkDateLabel"></span></div>
             <div class="cards" id="chkCards"><div class="no-data">Loading...</div></div>
@@ -579,7 +599,8 @@ const STATE = {
     charts: {},
     reads: 0,
     cacheHits: 0,
-    ready: false
+    ready: false,
+    dailyLastAt: null
 };
 
 const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -588,6 +609,16 @@ const QUARTER_MONTHS = { Q1: [0,1,2], Q2: [3,4,5], Q3: [6,7,8], Q4: [9,10,11] };
 const EXCLUDED_COURSES = ['new hire induction','تعريف الموظفين الجدد','الهاسب'];
 const EXCLUDED_LEVELS = ['HODs','GM','Director'];
 const EXCLUDED_POSITIONS = ['General Manager','Hotel Manager','Department Head'];
+
+/* These collections NEVER use cache — always fresh from server */
+const NO_CACHE_COLLECTIONS = new Set([
+    'checklist_records',
+    'telephone_manners_records',
+    'spot_checks',
+    'spot_check_results'
+]);
+
+const DAILY_AUTO_REFRESH_MS = 60 * 1000; // 60 seconds
 
 function defaultFilters() {
     const now = new Date();
@@ -745,7 +776,6 @@ function isoOf(d) {
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-/* The day used by daily sections (checklist/phone/spot) */
 function selectedDayISO() {
     const f = STATE.filters;
     if (f.day !== 'all' && f.month !== 'all') {
@@ -758,9 +788,7 @@ function parseDate(v) {
     if (v === null || v === undefined || v === '') return null;
     if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
     if (typeof v === 'number') {
-        if (v > 20000 && v < 80000) {
-            return new Date(Math.round((v - 25569) * 86400000));
-        }
+        if (v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 86400000));
         const d = new Date(v);
         return isNaN(d.getTime()) ? null : d;
     }
@@ -958,19 +986,32 @@ async function loadEnrollments(name, sessionCodes, startISO, endISO) {
     return { rows, mode: 'range', field, from: 'server', at: Date.now() };
 }
 
+/* --- loadDay: bypasses cache for NO_CACHE_COLLECTIONS --- */
 async function loadDay(name, day) {
+    const bypass = NO_CACHE_COLLECTIONS.has(name);
     const key = 'day::' + name + '::' + day;
-    const hit = cacheGet(key, TTL.today);
-    if (hit) { STATE.cacheHits++; return { rows: hit.data.rows, mode: 'day', from: 'cache', at: hit.at }; }
+
+    if (!bypass) {
+        const hit = cacheGet(key, TTL.today);
+        if (hit) { STATE.cacheHits++; return { rows: hit.data.rows, mode: 'day', from: 'cache', at: hit.at }; }
+    }
+
     const rows = await SRC.eq(name, 'date', day);
-    cacheSet(key, { rows }, { mode: 'day' });
+
+    if (!bypass) cacheSet(key, { rows }, { mode: 'day' });
     return { rows, mode: 'day', field: 'date', from: 'server', at: Date.now() };
 }
 
+/* --- loadSpotResults: bypasses cache (always fresh) --- */
 async function loadSpotResults(checks, day) {
+    const bypass = NO_CACHE_COLLECTIONS.has('spot_check_results');
     const key = 'spotres::' + day;
-    const hit = cacheGet(key, TTL.today);
-    if (hit) { STATE.cacheHits++; return { rows: hit.data.rows, mode: 'ids', from: 'cache', at: hit.at }; }
+
+    if (!bypass) {
+        const hit = cacheGet(key, TTL.today);
+        if (hit) { STATE.cacheHits++; return { rows: hit.data.rows, mode: 'ids', from: 'cache', at: hit.at }; }
+    }
+
     const ids = [...new Set((checks || []).map(c => String(c.id || '')).filter(Boolean))];
     const map = new Map();
     for (let i = 0; i < ids.length; i += 30) {
@@ -978,7 +1019,8 @@ async function loadSpotResults(checks, day) {
         rows.forEach(r => map.set(r.id, r));
     }
     const rows = [...map.values()];
-    cacheSet(key, { rows }, { mode: 'ids' });
+
+    if (!bypass) cacheSet(key, { rows }, { mode: 'ids' });
     return { rows, mode: 'ids', field: 'spot_check_id', from: 'server', at: Date.now() };
 }
 
@@ -1010,15 +1052,32 @@ async function guard(name, label, fn) {
         STATE.meta[name] = {
             label, from: res.from, at: res.at,
             count: (res.rows || []).length,
-            mode: res.mode || 'range', field: res.field || ''
+            mode: res.mode || 'range', field: res.field || '',
+            noCache: NO_CACHE_COLLECTIONS.has(name)
         };
         return res.rows || [];
     } catch (err) {
         STATE.errors[name] = errCode(err);
-        STATE.meta[name] = { label, error: true };
+        STATE.meta[name] = { label, error: true, noCache: NO_CACHE_COLLECTIONS.has(name) };
         console.warn('⚠️ Failed to load ' + name + ':', err && err.message ? err.message : err);
         return [];
     }
+}
+
+/* --- Load daily-only collections (no cache) --- */
+async function loadDailyData() {
+    const day = selectedDayISO();
+    const [chk, phone, spots] = await Promise.all([
+        guard('checklist_records', 'Checklist Records', () => loadDay('checklist_records', day)),
+        guard('telephone_manners_records', 'Telephone Records', () => loadDay('telephone_manners_records', day)),
+        guard('spot_checks', 'Spot Checks', () => loadDay('spot_checks', day))
+    ]);
+    STATE.chkRecords = dedupe(chk);
+    STATE.phoneRecords = dedupe(phone);
+    STATE.spotChecks = dedupe(spots);
+
+    const spotRes = await guard('spot_check_results', 'Spot Check Results', () => loadSpotResults(STATE.spotChecks, day));
+    STATE.spotResults = dedupe(spotRes);
 }
 
 async function loadAllData() {
@@ -1026,7 +1085,6 @@ async function loadAllData() {
     STATE.meta = {};
     const p = currentPeriod();
     const startISO = isoOf(p.start), endISO = isoOf(p.end);
-    const day = selectedDayISO();
     const month = new Date().getMonth() + 1;
 
     const [emps, offCourses, onCourses] = await Promise.all([
@@ -1053,10 +1111,10 @@ async function loadAllData() {
     STATE.off.enrollments = dedupe(offEnr);
     STATE.on.enrollments = dedupe(onEnr);
 
-    const [chk, phone, spots, bdays, sched] = await Promise.all([
-        guard('checklist_records', 'Checklist Records', () => loadDay('checklist_records', day)),
-        guard('telephone_manners_records', 'Telephone Records', () => loadDay('telephone_manners_records', day)),
-        guard('spot_checks', 'Spot Checks', () => loadDay('spot_checks', day)),
+    // Daily collections (no cache) — loaded via loadDailyData
+    await loadDailyData();
+
+    const [bdays, sched] = await Promise.all([
         guard('employee_birthdays_final', 'Birthdays', () => loadBirthdays(month)),
         guard('training_schedule', 'Training Schedule', () => {
             const from = isoOf(new Date(Date.now() - 90 * 86400000));
@@ -1064,16 +1122,22 @@ async function loadAllData() {
             return loadByPeriod('training_schedule', from, to, TTL.sched);
         })
     ]);
-    STATE.chkRecords = dedupe(chk);
-    STATE.phoneRecords = dedupe(phone);
-    STATE.spotChecks = dedupe(spots);
     STATE.birthdays = dedupe(bdays);
     STATE.schedule = dedupe(sched);
 
-    const spotRes = await guard('spot_check_results', 'Spot Check Results', () => loadSpotResults(STATE.spotChecks, day));
-    STATE.spotResults = dedupe(spotRes);
-
     STATE.ready = true;
+}
+
+/* Reload daily collections only (used by auto-refresh) */
+async function reloadDaily() {
+    await loadDailyData();
+    STATE.dailyLastAt = Date.now();
+    renderChecklist();
+    renderPhone();
+    renderSpot();
+    updateDailyLastRefresh();
+    renderReadStats();
+    if (document.getElementById('sourcesPanel').classList.contains('open')) renderSources();
 }
 
 /* =====================================================================
@@ -1677,7 +1741,7 @@ function renderBirthdays() {
 function renderChecklist() {
     const wrap = document.getElementById('chkCards');
     const label = document.getElementById('chkDateLabel');
-    label.textContent = `Day: ${fmtDate(selectedDayISO())}`;
+    label.textContent = `Day: ${fmtDate(selectedDayISO())} · <span class="tag live">LIVE</span>`;
     if (STATE.errors['checklist_records']) {
         wrap.innerHTML = `<div class="warn-note err">Failed to load checklist records (${esc(STATE.errors['checklist_records'])}).</div>`;
         document.getElementById('chkTable').innerHTML = '';
@@ -1725,7 +1789,8 @@ function renderChecklist() {
 function renderPhone() {
     const wrap = document.getElementById('phoneCards');
     const label = document.getElementById('phoneDateLabel');
-    label.textContent = `Day: ${fmtDate(selectedDayISO())}`;
+    label.textContent = `Day: ${fmtDate(selectedDayISO())} · `;
+    label.innerHTML = `Day: ${fmtDate(selectedDayISO())} · <span class="tag live">LIVE</span>`;
     if (STATE.errors['telephone_manners_records']) {
         wrap.innerHTML = `<div class="warn-note err">Failed to load telephone records (${esc(STATE.errors['telephone_manners_records'])}).</div>`;
         document.getElementById('phoneTable').innerHTML = '';
@@ -1810,7 +1875,7 @@ function renderUpcoming() {
 function renderSpot() {
     const wrap = document.getElementById('spotCards');
     const label = document.getElementById('spotDateLabel');
-    label.textContent = `Day: ${fmtDate(selectedDayISO())}`;
+    label.innerHTML = `Day: ${fmtDate(selectedDayISO())} · <span class="tag live">LIVE</span>`;
     if (STATE.errors['spot_checks'] || STATE.errors['spot_check_results']) {
         wrap.innerHTML = `<div class="warn-note err">Failed to load Spot Check data (${esc(STATE.errors['spot_checks'] || STATE.errors['spot_check_results'])}).</div>`;
         document.getElementById('spotTable').innerHTML = '';
@@ -1883,7 +1948,6 @@ function renderTop() {
         'No department data for selected period'
     );
 
-    /* Off Job dept chart */
     const offT = computeTraining('off');
     const offDepts = offT.deptStats.slice(0, 10);
     chart('chartTopOffDept', {
@@ -1902,7 +1966,6 @@ function renderTop() {
         }
     });
 
-    /* On Job dept chart */
     const onT = computeTraining('on');
     const onDepts = onT.deptStats.slice(0, 10);
     chart('chartTopOnDept', {
@@ -1949,6 +2012,7 @@ function refreshAll() {
     renderSpot();
     renderTop();
     renderReadStats();
+    updateDailyLastRefresh();
     const p = document.getElementById('sourcesPanel');
     if (p && p.classList.contains('open')) renderSources();
 }
@@ -1958,6 +2022,17 @@ function showLoading(show, text) {
     if (!ov) return;
     if (text) document.getElementById('loadingText').textContent = text;
     ov.classList.toggle('show', !!show);
+}
+
+function updateDailyLastRefresh() {
+    const el = document.getElementById('dailyLastRefresh');
+    if (!el) return;
+    if (!STATE.dailyLastAt) { el.textContent = 'Last: —'; return; }
+    const d = new Date(STATE.dailyLastAt);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const ss = String(d.getSeconds()).padStart(2, '0');
+    el.textContent = `Last: ${hh}:${mm}:${ss}`;
 }
 
 function renderReadStats() {
@@ -1977,8 +2052,8 @@ function renderReadStats() {
 
 const MODE_TEXT = {
     range: 'Server filter',
-    day: 'Day query',
-    ids: 'ID query',
+    day: 'Day query (no cache)',
+    ids: 'ID query (no cache)',
     full: 'Full cached read',
     empty: 'No data',
     probe: 'Probe'
@@ -1998,7 +2073,8 @@ function renderSources() {
         const age = m.at ? Math.max(0, Math.round((Date.now() - m.at) / 60000)) : null;
         const when = age === null ? '—' : (age < 1 ? 'just now' : `${age} min ago`);
         const isRef = (k === 'employees' || /_courses$/.test(k));
-        const modeText = MODE_TEXT[m.mode] || m.mode || '';
+        let modeText = MODE_TEXT[m.mode] || m.mode || '';
+        if (m.noCache) modeText = '🔴 LIVE (no cache)';
         const modeCell = (m.mode === 'full' && !isRef)
             ? `<span class="tag-src full">${esc(modeText)}</span>`
             : esc(modeText);
@@ -2019,6 +2095,34 @@ async function clearDashCache() {
     await applyFilters();
 }
 
+/* ---------- Daily manual refresh button ---------- */
+let dailyManualBusy = false;
+async function manualDailyRefresh() {
+    if (dailyManualBusy) return;
+    dailyManualBusy = true;
+    const btn = document.getElementById('dailyRefreshBtn');
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.textContent = '⏳ Refreshing...'; btn.disabled = true; }
+    try {
+        await reloadDaily();
+    } finally {
+        dailyManualBusy = false;
+        if (btn) { btn.textContent = old || '🔄 Refresh now'; btn.disabled = false; }
+    }
+}
+
+/* ---------- Auto-refresh for Daily tab ---------- */
+let dailyTimer = null;
+function startDailyAutoRefresh() {
+    if (dailyTimer) clearInterval(dailyTimer);
+    dailyTimer = setInterval(() => {
+        const dailyTab = document.getElementById('tab-daily');
+        if (dailyTab && dailyTab.classList.contains('active')) {
+            reloadDaily().catch(err => console.warn('Auto-refresh daily failed:', err));
+        }
+    }, DAILY_AUTO_REFRESH_MS);
+}
+
 /* ---------- Tabs ---------- */
 function initTabs() {
     const buttons = document.querySelectorAll('.tab-btn');
@@ -2035,6 +2139,10 @@ function initTabs() {
                     if (ch) { try { ch.resize(); } catch (e) {} }
                 });
             }, 60);
+            // Force fresh read when opening the Daily tab
+            if (target === 'daily') {
+                reloadDaily().catch(err => console.warn('Daily tab refresh failed:', err));
+            }
         });
     });
 }
@@ -2049,6 +2157,7 @@ async function applyFilters() {
             queued = false;
             showLoading(true, '⏳ Loading data for ' + periodLabel() + '...');
             await loadAllData();
+            STATE.dailyLastAt = Date.now();
             refreshAll();
         } while (queued);
     } catch (err) {
@@ -2067,6 +2176,7 @@ async function boot() {
     initTabs();
     fillYearOptions();
     syncFilterUI();
+    startDailyAutoRefresh();
     await applyFilters();
 }
 
@@ -2096,6 +2206,7 @@ window.resetFilters = resetFilters;
 window.refreshData = refreshData;
 window.toggleSources = toggleSources;
 window.clearDashCache = clearDashCache;
+window.manualDailyRefresh = manualDailyRefresh;
 window.logout = logout;
 
 onAuthStateChanged(auth, (user) => {
