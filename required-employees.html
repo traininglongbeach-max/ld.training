@@ -3,16 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>الموظفين المطلوبين للتدريب - نظام إدارة التعليم والتطوير</title>
+    <title>الموظفين المطلوبين للتدريب </title>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-    <!-- SheetJS الأساسي -->
+    <!-- مكتبات إكسل وجوجل -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-    <!-- xlsx-js-style للتنسيق الكامل في Excel -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0B3B82">
     <script type="module" src="auth-guard.js"></script>
@@ -35,7 +33,6 @@
 
         .refresh-btn { background: #4299e1; color: white; border: none; padding: 0.5rem 1rem; border-radius: 2rem; cursor: pointer; font-size: 0.8rem; margin-right: 1rem; transition: 0.3s; }
         .refresh-btn:hover { background: #3182ce; }
-        .cache-info { font-size: 0.7rem; color: #718096; margin-bottom: 1rem; text-align: center; }
 
         .selection-card { background: white; border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
         .selection-card h3 { color: #1e3a5f; margin-bottom: 1rem; border-right: 4px solid #2b7a4b; padding-right: 1rem; }
@@ -84,12 +81,58 @@
         .distribution-card .form-row { gap: 0.75rem; margin-bottom: 0.5rem; }
         .distribution-card .form-group input { padding: 0.6rem 0.8rem; font-size: 0.95rem; }
 
-        .summary-table-wrapper { margin-top: 1rem; overflow-x: auto; border-radius: 0.8rem; border: 1px solid #e2e8f0; max-width: 520px; }
-        .summary-table-wrapper table { min-width: 100%; width: auto; margin: 0; }
-        .summary-table-wrapper th { background: #0B3B82; color: white; padding: 0.5rem 0.8rem; font-size: 0.85rem; }
-        .summary-table-wrapper td { padding: 0.45rem 0.8rem; font-size: 0.85rem; }
-        .summary-table-wrapper tr.total-row { background: #e0e7ff; font-weight: bold; }
-        .summary-table-wrapper tr.total-row td { border-top: 2px solid #0B3B82; color: #1e3a5f; }
+/* تعديل جدول التوزيع ليكون على اليسار بالكامل مع محتواه */
+.summary-table-wrapper {
+  margin-top: 1rem;
+  margin-left: 0;
+  margin-right: auto;
+  overflow-x: auto;
+  border-radius: 0.8rem;
+  border: 1px solid #e2e8f0;
+  max-width: 520px;
+  width: fit-content; /* أو 100% إذا أردته بعرض البطاقة مع بقاء الجدول والنصوص يسار */
+  direction: ltr;
+  text-align: left;
+}
+
+.summary-table-wrapper table {
+  min-width: 100%;
+  width: auto;
+  margin: 0;
+  direction: ltr;
+  text-align: left;
+}
+
+.summary-table-wrapper th {
+  background: #0B3B82;
+  color: white;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+  text-align: left !important;
+}
+
+.summary-table-wrapper td {
+  padding: 0.45rem 0.8rem;
+  font-size: 0.85rem;
+  text-align: left !important;
+}
+
+/* إجبار العمود الثاني والثالث وصف الإجمالي على اليسار */
+.summary-table-wrapper td:nth-child(2),
+.summary-table-wrapper td:nth-child(3),
+.summary-table-wrapper tr.total-row td {
+  text-align: left !important;
+}
+
+.summary-table-wrapper tr.total-row {
+  background: #e0e7ff;
+  font-weight: bold;
+}
+
+.summary-table-wrapper tr.total-row td {
+  border-top: 2px solid #0B3B82;
+  color: #1e3a5f;
+}
 
         .connection-status { padding: 0.8rem 1rem; border-radius: 0.8rem; font-weight: bold; }
         .connection-status.ok { background: #c6f6d5; color: #22543d; }
@@ -177,7 +220,7 @@
     <script type="module">
         import { auth, DB } from './database.js';
         import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, addDoc, collection } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
         let fsDb = null;
         try { fsDb = getFirestore(); } catch (e) { console.warn('Firestore not initialized:', e.message); }
@@ -360,7 +403,6 @@
             const isHaccpCourse = courseNameLower.includes('haccp') || courseNameLower.includes('الهاسب');
             const isFoodSafetyCourse = !isHaccpCourse && (courseNameLower.includes('food safety') || courseNameLower.includes('سلامة الغذاء'));
 
-            // في تدريب سلامة الغذاء: البحث أيضاً في حضور ودرجات تدريب New Hire Induction
             if (isFoodSafetyCourse) {
                 const newHireCourseNames = ['new hire induction', 'تعريف الموظفين الجدد', 'new hire', 'employee induction', 'induction'];
                 const newHireCourse = courses.find(c => {
@@ -396,20 +438,11 @@
                     const empPosition = String(emp.position || '').trim().toLowerCase();
                     const allowedDepts = ['f&b', 'kit', 'stew'];
                     const allowedPositions = [
-                        'store keeper',
-                        'porter',
-                        'head store keeper',
-                        'receiving supervisor',
-                        'supervisor store keeper',
-                        'assistant stores manager',
-                        'receving clerk',
-                        'receiving clerk',
-                        'cost controller mgr.',
-                        'acct. cost controller mgr.',
-                        'team restaurant shift leader',
-                        'team restaurant s.supervisor',
-                        'team rest. supervisor',
-                        'team restaurant attendant'
+                        'store keeper', 'porter', 'head store keeper', 'receiving supervisor',
+                        'supervisor store keeper', 'assistant stores manager', 'receving clerk',
+                        'receiving clerk', 'cost controller mgr.', 'acct. cost controller mgr.',
+                        'team restaurant shift leader', 'team restaurant s.supervisor',
+                        'team rest. supervisor', 'team restaurant attendant'
                     ];
                     if (!allowedDepts.includes(empDept) && !allowedPositions.includes(empPosition)) return;
                 }
@@ -524,7 +557,7 @@
             document.getElementById('totalRequiredAttendance').value = '';
         }
 
-        // ================= Distribution (with min 1 per dept) =================
+        // ================= Distribution =================
         function calculateDistribution() {
             const totalInput = document.getElementById('totalRequiredAttendance');
             const totalToAttend = parseInt(totalInput.value, 10);
@@ -557,7 +590,6 @@
                 remainder: 0
             }));
 
-            // ضمان الحد الأدنى 1 لكل قسم (إذا كان العدد المطلوب >= عدد الأقسام)
             if (totalToAttend >= depts.length) {
                 allocations.forEach(a => { a.assigned = 1; });
             }
@@ -636,13 +668,46 @@
                 </tr>
             `).join('') + `
                 <tr class="total-row">
-                    <td style="text-align:right;">الإجمالي</td>
+                    <td style="text-align:right;">Total</td>
                     <td>${totalEmp}</td>
                     <td style="color:#2b7a4b;">${totalAtt}</td>
                 </tr>
             `;
 
             summarySection.style.display = 'block';
+        }
+
+        // ================= حفظ التوزيع في Firebase =================
+        async function saveDistributionToFirebase() {
+            if (!lastDistribution || lastDistribution.length === 0) {
+                return; // لا يوجد توزيع ليتم حفظه
+            }
+            if (!fsDb) {
+                console.warn('Firestore not initialized. Cannot save distribution.');
+                return;
+            }
+
+            const courseCode = document.getElementById('courseSelect').value;
+            const course = courses.find(c => String(c.course_code).trim() === String(courseCode).trim());
+            const courseName = course ? course.course_name : courseCode;
+            const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
+            const dataToSave = {
+                courseCode: courseCode,
+                courseName: courseName,
+                date: today,
+                distribution: lastDistribution,
+                createdAt: new Date().toISOString(),
+                createdBy: auth.currentUser ? auth.currentUser.uid : 'unknown'
+            };
+
+            try {
+                await addDoc(collection(fsDb, 'offjob_required_attendance'), dataToSave);
+                console.log('✅ Distribution saved to Firestore successfully.');
+            } catch (e) {
+                console.error('❌ Error saving distribution to Firestore:', e);
+                showToast('⚠️ فشل حفظ التوزيع في قاعدة البيانات', true);
+            }
         }
 
         // ================= UI =================
@@ -701,43 +766,20 @@
 
             const empCount = currentRequiredEmployees.length;
             const deptCount = summary.length;
-            
-            // عدد الصفوف الكلي: نأخذ الأكبر بين الموظفين والأقسام + صف الإجمالي
             const maxRows = Math.max(empCount, deptCount + 1);
 
             for (let i = 0; i < maxRows; i++) {
                 const row = [];
-                
-                // --- الجانب الأيسر (الموظفين) A-F ---
                 if (i < empCount) {
                     const emp = currentRequiredEmployees[i];
-                    row[0] = i + 1;                       // A: #
-                    row[1] = emp.id || '';                // B: ID
-                    row[2] = emp.fullName || '';          // C: Full Name
-                    row[3] = emp.department || '';        // D: Dep
-                    row[4] = emp.position || '';          // E: Position
-                    row[5] = emp.level || '';             // F: Level
-                } else {
-                    row[0] = ''; row[1] = ''; row[2] = ''; row[3] = ''; row[4] = ''; row[5] = '';
-                }
-
-                // --- العمود الفاصل G ---
-                row[6] = ''; 
-
-                // --- الجانب الأيمن (الملخص) H-J ---
+                    row[0] = i + 1; row[1] = emp.id || ''; row[2] = emp.fullName || ''; row[3] = emp.department || ''; row[4] = emp.position || ''; row[5] = emp.level || '';
+                } else { row[0] = ''; row[1] = ''; row[2] = ''; row[3] = ''; row[4] = ''; row[5] = ''; }
+                row[6] = '';
                 if (i < deptCount) {
-                    row[7] = summary[i].department;             // H
-                    row[8] = summary[i].requiredEmployees;      // I
-                    row[9] = summary[i].requiredAttendance;     // J
+                    row[7] = summary[i].department; row[8] = summary[i].requiredEmployees; row[9] = summary[i].requiredAttendance;
                 } else if (i === deptCount) {
-                    row[7] = 'Total';
-                    row[8] = totalEmp;
-                    row[9] = totalAtt;
-                } else {
-                    // صفوف فارغة بعد نهاية الملخص (لا توجد بيانات)
-                    row[7] = ''; row[8] = ''; row[9] = '';
-                }
-
+                    row[7] = 'Total'; row[8] = totalEmp; row[9] = totalAtt;
+                } else { row[7] = ''; row[8] = ''; row[9] = ''; }
                 rows.push(row);
             }
             return { rows, deptCount, empCount, totalEmp, totalAtt };
@@ -754,41 +796,33 @@
                 .sort((a, b) => b.requiredEmployees - a.requiredEmployees);
         }
 
-        // ================= Dynamic Column Width Helper =================
         function computeColumnWidths(rows) {
             const minWidths = [5, 13, 24, 10, 22, 11, 3, 18, 19, 20];
             const maxWidths = [6, 16, 42, 14, 36, 15, 3, 28, 22, 22];
             const widths = [...minWidths];
-
             rows.forEach(row => {
                 for (let c = 0; c < 10; c++) {
                     if (c === 6) continue;
                     const val = row[c] !== undefined && row[c] !== null ? String(row[c]) : '';
                     const len = val.length + 3;
-                    if (len > widths[c]) {
-                        widths[c] = Math.min(len, maxWidths[c]);
-                    }
+                    if (len > widths[c]) widths[c] = Math.min(len, maxWidths[c]);
                 }
             });
             return widths;
         }
 
-        // ================= Excel Export (Styled) =================
-        function exportToExcel() {
-            if (currentRequiredEmployees.length === 0) {
-                return showToast('❌ لا توجد بيانات للتصدير، يرجى البحث أولاً', true);
-            }
-
+        // ================= Excel Export =================
+        async function exportToExcel() {
+            if (currentRequiredEmployees.length === 0) return showToast('❌ لا توجد بيانات للتصدير، يرجى البحث أولاً', true);
+            
             try {
-                showLoading('جاري تجهيز ملف Excel...');
+                showLoading('جاري حفظ التوزيع وتجهيز ملف Excel...');
+                await saveDistributionToFirebase(); // حفظ البيانات قبل التصدير
 
                 const { rows, deptCount, empCount } = buildExportRows();
                 const ws = XLSX.utils.aoa_to_sheet(rows);
-
                 const colWidths = computeColumnWidths(rows);
                 ws['!cols'] = colWidths.map(w => ({ wch: w }));
-
-                // ارتفاع مرن للصفوف حسب طول النص في الاسم أو الوظيفة
                 ws['!rows'] = [{ hpt: 32 }];
                 for (let i = 1; i < rows.length; i++) {
                     const row = rows[i];
@@ -798,125 +832,57 @@
                     ws['!rows'].push({ hpt: Math.max(22, lines * 16 + 6) });
                 }
                 ws['!freeze'] = { xSplit: 0, ySplit: 1 };
-
                 const range = XLSX.utils.decode_range(ws['!ref']);
-
-                const headerStyle = {
-                    fill: { fgColor: { rgb: '0B3B82' } },
-                    font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 11, name: 'Tajawal' },
-                    alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
-                    border: {
-                        top:    { style: 'medium', color: { rgb: '0B3B82' } },
-                        bottom: { style: 'medium', color: { rgb: '0B3B82' } },
-                        left:   { style: 'thin',   color: { rgb: 'FFFFFF' } },
-                        right:  { style: 'thin',   color: { rgb: 'FFFFFF' } }
-                    }
-                };
-
-                // الهيدر لجدول الموظفين (A-F) وجدول الملخص (H-J) فقط، مع ترك G فارغاً تماماً
+                const headerStyle = { fill: { fgColor: { rgb: '0B3B82' } }, font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 11, name: 'Tajawal' }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: { top: { style: 'medium', color: { rgb: '0B3B82' } }, bottom: { style: 'medium', color: { rgb: '0B3B82' } }, left: { style: 'thin', color: { rgb: 'FFFFFF' } }, right: { style: 'thin', color: { rgb: 'FFFFFF' } } } };
                 for (let C = range.s.c; C <= range.e.c; C++) {
                     const ref = XLSX.utils.encode_cell({ r: 0, c: C });
                     if (!ws[ref]) ws[ref] = { t: 's', v: '' };
-                    if (C === 6) {
-                        ws[ref].v = '';
-                        ws[ref].s = {};
-                    } else {
-                        ws[ref].s = headerStyle;
-                    }
+                    if (C === 6) { ws[ref].v = ''; ws[ref].s = {}; } else { ws[ref].s = headerStyle; }
                 }
-
                 const borderThin = { style: 'thin', color: { rgb: 'CBD5E0' } };
                 const borderMedium = { style: 'medium', color: { rgb: '0B3B82' } };
-
                 for (let R = 1; R <= range.e.r; R++) {
                     const dataRowIndex = R - 1;
                     const isAltRow = dataRowIndex % 2 === 1;
                     const isEmpRow = dataRowIndex < empCount;
                     const isSummaryRow = dataRowIndex < deptCount;
                     const isTotalRow = dataRowIndex === deptCount;
-
                     for (let C = range.s.c; C <= range.e.c; C++) {
                         const ref = XLSX.utils.encode_cell({ r: R, c: C });
                         if (!ws[ref]) ws[ref] = { t: 's', v: '' };
-
-                        // 1. العمود الفاصل G: فارغ تماماً بدون أي حدود أو ألوان
-                        if (C === 6) {
-                            ws[ref].s = {};
-                            continue;
-                        }
-
-                        // 2. جدول الموظفين (A-F)
+                        if (C === 6) { ws[ref].s = {}; continue; }
                         if (C <= 5) {
-                            if (!isEmpRow) {
-                                ws[ref].s = {};
-                                continue;
-                            }
+                            if (!isEmpRow) { ws[ref].s = {}; continue; }
                             const isLtrTextCol = (C === 2 || C === 3 || C === 4 || C === 5);
-                            const empStyle = {
-                                font: { sz: 11, name: 'Tajawal', color: { rgb: '1E293B' } },
-                                alignment: {
-                                    horizontal: C === 2 ? 'left' : 'center',
-                                    vertical: 'center',
-                                    wrapText: (C === 2 || C === 4),
-                                    readingOrder: isLtrTextCol ? 1 : 0
-                                },
-                                border: { top: borderThin, bottom: borderThin, left: borderThin, right: borderThin }
-                            };
+                            const empStyle = { font: { sz: 11, name: 'Tajawal', color: { rgb: '1E293B' } }, alignment: { horizontal: C === 2 ? 'left' : 'center', vertical: 'center', wrapText: (C === 2 || C === 4), readingOrder: isLtrTextCol ? 1 : 0 }, border: { top: borderThin, bottom: borderThin, left: borderThin, right: borderThin } };
                             if (isAltRow) empStyle.fill = { fgColor: { rgb: 'F8FAFC' } };
                             ws[ref].s = empStyle;
-                        }
-                        // 3. جدول الملخص (H-J)
-                        else if (C >= 7) {
-                            if (!isSummaryRow && !isTotalRow) {
-                                ws[ref].s = {};
-                                continue;
-                            }
-                            const sumStyle = {
-                                font: { sz: 11, name: 'Tajawal', color: { rgb: '1E293B' } },
-                                alignment: {
-                                    horizontal: C === 7 ? 'left' : 'center',
-                                    vertical: 'center',
-                                    wrapText: true,
-                                    readingOrder: 1
-                                }
-                            };
-
+                        } else if (C >= 7) {
+                            if (!isSummaryRow && !isTotalRow) { ws[ref].s = {}; continue; }
+                            const sumStyle = { font: { sz: 11, name: 'Tajawal', color: { rgb: '1E293B' } }, alignment: { horizontal: C === 7 ? 'left' : 'center', vertical: 'center', wrapText: true, readingOrder: 1 } };
                             if (isSummaryRow) {
                                 sumStyle.border = { top: borderThin, bottom: borderThin, left: borderThin, right: borderThin };
                                 sumStyle.fill = { fgColor: { rgb: isAltRow ? 'EFF6FF' : 'DBEAFE' } };
-                                if (C === 8 && ws[ref].v !== '') {
-                                    sumStyle.font = { bold: true, sz: 11, name: 'Tajawal', color: { rgb: '0B3B82' } };
-                                } else if (C === 9 && ws[ref].v !== '') {
-                                    sumStyle.font = { bold: true, sz: 12, name: 'Tajawal', color: { rgb: '2B7A4B' } };
-                                }
+                                if (C === 8 && ws[ref].v !== '') sumStyle.font = { bold: true, sz: 11, name: 'Tajawal', color: { rgb: '0B3B82' } };
+                                else if (C === 9 && ws[ref].v !== '') sumStyle.font = { bold: true, sz: 12, name: 'Tajawal', color: { rgb: '2B7A4B' } };
                             } else if (isTotalRow) {
                                 sumStyle.font = { bold: true, sz: 11, name: 'Tajawal', color: { rgb: '0B3B82' } };
                                 sumStyle.fill = { fgColor: { rgb: 'E0E7FF' } };
-                                sumStyle.border = {
-                                    top: borderMedium,
-                                    bottom: borderMedium,
-                                    left: borderThin,
-                                    right: borderThin
-                                };
+                                sumStyle.border = { top: borderMedium, bottom: borderMedium, left: borderThin, right: borderThin };
                             }
                             ws[ref].s = sumStyle;
                         }
                     }
                 }
-
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'Required Employees');
-
                 const baseName = sanitizeFileName(currentSessionName || 'Required_Employees');
                 XLSX.writeFile(wb, `${baseName}.xlsx`);
-
                 showToast(`✅ تم تصدير ${currentRequiredEmployees.length} موظف بنجاح`);
             } catch (e) {
                 console.error(e);
                 showToast('❌ فشل التصدير: ' + e.message, true);
-            } finally {
-                hideLoading();
-            }
+            } finally { hideLoading(); }
         }
 
         // ================= Google Integration =================
@@ -934,13 +900,8 @@
             try {
                 const ref = doc(fsDb, 'system_integrations', 'google_sheets');
                 const snap = await getDoc(ref);
-                if (snap.exists()) {
-                    googleSettings = snap.data();
-                    return googleSettings;
-                }
-            } catch (e) {
-                console.warn('تعذر تحميل إعدادات Google:', e.message);
-            }
+                if (snap.exists()) { googleSettings = snap.data(); return googleSettings; }
+            } catch (e) { console.warn('تعذر تحميل إعدادات Google:', e.message); }
             googleSettings = null;
             return null;
         }
@@ -948,49 +909,29 @@
         async function saveGoogleSettings() {
             if (!fsDb) return showToast('❌ Firestore غير متاح', true);
             if (!auth.currentUser) return showToast('❌ يجب تسجيل الدخول أولاً', true);
-
             const clientId = document.getElementById('googleClientId').value.trim();
             const apiKey = document.getElementById('googleApiKey').value.trim();
-
             if (!clientId) return showToast('❌ يرجى إدخال Google OAuth Client ID', true);
-            if (!clientId.endsWith('.apps.googleusercontent.com')) {
-                return showToast('⚠️ Client ID لا يبدو صحيحاً (يجب أن ينتهي بـ .apps.googleusercontent.com)', true);
-            }
-
+            if (!clientId.endsWith('.apps.googleusercontent.com')) return showToast('⚠️ Client ID لا يبدو صحيحاً', true);
             try {
                 showLoading('جاري حفظ الإعدادات...');
                 const ref = doc(fsDb, 'system_integrations', 'google_sheets');
-                await setDoc(ref, {
-                    clientId,
-                    apiKey: apiKey || '',
-                    updatedAt: new Date().toISOString(),
-                    updatedBy: auth.currentUser.uid
-                }, { merge: true });
-
+                await setDoc(ref, { clientId, apiKey: apiKey || '', updatedAt: new Date().toISOString(), updatedBy: auth.currentUser.uid }, { merge: true });
                 googleSettings = { clientId, apiKey };
                 updateGoogleConnectionStatus('saved', '✅ تم حفظ الإعدادات بنجاح');
                 showToast('✅ تم حفظ الإعدادات');
-
                 const gsBtn = document.getElementById('btnExportGoogle');
                 if (gsBtn) { gsBtn.disabled = false; gsBtn.title = ''; }
             } catch (e) {
-                console.error('❌ حفظ الإعدادات فشل:', e);
                 let msg = e.message || 'خطأ غير معروف';
-                if (e.code === 'permission-denied' || msg.includes('insufficient permissions')) {
-                    msg = 'صلاحية مرفوضة: تأكد من نشر Security Rules التي تسمح لأي مستخدم مسجل بالكتابة إلى system_integrations.';
-                }
+                if (e.code === 'permission-denied' || msg.includes('insufficient permissions')) msg = 'صلاحية مرفوضة: تأكد من نشر Security Rules.';
                 updateGoogleConnectionStatus('err', '❌ فشل الحفظ: ' + msg);
                 showToast('❌ ' + msg, true);
-            } finally {
-                hideLoading();
-            }
+            } finally { hideLoading(); }
         }
 
         async function testGoogleConnection() {
-            if (!googleSettings?.clientId) {
-                updateGoogleConnectionStatus('err', '❌ لا يوجد Client ID محفوظ للاختبار');
-                return;
-            }
+            if (!googleSettings?.clientId) return updateGoogleConnectionStatus('err', '❌ لا يوجد Client ID محفوظ للاختبار');
             try {
                 showLoading('جاري اختبار الاتصال بـ Google...');
                 await ensureGoogleToken();
@@ -999,9 +940,7 @@
             } catch (e) {
                 updateGoogleConnectionStatus('err', '❌ فشل الاختبار: ' + e.message);
                 showToast('❌ ' + e.message, true);
-            } finally {
-                hideLoading();
-            }
+            } finally { hideLoading(); }
         }
 
         function updateGoogleConnectionStatus(status, text) {
@@ -1014,16 +953,9 @@
 
         function ensureGoogleToken() {
             return new Promise((resolve, reject) => {
-                if (!window.google?.accounts?.oauth2) {
-                    return reject(new Error('Google Identity Services غير محمل، أعد تحميل الصفحة'));
-                }
-                if (!googleSettings?.clientId) {
-                    return reject(new Error('لم يتم إعداد Client ID'));
-                }
-                if (googleAccessToken && Date.now() < googleTokenExpiresAt - 60000) {
-                    return resolve(googleAccessToken);
-                }
-
+                if (!window.google?.accounts?.oauth2) return reject(new Error('Google Identity Services غير محمل'));
+                if (!googleSettings?.clientId) return reject(new Error('لم يتم إعداد Client ID'));
+                if (googleAccessToken && Date.now() < googleTokenExpiresAt - 60000) return resolve(googleAccessToken);
                 const client = google.accounts.oauth2.initTokenClient({
                     client_id: googleSettings.clientId,
                     scope: GOOGLE_SCOPES,
@@ -1041,37 +973,20 @@
         }
 
         async function exportToGoogleSheets() {
-            if (!googleSettings?.clientId) {
-                return showToast('❌ يجب إعداد Google Integration أولاً من زر ⚙️ إعدادات Google', true);
-            }
-            if (currentRequiredEmployees.length === 0) {
-                return showToast('❌ لا توجد بيانات للتصدير، يرجى البحث أولاً', true);
-            }
-
+            if (!googleSettings?.clientId) return showToast('❌ يجب إعداد Google Integration أولاً', true);
+            if (currentRequiredEmployees.length === 0) return showToast('❌ لا توجد بيانات للتصدير', true);
+            
             try {
+                showLoading('جاري حفظ التوزيع...');
+                await saveDistributionToFirebase(); // حفظ البيانات قبل التصدير
+
                 showLoading('جاري تسجيل الدخول إلى Google...');
                 const token = await ensureGoogleToken();
-
                 showLoading('جاري إنشاء Google Spreadsheet...');
-
                 const fileTitle = sanitizeFileName(currentSessionName || `Required Employees - ${new Date().toISOString().slice(0,10)}`);
-
                 const createResp = await fetch('https://sheets.googleapis.com/v4/spreadsheets', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        properties: {
-                            title: fileTitle,
-                            locale: 'ar',
-                            timeZone: 'Africa/Cairo'
-                        },
-                        sheets: [
-                            { properties: { title: 'Required Employees', index: 0, gridProperties: { frozenRowCount: 1 } } }
-                        ]
-                    })
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ properties: { title: fileTitle, locale: 'ar', timeZone: 'Africa/Cairo' }, sheets: [{ properties: { title: 'Required Employees', index: 0, gridProperties: { frozenRowCount: 1 } } }] })
                 });
                 if (!createResp.ok) throw new Error('فشل إنشاء الملف: ' + (await createResp.text()));
                 const spreadsheet = await createResp.json();
@@ -1079,217 +994,38 @@
                 const sheetId = spreadsheet.sheets[0].properties.sheetId;
 
                 showLoading('جاري كتابة البيانات...');
-
                 const { rows, deptCount, empCount } = buildExportRows();
-
                 const valuesResp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`, {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        valueInputOption: 'USER_ENTERED',
-                        data: [{ range: 'Required Employees!A1', values: rows }]
-                    })
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: [{ range: 'Required Employees!A1', values: rows }] })
                 });
                 if (!valuesResp.ok) throw new Error('فشل كتابة البيانات: ' + (await valuesResp.text()));
 
                 showLoading('جاري تنسيق الجدول...');
-
-                const empEndRow = empCount + 1;          // الصف 0 (Header) + empCount صفوف موظفين
-                const summaryEndRow = deptCount + 2;     // الصف 0 (Header) + deptCount أقسام + 1 صف Total
-                const totalRowIndex = deptCount + 1;     // الفهرس الفعلي لصف Total (يبدأ من 0)
+                const empEndRow = empCount + 1;
+                const summaryEndRow = deptCount + 2;
+                const totalRowIndex = deptCount + 1;
                 const colWidths = computeColumnWidths(rows);
                 const toPx = (wch, minPx, maxPx) => Math.min(maxPx, Math.max(minPx, Math.round(wch * 8.2)));
 
                 const requests = [
-                    // 1) رأس جدول الموظفين (A1:F1) ورأس جدول الملخص (H1:J1) منفصلين تماماً عن G1
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: 6 },
-                            cell: { userEnteredFormat: {
-                                backgroundColor: { red: 0.043, green: 0.231, blue: 0.51 },
-                                textFormat: { bold: true, foregroundColor: { red: 1, green: 1, blue: 1 }, fontSize: 11, fontFamily: 'Tajawal' },
-                                horizontalAlignment: 'CENTER',
-                                verticalAlignment: 'MIDDLE',
-                                wrapStrategy: 'WRAP'
-                            } },
-                            fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment,wrapStrategy)'
-                        }
-                    },
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 7, endColumnIndex: 10 },
-                            cell: { userEnteredFormat: {
-                                backgroundColor: { red: 0.043, green: 0.231, blue: 0.51 },
-                                textFormat: { bold: true, foregroundColor: { red: 1, green: 1, blue: 1 }, fontSize: 11, fontFamily: 'Tajawal' },
-                                horizontalAlignment: 'CENTER',
-                                verticalAlignment: 'MIDDLE',
-                                wrapStrategy: 'WRAP'
-                            } },
-                            fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment,wrapStrategy)'
-                        }
-                    },
-                    // ترك G1 أبيض وفارغ تماماً لفصل الجدولين بصرياً
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: 0, endRowIndex: Math.max(empEndRow, summaryEndRow), startColumnIndex: 6, endColumnIndex: 7 },
-                            cell: { userEnteredFormat: { backgroundColor: { red: 1, green: 1, blue: 1 } } },
-                            fields: 'userEnteredFormat.backgroundColor'
-                        }
-                    },
-
-                    // 2) ارتفاع صف الرأس
-                    {
-                        updateDimensionProperties: {
-                            range: { sheetId, dimension: 'ROWS', startIndex: 0, endIndex: 1 },
-                            properties: { pixelSize: 42 }, fields: 'pixelSize'
-                        }
-                    },
-
-                    // 3) تنسيق بيانات جدول الموظفين (A2:F{empEndRow})
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: 1, endRowIndex: empEndRow, startColumnIndex: 0, endColumnIndex: 6 },
-                            cell: { userEnteredFormat: {
-                                horizontalAlignment: 'CENTER',
-                                verticalAlignment: 'MIDDLE',
-                                wrapStrategy: 'WRAP',
-                                textDirection: 'LEFT_TO_RIGHT',
-                                textFormat: { fontFamily: 'Tajawal', fontSize: 10, foregroundColor: { red: 0.118, green: 0.161, blue: 0.231 } }
-                            } },
-                            fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment,wrapStrategy,textDirection,textFormat)'
-                        }
-                    },
-                    // محاذاة الأسماء الإنجليزية (عمود C) من الشمال لليمين (LEFT + LTR)
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: 1, endRowIndex: empEndRow, startColumnIndex: 2, endColumnIndex: 3 },
-                            cell: { userEnteredFormat: { horizontalAlignment: 'LEFT', textDirection: 'LEFT_TO_RIGHT' } },
-                            fields: 'userEnteredFormat(horizontalAlignment,textDirection)'
-                        }
-                    },
-
-                    // 4) تنسيق بيانات جدول الملخص (H2:J{totalRowIndex})
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: 1, endRowIndex: totalRowIndex, startColumnIndex: 7, endColumnIndex: 10 },
-                            cell: { userEnteredFormat: {
-                                horizontalAlignment: 'CENTER',
-                                verticalAlignment: 'MIDDLE',
-                                wrapStrategy: 'WRAP',
-                                textDirection: 'LEFT_TO_RIGHT',
-                                textFormat: { fontFamily: 'Tajawal', fontSize: 10, foregroundColor: { red: 0.118, green: 0.161, blue: 0.231 } }
-                            } },
-                            fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment,wrapStrategy,textDirection,textFormat)'
-                        }
-                    },
-                    // محاذاة أسماء الأقسام الإنجليزية (عمود H) من الشمال لليمين (LEFT + LTR)
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: 1, endRowIndex: summaryEndRow, startColumnIndex: 7, endColumnIndex: 8 },
-                            cell: { userEnteredFormat: { horizontalAlignment: 'LEFT', textDirection: 'LEFT_TO_RIGHT' } },
-                            fields: 'userEnteredFormat(horizontalAlignment,textDirection)'
-                        }
-                    },
-
-                    // 5) ألوان صفوف متبادلة مستقلة لكل جدول
-                    {
-                        addBanding: {
-                            bandedRange: {
-                                bandedRangeId: 1,
-                                range: { sheetId, startRowIndex: 1, endRowIndex: empEndRow, startColumnIndex: 0, endColumnIndex: 6 },
-                                rowProperties: {
-                                    firstBandColor: { red: 1, green: 1, blue: 1 },
-                                    secondBandColor: { red: 0.969, green: 0.980, blue: 0.988 }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        addBanding: {
-                            bandedRange: {
-                                bandedRangeId: 2,
-                                range: { sheetId, startRowIndex: 1, endRowIndex: totalRowIndex, startColumnIndex: 7, endColumnIndex: 10 },
-                                rowProperties: {
-                                    firstBandColor: { red: 0.937, green: 0.965, blue: 1.0 },
-                                    secondBandColor: { red: 0.859, green: 0.918, blue: 0.996 }
-                                }
-                            }
-                        }
-                    },
-
-                    // 6) حدود منفصلة تماماً لجدول الموظفين (A:F)
-                    {
-                        updateBorders: {
-                            range: { sheetId, startRowIndex: 0, endRowIndex: empEndRow, startColumnIndex: 0, endColumnIndex: 6 },
-                            top: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } },
-                            bottom: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } },
-                            left: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } },
-                            right: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } },
-                            innerHorizontal: { style: 'SOLID', color: { red: 0.796, green: 0.835, blue: 0.882 } },
-                            innerVertical: { style: 'SOLID', color: { red: 0.796, green: 0.835, blue: 0.882 } }
-                        }
-                    },
-                    // حدود منفصلة تماماً لجدول الملخص (H:J)
-                    {
-                        updateBorders: {
-                            range: { sheetId, startRowIndex: 0, endRowIndex: summaryEndRow, startColumnIndex: 7, endColumnIndex: 10 },
-                            top: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } },
-                            bottom: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } },
-                            left: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } },
-                            right: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } },
-                            innerHorizontal: { style: 'SOLID', color: { red: 0.796, green: 0.835, blue: 0.882 } },
-                            innerVertical: { style: 'SOLID', color: { red: 0.796, green: 0.835, blue: 0.882 } }
-                        }
-                    },
-
-                    // 7) صف Total الفعلي (عند totalRowIndex = deptCount + 1)
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: totalRowIndex, endRowIndex: summaryEndRow, startColumnIndex: 7, endColumnIndex: 10 },
-                            cell: { userEnteredFormat: {
-                                backgroundColor: { red: 0.878, green: 0.906, blue: 1.0 },
-                                verticalAlignment: 'MIDDLE',
-                                textFormat: { bold: true, foregroundColor: { red: 0.043, green: 0.231, blue: 0.51 }, fontFamily: 'Tajawal', fontSize: 11 }
-                            } },
-                            fields: 'userEnteredFormat(backgroundColor,verticalAlignment,textFormat)'
-                        }
-                    },
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: totalRowIndex, endRowIndex: summaryEndRow, startColumnIndex: 8, endColumnIndex: 10 },
-                            cell: { userEnteredFormat: { horizontalAlignment: 'CENTER' } },
-                            fields: 'userEnteredFormat.horizontalAlignment'
-                        }
-                    },
-                    {
-                        updateBorders: {
-                            range: { sheetId, startRowIndex: totalRowIndex, endRowIndex: summaryEndRow, startColumnIndex: 7, endColumnIndex: 10 },
-                            top: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } },
-                            bottom: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }
-                        }
-                    },
-
-                    // 8) ألوان أرقام الملخص (Required Employees أزرق، Required Attendance أخضر)
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: 1, endRowIndex: totalRowIndex, startColumnIndex: 8, endColumnIndex: 9 },
-                            cell: { userEnteredFormat: {
-                                textFormat: { bold: true, foregroundColor: { red: 0.043, green: 0.231, blue: 0.51 }, fontFamily: 'Tajawal', fontSize: 11 }
-                            } },
-                            fields: 'userEnteredFormat.textFormat'
-                        }
-                    },
-                    {
-                        repeatCell: {
-                            range: { sheetId, startRowIndex: 1, endRowIndex: totalRowIndex, startColumnIndex: 9, endColumnIndex: 10 },
-                            cell: { userEnteredFormat: {
-                                textFormat: { bold: true, foregroundColor: { red: 0.169, green: 0.478, blue: 0.294 }, fontFamily: 'Tajawal', fontSize: 11 }
-                            } },
-                            fields: 'userEnteredFormat.textFormat'
-                        }
-                    },
-
-                    // 9) عرض أعمدة مرن محسوب من البيانات الفعلية
+                    { repeatCell: { range: { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: 6 }, cell: { userEnteredFormat: { backgroundColor: { red: 0.043, green: 0.231, blue: 0.51 }, textFormat: { bold: true, foregroundColor: { red: 1, green: 1, blue: 1 }, fontSize: 11, fontFamily: 'Tajawal' }, horizontalAlignment: 'CENTER', verticalAlignment: 'MIDDLE', wrapStrategy: 'WRAP' } }, fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment,wrapStrategy)' } },
+                    { repeatCell: { range: { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 7, endColumnIndex: 10 }, cell: { userEnteredFormat: { backgroundColor: { red: 0.043, green: 0.231, blue: 0.51 }, textFormat: { bold: true, foregroundColor: { red: 1, green: 1, blue: 1 }, fontSize: 11, fontFamily: 'Tajawal' }, horizontalAlignment: 'CENTER', verticalAlignment: 'MIDDLE', wrapStrategy: 'WRAP' } }, fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment,wrapStrategy)' } },
+                    { repeatCell: { range: { sheetId, startRowIndex: 0, endRowIndex: Math.max(empEndRow, summaryEndRow), startColumnIndex: 6, endColumnIndex: 7 }, cell: { userEnteredFormat: { backgroundColor: { red: 1, green: 1, blue: 1 } } }, fields: 'userEnteredFormat.backgroundColor' } },
+                    { updateDimensionProperties: { range: { sheetId, dimension: 'ROWS', startIndex: 0, endIndex: 1 }, properties: { pixelSize: 42 }, fields: 'pixelSize' } },
+                    { repeatCell: { range: { sheetId, startRowIndex: 1, endRowIndex: empEndRow, startColumnIndex: 0, endColumnIndex: 6 }, cell: { userEnteredFormat: { horizontalAlignment: 'CENTER', verticalAlignment: 'MIDDLE', wrapStrategy: 'WRAP', textDirection: 'LEFT_TO_RIGHT', textFormat: { fontFamily: 'Tajawal', fontSize: 10, foregroundColor: { red: 0.118, green: 0.161, blue: 0.231 } } } }, fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment,wrapStrategy,textDirection,textFormat)' } },
+                    { repeatCell: { range: { sheetId, startRowIndex: 1, endRowIndex: empEndRow, startColumnIndex: 2, endColumnIndex: 3 }, cell: { userEnteredFormat: { horizontalAlignment: 'LEFT', textDirection: 'LEFT_TO_RIGHT' } }, fields: 'userEnteredFormat(horizontalAlignment,textDirection)' } },
+                    { repeatCell: { range: { sheetId, startRowIndex: 1, endRowIndex: totalRowIndex, startColumnIndex: 7, endColumnIndex: 10 }, cell: { userEnteredFormat: { horizontalAlignment: 'CENTER', verticalAlignment: 'MIDDLE', wrapStrategy: 'WRAP', textDirection: 'LEFT_TO_RIGHT', textFormat: { fontFamily: 'Tajawal', fontSize: 10, foregroundColor: { red: 0.118, green: 0.161, blue: 0.231 } } } }, fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment,wrapStrategy,textDirection,textFormat)' } },
+                    { repeatCell: { range: { sheetId, startRowIndex: 1, endRowIndex: summaryEndRow, startColumnIndex: 7, endColumnIndex: 8 }, cell: { userEnteredFormat: { horizontalAlignment: 'LEFT', textDirection: 'LEFT_TO_RIGHT' } }, fields: 'userEnteredFormat(horizontalAlignment,textDirection)' } },
+                    { addBanding: { bandedRange: { bandedRangeId: 1, range: { sheetId, startRowIndex: 1, endRowIndex: empEndRow, startColumnIndex: 0, endColumnIndex: 6 }, rowProperties: { firstBandColor: { red: 1, green: 1, blue: 1 }, secondBandColor: { red: 0.969, green: 0.980, blue: 0.988 } } } } },
+                    { addBanding: { bandedRange: { bandedRangeId: 2, range: { sheetId, startRowIndex: 1, endRowIndex: totalRowIndex, startColumnIndex: 7, endColumnIndex: 10 }, rowProperties: { firstBandColor: { red: 0.937, green: 0.965, blue: 1.0 }, secondBandColor: { red: 0.859, green: 0.918, blue: 0.996 } } } } },
+                    { updateBorders: { range: { sheetId, startRowIndex: 0, endRowIndex: empEndRow, startColumnIndex: 0, endColumnIndex: 6 }, top: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }, bottom: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }, left: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }, right: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }, innerHorizontal: { style: 'SOLID', color: { red: 0.796, green: 0.835, blue: 0.882 } }, innerVertical: { style: 'SOLID', color: { red: 0.796, green: 0.835, blue: 0.882 } } } },
+                    { updateBorders: { range: { sheetId, startRowIndex: 0, endRowIndex: summaryEndRow, startColumnIndex: 7, endColumnIndex: 10 }, top: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }, bottom: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }, left: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }, right: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }, innerHorizontal: { style: 'SOLID', color: { red: 0.796, green: 0.835, blue: 0.882 } }, innerVertical: { style: 'SOLID', color: { red: 0.796, green: 0.835, blue: 0.882 } } } },
+                    { repeatCell: { range: { sheetId, startRowIndex: totalRowIndex, endRowIndex: summaryEndRow, startColumnIndex: 7, endColumnIndex: 10 }, cell: { userEnteredFormat: { backgroundColor: { red: 0.878, green: 0.906, blue: 1.0 }, verticalAlignment: 'MIDDLE', textFormat: { bold: true, foregroundColor: { red: 0.043, green: 0.231, blue: 0.51 }, fontFamily: 'Tajawal', fontSize: 11 } } }, fields: 'userEnteredFormat(backgroundColor,verticalAlignment,textFormat)' } },
+                    { repeatCell: { range: { sheetId, startRowIndex: totalRowIndex, endRowIndex: summaryEndRow, startColumnIndex: 8, endColumnIndex: 10 }, cell: { userEnteredFormat: { horizontalAlignment: 'CENTER' } }, fields: 'userEnteredFormat.horizontalAlignment' } },
+                    { updateBorders: { range: { sheetId, startRowIndex: totalRowIndex, endRowIndex: summaryEndRow, startColumnIndex: 7, endColumnIndex: 10 }, top: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } }, bottom: { style: 'SOLID_MEDIUM', color: { red: 0.043, green: 0.231, blue: 0.51 } } } },
+                    { repeatCell: { range: { sheetId, startRowIndex: 1, endRowIndex: totalRowIndex, startColumnIndex: 8, endColumnIndex: 9 }, cell: { userEnteredFormat: { textFormat: { bold: true, foregroundColor: { red: 0.043, green: 0.231, blue: 0.51 }, fontFamily: 'Tajawal', fontSize: 11 } } }, fields: 'userEnteredFormat.textFormat' } },
+                    { repeatCell: { range: { sheetId, startRowIndex: 1, endRowIndex: totalRowIndex, startColumnIndex: 9, endColumnIndex: 10 }, cell: { userEnteredFormat: { textFormat: { bold: true, foregroundColor: { red: 0.169, green: 0.478, blue: 0.294 }, fontFamily: 'Tajawal', fontSize: 11 } } }, fields: 'userEnteredFormat.textFormat' } },
                     { updateDimensionProperties: { range: { sheetId, dimension: 'COLUMNS', startIndex: 0, endIndex: 1 }, properties: { pixelSize: toPx(colWidths[0], 45, 65) }, fields: 'pixelSize' } },
                     { updateDimensionProperties: { range: { sheetId, dimension: 'COLUMNS', startIndex: 1, endIndex: 2 }, properties: { pixelSize: toPx(colWidths[1], 100, 140) }, fields: 'pixelSize' } },
                     { updateDimensionProperties: { range: { sheetId, dimension: 'COLUMNS', startIndex: 2, endIndex: 3 }, properties: { pixelSize: toPx(colWidths[2], 220, 340) }, fields: 'pixelSize' } },
@@ -1300,28 +1036,14 @@
                     { updateDimensionProperties: { range: { sheetId, dimension: 'COLUMNS', startIndex: 7, endIndex: 8 }, properties: { pixelSize: toPx(colWidths[7], 150, 240) }, fields: 'pixelSize' } },
                     { updateDimensionProperties: { range: { sheetId, dimension: 'COLUMNS', startIndex: 8, endIndex: 9 }, properties: { pixelSize: toPx(colWidths[8], 150, 185) }, fields: 'pixelSize' } },
                     { updateDimensionProperties: { range: { sheetId, dimension: 'COLUMNS', startIndex: 9, endIndex: 10 }, properties: { pixelSize: toPx(colWidths[9], 160, 195) }, fields: 'pixelSize' } },
-
-                    // 10) ضبط ارتفاع الصفوف تلقائياً حتى لا ينقطع أي نص ملتف
-                    {
-                        autoResizeDimensions: {
-                            dimensions: {
-                                sheetId,
-                                dimension: 'ROWS',
-                                startIndex: 1,
-                                endIndex: Math.max(empEndRow, summaryEndRow)
-                            }
-                        }
-                    }
+                    { autoResizeDimensions: { dimensions: { sheetId, dimension: 'ROWS', startIndex: 1, endIndex: Math.max(empEndRow, summaryEndRow) } } }
                 ];
 
                 const formatResp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
                     body: JSON.stringify({ requests })
                 });
-                if (!formatResp.ok) {
-                    console.warn('التنسيق فشل جزئياً:', await formatResp.text());
-                }
+                if (!formatResp.ok) console.warn('التنسيق فشل جزئياً:', await formatResp.text());
 
                 const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
                 showSuccessLink(url);
@@ -1329,18 +1051,13 @@
             } catch (e) {
                 console.error(e);
                 showToast('❌ فشل التصدير إلى Google Sheets: ' + e.message, true);
-            } finally {
-                hideLoading();
-            }
+            } finally { hideLoading(); }
         }
 
         function showSuccessLink(url) {
             const el = document.getElementById('googleSuccessBox');
             if (!el) return;
-            el.innerHTML = `
-                <strong>✅ تم إنشاء الملف بنجاح!</strong><br>
-                <a href="${url}" target="_blank" rel="noopener">🔗 فتح Google Sheets</a>
-            `;
+            el.innerHTML = `<strong>✅ تم إنشاء الملف بنجاح!</strong><br><a href="${url}" target="_blank" rel="noopener">🔗 فتح Google Sheets</a>`;
             el.style.display = 'block';
         }
 
@@ -1355,7 +1072,7 @@
             } else {
                 document.getElementById('googleClientId').value = '';
                 document.getElementById('googleApiKey').value = '';
-                updateGoogleConnectionStatus('info', 'لم يتم إعداد Google Integration بعد. أدخل Client ID لحفظ الإعدادات.');
+                updateGoogleConnectionStatus('info', 'لم يتم إعداد Google Integration بعد.');
             }
             modal.classList.add('show');
         }
