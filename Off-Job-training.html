@@ -113,11 +113,102 @@
 
         .footer { text-align: center; padding: 2rem; color: #718096; margin-top: 2rem; }
 
+        /* ===== التوبات ===== */
+        .tabs-container {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: white;
+            padding: 0.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            border: none;
+            background: transparent;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1rem;
+            color: #4a5568;
+            font-family: 'Tajawal', sans-serif;
+            transition: 0.3s;
+        }
+        .tab-btn:hover { background: #f7fafc; }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #1e3a5f, #2b7a4b);
+            color: white;
+            box-shadow: 0 4px 12px rgba(30,58,95,0.3);
+        }
+
+        /* ===== بطاقة تصدير القسم ===== */
+        .dept-export-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-bottom: 2rem;
+        }
+        .dept-export-card h3 { color: #1e3a5f; margin-bottom: 0.5rem; }
+        .dept-export-card p.desc { color: #718096; font-size: 0.9rem; margin-bottom: 1.5rem; }
+        .dept-export-form {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+        .dept-export-form select {
+            padding: 1rem 1.5rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 2rem;
+            font-size: 1rem;
+            min-width: 280px;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            outline: none;
+            transition: 0.3s;
+            background: white;
+            color: #1e3a5f;
+        }
+        .dept-export-form select:focus { border-color: #2b7a4b; }
+        .dept-export-form button {
+            padding: 1rem 2rem;
+            background: #2b7a4b;
+            color: white;
+            border: none;
+            border-radius: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 1rem;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .dept-export-form button:hover { background: #1e5a38; transform: translateY(-2px); }
+        .dept-export-form button:disabled {
+            background: #cbd5e0; cursor: not-allowed; transform: none;
+        }
+        .dept-preview {
+            background: #f7fafc;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+        .dept-preview h4 { color: #1e3a5f; margin-bottom: 1rem; font-size: 1rem; }
+        .dept-preview .stats-grid { margin-bottom: 0; }
+
         @media (max-width: 768px) {
             .info-grid { grid-template-columns: 1fr; }
             .stats-grid { grid-template-columns: repeat(2, 1fr); }
             .filter-card { flex-direction: column; text-align: center; }
             .training-table th, .training-table td { padding: 8px 6px; font-size: 0.75rem; }
+            .tabs-container { flex-direction: column; }
         }
     </style>
 </head>
@@ -146,6 +237,7 @@
         let currentTrainings = [];
         let selectedYear = "all";
         let selectedMonth = "all";
+        let activeTab = 'employee';   // 'employee' | 'department'
 
         const monthNames = {
             "01": "يناير", "02": "فبراير", "03": "مارس", "04": "أبريل",
@@ -277,6 +369,204 @@
             refreshResults();
         };
 
+        // ===== التبويبات =====
+        window.switchTab = (tab) => {
+            activeTab = tab;
+            const empTab  = document.getElementById('employeeTab');
+            const deptTab = document.getElementById('departmentTab');
+            const empBtn  = document.getElementById('tabEmployee');
+            const deptBtn = document.getElementById('tabDepartment');
+            if (!empTab || !deptTab) return;
+
+            if (tab === 'employee') {
+                empTab.style.display = 'block';
+                deptTab.style.display = 'none';
+                empBtn.classList.add('active');
+                deptBtn.classList.remove('active');
+            } else {
+                empTab.style.display = 'none';
+                deptTab.style.display = 'block';
+                empBtn.classList.remove('active');
+                deptBtn.classList.add('active');
+                window.updateDeptPreview();
+            }
+        };
+
+        // ===== قائمة الأقسام الفريدة =====
+        function getDepartmentList() {
+            const set = new Set();
+            employees.forEach(e => {
+                const d = (e.department || '').trim();
+                if (d) set.add(d);
+            });
+            return Array.from(set).sort();
+        }
+
+        // ===== معاينة التصدير عند اختيار القسم =====
+        window.updateDeptPreview = () => {
+            const dept = document.getElementById('deptSelect')?.value;
+            const preview = document.getElementById('deptPreview');
+            const exportBtn = document.getElementById('deptExportBtn');
+            if (!preview) return;
+
+            if (!dept) {
+                preview.innerHTML = '';
+                preview.style.display = 'none';
+                if (exportBtn) exportBtn.disabled = true;
+                return;
+            }
+
+            const deptEmployees = employees.filter(e => (e.department || '').trim() === dept);
+            const sessionsMap = {};
+            offJobData.sessions.forEach(s => { sessionsMap[s.session_code] = s; });
+            const isCompleted = (st) => ['Completed','مكتمل','حضر','pass'].includes(st);
+
+            let totalTrainings = 0, employeesWithTrainings = 0, totalHours = 0;
+            deptEmployees.forEach(emp => {
+                const list = offJobData.enrollments.filter(e =>
+                    String(e.employee_id) === String(emp.id) &&
+                    isCompleted(e.enrollment_status) &&
+                    sessionsMap[e.session_code]
+                );
+                if (list.length > 0) employeesWithTrainings++;
+                totalTrainings += list.length;
+                list.forEach(enr => { totalHours += getSessionHoursFromSession(sessionsMap[enr.session_code]); });
+            });
+
+            preview.style.display = 'block';
+            preview.innerHTML = `
+                <h4>📊 معاينة قبل التصدير — قسم "${dept}"</h4>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-value">${deptEmployees.length}</div><div class="stat-label">👥 عدد الموظفين</div></div>
+                    <div class="stat-card"><div class="stat-value">${employeesWithTrainings}</div><div class="stat-label">✅ موظفون لديهم تدريبات</div></div>
+                    <div class="stat-card"><div class="stat-value">${totalTrainings}</div><div class="stat-label">📚 إجمالي التدريبات</div></div>
+                    <div class="stat-card"><div class="stat-value">${totalHours.toFixed(1)}</div><div class="stat-label">⏰ إجمالي الساعات</div></div>
+                </div>
+            `;
+            if (exportBtn) exportBtn.disabled = deptEmployees.length === 0;
+        };
+
+        // ===== تصدير قسم إلى Excel =====
+        window.exportDepartment = () => {
+            const dept = document.getElementById('deptSelect').value;
+            if (!dept) return showToast('❌ يرجى اختيار القسم أولاً', true);
+
+            const deptEmployees = employees.filter(e => (e.department || '').trim() === dept);
+            if (deptEmployees.length === 0) return showToast('❌ لا يوجد موظفون في هذا القسم', true);
+
+            const sessionsMap = {};
+            offJobData.sessions.forEach(session => {
+                const course = offJobData.courses.find(c => c.course_code == session.course_code);
+                sessionsMap[session.session_code] = { session, course };
+            });
+            const isCompleted = (st) => ['Completed','مكتمل','حضر','pass'].includes(st);
+
+            const detailRows = [];
+            deptEmployees.forEach(emp => {
+                const empEnrollments = offJobData.enrollments.filter(e =>
+                    String(e.employee_id) === String(emp.id) &&
+                    isCompleted(e.enrollment_status) &&
+                    sessionsMap[e.session_code]
+                );
+
+                if (empEnrollments.length === 0) {
+                    detailRows.push({
+                        'كود الموظف': emp.id,
+                        'اسم الموظف': emp.fullName || '-',
+                        'القسم': emp.department || '-',
+                        'الوظيفة': emp.position || '-',
+                        'المستوى': emp.level || '-',
+                        'تاريخ التعيين': formatDate(emp.hireDate) || '-',
+                        'تاريخ الجلسة': '-',
+                        'اسم الكورس': 'لا يوجد تدريبات',
+                        'التصنيف': '-',
+                        'المدرب': '-',
+                        'الساعات': 0,
+                        'الدرجة': '-'
+                    });
+                } else {
+                    empEnrollments.forEach(enrollment => {
+                        const info = sessionsMap[enrollment.session_code];
+                        const sessionDate = info.session.session_date || info.session.date || info.session.start_date;
+                        const hours = getSessionHoursFromSession(info.session);
+                        detailRows.push({
+                            'كود الموظف': emp.id,
+                            'اسم الموظف': emp.fullName || '-',
+                            'القسم': emp.department || '-',
+                            'الوظيفة': emp.position || '-',
+                            'المستوى': emp.level || '-',
+                            'تاريخ التعيين': formatDate(emp.hireDate) || '-',
+                            'تاريخ الجلسة': formatDate(sessionDate),
+                            'اسم الكورس': info.course ? info.course.course_name : 'غير محدد',
+                            'التصنيف': info.course ? (info.course.category || '-') : '-',
+                            'المدرب': info.session.trainer_name || '-',
+                            'الساعات': parseFloat(hours.toFixed(1)),
+                            'الدرجة': enrollment.score || 'N/A'
+                        });
+                    });
+                }
+            });
+
+            // ترتيب حسب كود الموظف ثم التاريخ تنازلياً
+            detailRows.sort((a, b) => {
+                if (String(a['كود الموظف']) !== String(b['كود الموظف']))
+                    return String(a['كود الموظف']).localeCompare(String(b['كود الموظف']));
+                return String(b['تاريخ الجلسة']).localeCompare(String(a['تاريخ الجلسة']));
+            });
+
+            const wb = XLSX.utils.book_new();
+
+            // ورقة التفاصيل
+            const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+            wsDetail['!cols'] = [
+                { wch: 12 }, { wch: 28 }, { wch: 22 }, { wch: 22 }, { wch: 10 }, { wch: 15 },
+                { wch: 15 }, { wch: 30 }, { wch: 18 }, { wch: 20 }, { wch: 10 }, { wch: 12 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsDetail, 'تفاصيل التدريبات');
+
+            // ورقة الملخص
+            const summaryRows = deptEmployees.map(emp => {
+                const empEnrollments = offJobData.enrollments.filter(e =>
+                    String(e.employee_id) === String(emp.id) &&
+                    isCompleted(e.enrollment_status) &&
+                    sessionsMap[e.session_code]
+                );
+                const coursesSet = new Set();
+                let totalHrs = 0;
+                const scores = [];
+                empEnrollments.forEach(enr => {
+                    const info = sessionsMap[enr.session_code];
+                    if (info.course) coursesSet.add(info.course.course_name);
+                    totalHrs += getSessionHoursFromSession(info.session);
+                    if (enr.score && !isNaN(parseFloat(enr.score))) scores.push(parseFloat(enr.score));
+                });
+                return {
+                    'كود الموظف': emp.id,
+                    'اسم الموظف': emp.fullName || '-',
+                    'القسم': emp.department || '-',
+                    'الوظيفة': emp.position || '-',
+                    'المستوى': emp.level || '-',
+                    'تاريخ التعيين': formatDate(emp.hireDate) || '-',
+                    'عدد الكورسات': coursesSet.size,
+                    'عدد الجلسات': empEnrollments.length,
+                    'إجمالي الساعات': parseFloat(totalHrs.toFixed(1)),
+                    'متوسط الدرجة': scores.length > 0
+                        ? parseFloat((scores.reduce((a,b)=>a+b,0) / scores.length).toFixed(1))
+                        : 'لا يوجد'
+                };
+            });
+            const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+            wsSummary['!cols'] = [
+                { wch: 12 }, { wch: 28 }, { wch: 22 }, { wch: 22 }, { wch: 10 }, { wch: 15 },
+                { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 15 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'ملخص الموظفين');
+
+            const safeDept = dept.replace(/[\\/:*?"<>|]/g, '_');
+            XLSX.writeFile(wb, `تصدير_قسم_${safeDept}_${new Date().toISOString().slice(0,10)}.xlsx`);
+            showToast(`✅ تم تصدير ${deptEmployees.length} موظف من قسم "${dept}"`);
+        };
+
         function refreshResults() {
             const allTrainingsList = [];
             
@@ -350,21 +640,27 @@
 
         // ================= بناء الواجهة =================
         function buildUI(hasResult) {
-            const yearText = selectedYear === 'all' ? 'كل السنوات' : selectedYear;
+            const yearText  = selectedYear === 'all' ? 'كل السنوات' : selectedYear;
             const monthText = selectedMonth === 'all' ? 'كل الأشهر' : monthNames[selectedMonth];
-            
+
             const currentFullYear = new Date().getFullYear();
             let yearOptionsHTML = `<option value="all" ${selectedYear === 'all' ? 'selected' : ''}>📅 كل السنوات</option>`;
             for (let y = currentFullYear; y >= 2025; y--) {
                 yearOptionsHTML += `<option value="${y}" ${selectedYear == y ? 'selected' : ''}>${y}</option>`;
             }
-            
+
             let monthOptionsHTML = `<option value="all" ${selectedMonth === 'all' ? 'selected' : ''}>🗓️ كل الأشهر</option>`;
             for (let m = 1; m <= 12; m++) {
-                const monthNum = String(m).padStart(2, '0');
-                monthOptionsHTML += `<option value="${monthNum}" ${selectedMonth === monthNum ? 'selected' : ''}>${monthNames[monthNum]}</option>`;
+                const mn = String(m).padStart(2, '0');
+                monthOptionsHTML += `<option value="${mn}" ${selectedMonth === mn ? 'selected' : ''}>${monthNames[mn]}</option>`;
             }
-            
+
+            // قائمة الأقسام
+            let deptOptionsHTML = `<option value="">-- اختر القسم --</option>`;
+            getDepartmentList().forEach(d => {
+                deptOptionsHTML += `<option value="${d}">${d}</option>`;
+            });
+
             document.getElementById('app').innerHTML = `
                 <div class="navbar">
                     <div class="logo"><h2>🎓 <span>نظام</span> إدارة التعليم والتطوير</h2></div>
@@ -376,110 +672,144 @@
 
                 <div class="container">
                     <div class="page-header">
-                        <h1>📋 سجل التدريبات للموظف (Off Job)</h1>
-                        <p style="color:#718096; margin-top:0.5rem;">يعرض السجل المكتمل للموظف في التدريبات الخارجية فقط</p>
+                        <h1>📋 سجل التدريبات (Off Job)</h1>
+                        <p style="color:#718096; margin-top:0.5rem;">عرض السجل التدريبي للموظف أو تصدير تدريبات قسم كامل إلى Excel</p>
                     </div>
 
-                    <div class="filter-card">
-                        <div class="filter-group">
-                            <label>📅 السنة:</label>
-                            <select id="yearSelect" class="filter-select" onchange="window.changeYear()">${yearOptionsHTML}</select>
-                        </div>
-                        <div class="filter-group">
-                            <label>📆 الشهر:</label>
-                            <select id="monthSelect" class="filter-select month-select" onchange="window.changeMonth()">${monthOptionsHTML}</select>
-                        </div>
-                        <div class="filter-group">
-                            <button class="clear-filter-btn" onclick="window.clearAllFilters()">🧹 مسح الفلاتر</button>
-                        </div>
-                        <div class="filter-group">
-                            <span class="filter-info">📊 Off Job | ${yearText} | ${monthText}</span>
-                        </div>
+                    <div class="tabs-container">
+                        <button id="tabEmployee" class="tab-btn ${activeTab === 'employee' ? 'active' : ''}"
+                                onclick="window.switchTab('employee')">👤 سجل الموظف</button>
+                        <button id="tabDepartment" class="tab-btn ${activeTab === 'department' ? 'active' : ''}"
+                                onclick="window.switchTab('department')">🏢 تصدير قسم</button>
                     </div>
 
-                    <div class="search-card">
-                        <h3>🔍 أدخل كود الموظف</h3>
-                        <div class="search-box">
-                            <input type="number" id="employeeId" placeholder="مثال: 10188" value="${currentEmployee ? currentEmployee.id : ''}" onkeyup="if(event.key==='Enter') window.searchEmployee()">
-                            <button onclick="window.searchEmployee()">عرض السجل التدريبي</button>
-                        </div>
-                    </div>
-
-                    ${hasResult && currentEmployee === null ? `<div class="error-msg">❌ لا يوجد موظف بهذا الكود في قاعدة البيانات</div>` : ''}
-
-                    ${currentEmployee ? `
-                        <div class="employee-info-card">
-                            <h2>👤 بيانات الموظف</h2>
-                            <div class="info-grid">
-                                <div class="info-item"><div class="info-label">🆔 كود الموظف</div><div class="info-value">${currentEmployee.id}</div></div>
-                                <div class="info-item"><div class="info-label">👨‍💼 الاسم</div><div class="info-value">${currentEmployee.fullName}</div></div>
-                                <div class="info-item"><div class="info-label">🏢 القسم</div><div class="info-value">${currentEmployee.department || '-'}</div></div>
-                                <div class="info-item"><div class="info-label">💼 الوظيفة</div><div class="info-value">${currentEmployee.position || '-'}</div></div>
-                                <div class="info-item"><div class="info-label">⭐ المستوى</div><div class="info-value">${currentEmployee.level || '-'}</div></div>
-                                <div class="info-item"><div class="info-label">📅 تاريخ التعيين</div><div class="info-value">${formatDate(currentEmployee.hireDate) || '-'}</div></div>
+                    <!-- ================= تبويب الموظف ================= -->
+                    <div id="employeeTab" style="display:${activeTab === 'employee' ? 'block' : 'none'};">
+                        <div class="filter-card">
+                            <div class="filter-group">
+                                <label>📅 السنة:</label>
+                                <select id="yearSelect" class="filter-select" onchange="window.changeYear()">${yearOptionsHTML}</select>
+                            </div>
+                            <div class="filter-group">
+                                <label>📆 الشهر:</label>
+                                <select id="monthSelect" class="filter-select month-select" onchange="window.changeMonth()">${monthOptionsHTML}</select>
+                            </div>
+                            <div class="filter-group">
+                                <button class="clear-filter-btn" onclick="window.clearAllFilters()">🧹 مسح الفلاتر</button>
+                            </div>
+                            <div class="filter-group">
+                                <span class="filter-info">📊 Off Job | ${yearText} | ${monthText}</span>
                             </div>
                         </div>
 
-                        <div class="stats-grid">
-                            <div class="stat-card"><div class="stat-value">${currentTrainings.totalCourses}</div><div class="stat-label">📚 عدد الكورسات</div></div>
-                            <div class="stat-card"><div class="stat-value">${currentTrainings.totalSessions}</div><div class="stat-label">🎯 عدد الجلسات</div></div>
-                            <div class="stat-card"><div class="stat-value">${currentTrainings.totalHours}</div><div class="stat-label">⏰ إجمالي الساعات</div></div>
-                            <div class="stat-card"><div class="stat-value">${currentTrainings.avgScore}</div><div class="stat-label">📊 متوسط الدرجة</div></div>
+                        <div class="search-card">
+                            <h3>🔍 أدخل كود الموظف</h3>
+                            <div class="search-box">
+                                <input type="number" id="employeeId" placeholder="مثال: 10188" value="${currentEmployee ? currentEmployee.id : ''}" onkeyup="if(event.key==='Enter') window.searchEmployee()">
+                                <button onclick="window.searchEmployee()">عرض السجل التدريبي</button>
+                            </div>
                         </div>
 
-                        <div class="table-container">
-                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
-                                <h3 style="margin:0;">📚 سجل التدريبات المكتملة (Off Job - ${yearText} - ${monthText})</h3>
-                                <div style="display: flex; gap: 0.5rem;">
-                                    <button onclick="window.printTable()" style="background:#4299e1; color:white; border:none; border-radius:2rem; padding:0.5rem 1.2rem; cursor:pointer; font-weight:bold;">🖨️ طباعة السجل</button>
-                                    <button onclick="window.exportToExcel()" style="background:#48bb78; color:white; border:none; border-radius:2rem; padding:0.5rem 1.2rem; cursor:pointer; font-weight:bold;">📎 تصدير Excel</button>
+                        ${hasResult && currentEmployee === null ? `<div class="error-msg">❌ لا يوجد موظف بهذا الكود في قاعدة البيانات</div>` : ''}
+
+                        ${currentEmployee ? `
+                            <div class="employee-info-card">
+                                <h2>👤 بيانات الموظف</h2>
+                                <div class="info-grid">
+                                    <div class="info-item"><div class="info-label">🆔 كود الموظف</div><div class="info-value">${currentEmployee.id}</div></div>
+                                    <div class="info-item"><div class="info-label">👨‍💼 الاسم</div><div class="info-value">${currentEmployee.fullName}</div></div>
+                                    <div class="info-item"><div class="info-label">🏢 القسم</div><div class="info-value">${currentEmployee.department || '-'}</div></div>
+                                    <div class="info-item"><div class="info-label">💼 الوظيفة</div><div class="info-value">${currentEmployee.position || '-'}</div></div>
+                                    <div class="info-item"><div class="info-label">⭐ المستوى</div><div class="info-value">${currentEmployee.level || '-'}</div></div>
+                                    <div class="info-item"><div class="info-label">📅 تاريخ التعيين</div><div class="info-value">${formatDate(currentEmployee.hireDate) || '-'}</div></div>
                                 </div>
                             </div>
-                            
-                        ${currentTrainings.trainings.length > 0 ? `
-                            <div class="table-wrapper">
-                                <table class="training-table">
-                                    <thead>
-                                        <tr>
-                                            <th>#</th><th>📅 التاريخ</th>
-                                            <th>📖 اسم الكورس</th><th>🏷️ التصنيف</th>
-                                            <th>👨‍🏫 المدرب</th><th>⏱️ الساعات</th><th>📝 الدرجة</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        ${currentTrainings.trainings.map((t, idx) => {
-                                            const scoreValue = t.score === 'N/A' ? 0 : parseInt(t.score);
-                                            let scoreClass, scoreText;
-                                            if (scoreValue >= 85) { scoreClass = '#c6f6d5'; scoreText = 'ممتاز'; }
-                                            else if (scoreValue >= 70) { scoreClass = '#feebc8'; scoreText = 'جيد جداً'; }
-                                            else if (scoreValue >= 50) { scoreClass = '#fed7d7'; scoreText = 'مقبول'; }
-                                            else { scoreClass = '#e2e8f0'; scoreText = 'لم يكتمل'; }
-                                            
-                                            return `
-                                                <tr>
-                                                    <td>${idx+1}</td>
-                                                    <td style="direction:ltr; font-weight:bold;">${t.session_date}</td>
-                                                    <td style="text-align:right; font-weight:700; color:#1e3a5f;">${t.course_name}</td>
-                                                    <td><span style="background:#bee3f8; color:#2c5282; padding:0.2rem 0.6rem; border-radius:1rem; font-size:0.75rem;">${t.category}</span></td>
-                                                    <td>${t.trainer}</td>
-                                                    <td><span style="background:#e2e8f0; color:#4a5568; padding:0.2rem 0.6rem; border-radius:1rem; font-size:0.75rem; font-weight:bold;">${t.hours} س</span></td>
-                                                    <td><span style="background:${scoreClass}; padding:0.2rem 0.6rem; border-radius:1rem; font-size:0.75rem; font-weight:bold; color:#1a202c;">${t.score} (${scoreText})</span></td>
-                                                </tr>
-                                            `;
-                                        }).join('')}
-                                    </tbody>
-                                </table>
+
+                            <div class="stats-grid">
+                                <div class="stat-card"><div class="stat-value">${currentTrainings.totalCourses}</div><div class="stat-label">📚 عدد الكورسات</div></div>
+                                <div class="stat-card"><div class="stat-value">${currentTrainings.totalSessions}</div><div class="stat-label">🎯 عدد الجلسات</div></div>
+                                <div class="stat-card"><div class="stat-value">${currentTrainings.totalHours}</div><div class="stat-label">⏰ إجمالي الساعات</div></div>
+                                <div class="stat-card"><div class="stat-value">${currentTrainings.avgScore}</div><div class="stat-label">📊 متوسط الدرجة</div></div>
                             </div>
-                            <div style="margin-top:1rem; text-align:left; font-size:0.8rem; color:#718096; font-weight:bold;">
-                                ✅ إجمالي الجلسات: ${currentTrainings.trainings.length}
+
+                            <div class="table-container">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
+                                    <h3 style="margin:0;">📚 سجل التدريبات المكتملة (Off Job - ${yearText} - ${monthText})</h3>
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <button onclick="window.printTable()" style="background:#4299e1; color:white; border:none; border-radius:2rem; padding:0.5rem 1.2rem; cursor:pointer; font-weight:bold;">🖨️ طباعة السجل</button>
+                                        <button onclick="window.exportToExcel()" style="background:#48bb78; color:white; border:none; border-radius:2rem; padding:0.5rem 1.2rem; cursor:pointer; font-weight:bold;">📎 تصدير Excel</button>
+                                    </div>
+                                </div>
+
+                            ${currentTrainings.trainings.length > 0 ? `
+                                <div class="table-wrapper">
+                                    <table class="training-table">
+                                        <thead>
+                                            <tr>
+                                                <th>#</th><th>📅 التاريخ</th>
+                                                <th>📖 اسم الكورس</th><th>🏷️ التصنيف</th>
+                                                <th>👨‍🏫 المدرب</th><th>⏱️ الساعات</th><th>📝 الدرجة</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${currentTrainings.trainings.map((t, idx) => {
+                                                const scoreValue = t.score === 'N/A' ? 0 : parseInt(t.score);
+                                                let scoreClass, scoreText;
+                                                if (scoreValue >= 85) { scoreClass = '#c6f6d5'; scoreText = 'ممتاز'; }
+                                                else if (scoreValue >= 70) { scoreClass = '#feebc8'; scoreText = 'جيد جداً'; }
+                                                else if (scoreValue >= 50) { scoreClass = '#fed7d7'; scoreText = 'مقبول'; }
+                                                else { scoreClass = '#e2e8f0'; scoreText = 'لم يكتمل'; }
+                                                return `
+                                                    <tr>
+                                                        <td>${idx+1}</td>
+                                                        <td style="direction:ltr; font-weight:bold;">${t.session_date}</td>
+                                                        <td style="text-align:right; font-weight:700; color:#1e3a5f;">${t.course_name}</td>
+                                                        <td><span style="background:#bee3f8; color:#2c5282; padding:0.2rem 0.6rem; border-radius:1rem; font-size:0.75rem;">${t.category}</span></td>
+                                                        <td>${t.trainer}</td>
+                                                        <td><span style="background:#e2e8f0; color:#4a5568; padding:0.2rem 0.6rem; border-radius:1rem; font-size:0.75rem; font-weight:bold;">${t.hours} س</span></td>
+                                                        <td><span style="background:${scoreClass}; padding:0.2rem 0.6rem; border-radius:1rem; font-size:0.75rem; font-weight:bold; color:#1a202c;">${t.score} (${scoreText})</span></td>
+                                                    </tr>
+                                                `;
+                                            }).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div style="margin-top:1rem; text-align:left; font-size:0.8rem; color:#718096; font-weight:bold;">
+                                    ✅ إجمالي الجلسات: ${currentTrainings.trainings.length}
+                                </div>
+                            ` : `<div class="empty-msg"><span style="font-size:3rem; display:block; margin-bottom:10px;">📭</span>لا توجد تدريبات خارجية (Off Job) مكتملة لهذا الموظف في <strong>${yearText} - ${monthText}</strong></div>`}
                             </div>
-                        ` : `<div class="empty-msg"><span style="font-size:3rem; display:block; margin-bottom:10px;">📭</span>لا توجد تدريبات خارجية (Off Job) مكتملة لهذا الموظف في <strong>${yearText} - ${monthText}</strong></div>`}
+                        ` : ''}
+                    </div>
+
+                    <!-- ================= تبويب تصدير قسم ================= -->
+                    <div id="departmentTab" style="display:${activeTab === 'department' ? 'block' : 'none'};">
+                        <div class="dept-export-card">
+                            <h3>🏢 تصدير تدريبات قسم كامل</h3>
+                            <p class="desc">اختر القسم وسيتم تصدير ملف Excel يحتوي على بيانات جميع موظفي القسم وتدريباتهم الخارجية المكتملة في ورقتين (تفاصيل + ملخص).</p>
+
+                            <div class="dept-export-form">
+                                <select id="deptSelect" onchange="window.updateDeptPreview()">
+                                    ${deptOptionsHTML}
+                                </select>
+                                <button id="deptExportBtn" onclick="window.exportDepartment()" disabled>
+                                    📎 تصدير إلى Excel
+                                </button>
+                            </div>
+
+                            <div id="deptPreview" class="dept-preview" style="display:none;"></div>
                         </div>
-                    ` : ''}
+                    </div>
                 </div>
 
                 <div class="footer"><p>© 2026 Learning & Development Management System</p></div>
             `;
+
+            // بعد إعادة البناء: لو التبويب الحالي هو تصدير قسم، حدّث المعاينة
+            if (activeTab === 'department') {
+                const sel = document.getElementById('deptSelect');
+                if (sel && sel.value) window.updateDeptPreview();
+            }
         }
 
         // ================= الإجراءات =================
