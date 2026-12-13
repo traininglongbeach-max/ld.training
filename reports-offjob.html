@@ -354,17 +354,45 @@
                         localStorage.removeItem(key);
                     }
                 });
-                console.log('🗑️ تم مسح جميع الكاشات');
+                console.log('🗑️ تم مسح جميع الكاشات من LocalStorage');
             } catch (e) {}
         }
 
-        // ===== تحميل البيانات الأساسية (مرة واحدة) =====
-        async function loadBaseData() {
-            if (employees.length > 0 && trainingData.courses.length > 0) {
+        // ===== مسح الكاش الداخلي لكائن DB (إن وجد) =====
+        function clearDBCache() {
+            if (!DB) return;
+
+            // 1) لو DB فيه دالة clearCache رسمية
+            if (typeof DB.clearCache === 'function') {
+                try { DB.clearCache(); console.log('🗑️ DB.clearCache() called'); }
+                catch (e) { console.warn('DB.clearCache() failed:', e); }
+            }
+
+            // 2) محاولة مسح أي خاصية كاش داخلية شائعة
+            const cacheProps = ['cache', '_cache', 'dataCache', 'localCache', 'memoryCache', 'store', 'collectionCache'];
+            cacheProps.forEach(prop => {
+                const c = DB[prop];
+                if (!c) return;
+                try {
+                    if (typeof c.clear === 'function') { c.clear(); console.log(`🗑️ DB.${prop}.clear() called`); }
+                    else if (c instanceof Map || c instanceof Set) { c.clear(); console.log(`🗑️ DB.${prop} (Map/Set) cleared`); }
+                    else if (typeof c === 'object') { Object.keys(c).forEach(k => delete c[k]); console.log(`🗑️ DB.${prop} keys cleared`); }
+                } catch (e) { /* تجاهل */ }
+            });
+        }
+
+        // ===== تحميل البيانات الأساسية (مرة واحدة أو مع forceRefresh) =====
+        async function loadBaseData(forceRefresh = false) {
+            if (!forceRefresh && employees.length > 0 && trainingData.courses.length > 0) {
                 return;
             }
 
             try {
+                if (forceRefresh) {
+                    employees = [];
+                    trainingData.courses = [];
+                }
+
                 if (employees.length === 0) {
                     const savedEmployees = await DB.getAll('employees') || [];
                     employees = dedupeByKey(
@@ -379,7 +407,7 @@
                         const dept = emp.department ? emp.department.toString().trim() : '';
                         employeeDeptMap.set(id, dept || 'Under Review');
                     });
-                    console.log(`👥 تم تحميل ${employees.length} موظف (بعد إزالة التكرار)`);
+                    console.log(`👥 تم تحميل ${employees.length} موظف${forceRefresh ? ' (force)' : ''}`);
                 }
 
                 if (trainingData.courses.length === 0) {
@@ -389,7 +417,7 @@
                         c => (c.course_code !== undefined && c.course_code !== null) ? c.course_code.toString().trim() : null,
                         (a, b) => getRecordTimestamp(a) > getRecordTimestamp(b)
                     );
-                    console.log(`📚 تم تحميل ${trainingData.courses.length} كورس (بعد إزالة التكرار)`);
+                    console.log(`📚 تم تحميل ${trainingData.courses.length} كورس${forceRefresh ? ' (force)' : ''}`);
                 }
             } catch (error) {
                 console.error('❌ Failed to load base data:', error);
@@ -397,16 +425,17 @@
         }
 
         // ===== تحميل البيانات حسب الفلتر مع التخزين المؤقت =====
-        async function loadDataByFilters() {
-            showLoading(true, '⏳ جاري تحميل بيانات Off Job...');
+        async function loadDataByFilters(forceRefresh = false) {
+            showLoading(true, forceRefresh ? '⏳ جاري التحديث من Firebase...' : '⏳ جاري تحميل بيانات Off Job...');
 
             try {
-                await loadBaseData();
+                await loadBaseData(forceRefresh);
 
                 let useCache = false;
                 let filteredSessions = [];
 
-                if (selectedMonth !== 'all') {
+                // لو forceRefresh → تجاهل الكاش تماماً
+                if (!forceRefresh && selectedMonth !== 'all') {
                     const monthNum = parseInt(selectedMonth);
                     const cachedSessions = loadMonthFromCache(currentYear, monthNum);
                     if (cachedSessions) {
@@ -441,9 +470,9 @@
                     });
 
                     lastLoadSource = "firebase";
-                    console.log(`🔥 تم تحميل ${filteredSessions.length} جلسة من Firestore`);
+                    console.log(`🔥 تم تحميل ${filteredSessions.length} جلسة من Firestore${forceRefresh ? ' (force)' : ''}`);
 
-                    if (selectedMonth !== 'all' && filteredSessions.length > 0) {
+                    if (!forceRefresh && selectedMonth !== 'all' && filteredSessions.length > 0) {
                         const monthNum = parseInt(selectedMonth);
                         saveMonthToCache(currentYear, monthNum, filteredSessions);
                     }
@@ -455,7 +484,7 @@
                     trainingData.enrollments = dedupeEnrollments(
                         allEnrollments.filter(e => sessionCodes.has(String(e.session_code).trim()))
                     );
-                    console.log(`📊 ${trainingData.enrollments.length} تسجيل للجلسات المحددة (بعد إزالة التكرار)`);
+                    console.log(`📊 ${trainingData.enrollments.length} تسجيل للجلسات المحددة${forceRefresh ? ' (force)' : ''}`);
                 } else {
                     trainingData.enrollments = [];
                     console.log(`ℹ️ لا توجد جلسات للفترة المحددة: ${currentYear}/${selectedMonth}/${selectedQuarter}`);
@@ -465,38 +494,64 @@
 
             } catch (error) {
                 console.error('❌ Failed to fetch Off Job data:', error);
+                throw error;
             } finally {
                 showLoading(false);
             }
         }
 
-        // ===== وظيفة زر تحديث البيانات (Refresh Data) =====
+        // ===== وظيفة زر تحديث البيانات (Refresh Data) - يجبر الجلب من Firebase =====
         window.refreshData = async function() {
             const btn = document.getElementById('refreshBtn');
             if (btn) {
                 btn.innerHTML = "⏳ Refreshing...";
+                btn.disabled = true;
                 btn.style.pointerEvents = "none";
             }
 
             try {
+                // 1) مسح كاش localStorage
                 clearAllCache();
 
+                // 2) مسح كاش قاعدة البيانات الداخلي (إن وجد)
+                clearDBCache();
+
+                // 3) تصفير كل البيانات في الذاكرة
                 employees = [];
                 trainingData = { courses: [], sessions: [], enrollments: [] };
                 employeeDeptMap.clear();
                 isDataLoaded = false;
+                lastLoadSource = "firebase";
 
-                await loadDataByFilters();
+                // 4) إعادة الجلب من Firebase مع forceRefresh
+                await loadBaseData(true);
+                await loadDataByFilters(true);
+
+                // 5) إعادة بناء الواجهة
                 buildUI();
 
-                alert("✅ تم تحديث البيانات بنجاح من Firebase!");
+                console.log('✅ Refresh completed:', {
+                    sessions: trainingData.sessions.length,
+                    enrollments: trainingData.enrollments.length,
+                    employees: employees.length,
+                    courses: trainingData.courses.length
+                });
+
+                alert(`✅ تم تحديث البيانات من Firebase!\n\n` +
+                      `📅 الجلسات: ${trainingData.sessions.length}\n` +
+                      `📊 التسجيلات: ${trainingData.enrollments.length}\n` +
+                      `👥 الموظفين: ${employees.length}\n` +
+                      `📚 الكورسات: ${trainingData.courses.length}`);
             } catch (error) {
-                console.error("Error refreshing data:", error);
-                alert("❌ حدث خطأ أثناء تحديث البيانات. تحقق من الاتصال.");
+                console.error("❌ Error refreshing data:", error);
+                alert("❌ حدث خطأ أثناء تحديث البيانات:\n" + (error.message || error));
             } finally {
-                if (btn) {
-                    btn.innerHTML = "🔄 Refresh Data";
-                    btn.style.pointerEvents = "auto";
+                // الزر الجديد تم إنشاؤه بواسطة buildUI - نضمن حالته الافتراضية
+                const newBtn = document.getElementById('refreshBtn');
+                if (newBtn) {
+                    newBtn.innerHTML = "🔄 Refresh Data";
+                    newBtn.disabled = false;
+                    newBtn.style.pointerEvents = "auto";
                 }
             }
         };
@@ -937,7 +992,12 @@
                 setTimeout(() => initCharts(deptStats), 100);
             }
 
-            document.getElementById('refreshBtn').addEventListener('click', window.refreshData);
+            // ربط زر التحديث (نتأكد من تنظيف أي handler قديم)
+            const refreshBtnEl = document.getElementById('refreshBtn');
+            if (refreshBtnEl) {
+                refreshBtnEl.onclick = null;
+                refreshBtnEl.addEventListener('click', window.refreshData);
+            }
 
             document.getElementById('yearSelect').addEventListener('change', async (e) => {
                 currentYear = parseInt(e.target.value);
