@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Summary - L&D System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0B3B82">
+    
+    <script type="module" src="auth-guard.js"></script>
+    <script type="module" src="database.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+        body { background: #f0f4f8; }
+
+        .navbar { background: white; padding: 1rem 2rem; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+        .logo h2 { color: #1e3a5f; } .logo span { color: #2b7a4b; }
+        .nav-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .nav-links a, .nav-links button { text-decoration: none; padding: 0.5rem 1rem; border-radius: 2rem; font-weight: 500; cursor: pointer; border: none; font-size: 0.85rem; transition: 0.3s; }
+        .nav-links a:hover, .nav-links button:hover { transform: translateY(-2px); opacity: 0.9; }
+        .nav-links .home { background: #2b7a4b; color: white; } .nav-links .logout { background: #e53e3e; color: white; }
+
+        .container { max-width: 1400px; margin: 2rem auto; padding: 0 1.5rem; }
+        .page-header { margin-bottom: 2rem; } .page-header h1 { color: #1e3a5f; font-size: 2rem; }
+
+        .selection-card { background: white; border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 1rem; align-items: end; }
+        .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .form-group label { font-weight: bold; color: #4a5568; }
+        .form-group select, .form-group input { padding: 0.8rem; border: 2px solid #e2e8f0; border-radius: 0.8rem; font-size: 1rem; background: white; cursor: pointer; outline: none; transition: border 0.2s; }
+        .form-group select:focus, .form-group input:focus { border-color: #2b7a4b; }
+        .form-group select:disabled { background: #edf2f7; cursor: not-allowed; }
+        
+        .btn { padding: 0.8rem 1.5rem; border: none; border-radius: 0.8rem; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 1rem; }
+        .btn-primary { background: #2b7a4b; color: white; height: 46px; }
+        .btn-primary:hover { background: #1e5a38; transform: translateY(-2px); }
+        .btn-secondary { background: #4299e1; color: white; height: 46px; }
+        .btn-secondary:hover { background: #3182ce; }
+
+        /* Summary Layout */
+        .summary-container { display: flex; flex-direction: column; gap: 2rem; align-items: center; width: 100%; }
+        
+        .summary-table-container {
+            background: white; border-radius: 12px; padding: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            width: 100%; max-width: 600px; margin: 0 auto;
+        }
+        
+        .session-header-title {
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #0B3B82;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .summary-table {
+            width: 100%; border-collapse: collapse; font-size: 1.1rem;
+        }
+        .summary-table th, .summary-table td {
+             text-align: center;
+        }
+        .summary-table th {
+            background: #f8fafc; color: #1e3a5f; font-weight: 700;
+            text-transform: uppercase;
+        }
+        .summary-table td.dept-name {
+            text-align: left; font-weight: 600; font-size: 18px ; color: #000000;
+        }
+        .summary-table tr:nth-child(even) { background: #f8fafc; }
+        .summary-table tr:hover { background: #edf2f7; }
+        .summary-table .total-row {
+            background: #e2e8f0 !important; font-weight: bold; color: #1e3a5f;
+        }
+        .summary-table .total-row td { border-top: 2px solid #cbd5e0; font-size: 1.15rem; }
+        
+        .text-red { color: #e53e3e !important; font-weight: bold; }
+        .text-green { color: #2b7a4b !important; font-weight: bold; }
+
+        .chart-container {
+            background: white; border-radius: 12px; padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            width: 100%; max-width: 1100px; margin: 0 auto;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .chart-container h3 { color: #1e3a5f; margin-bottom: 1rem; font-size: 1.2rem; font-weight: bold; }
+        .chart-wrapper { position: relative; width: 100%; height: 500px; }
+
+        .loading-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 9999; }
+        .loading-overlay.show { display: flex; }
+        .loading-box { background: white; padding: 2rem 3rem; border-radius: 1rem; text-align: center; font-size: 1.1rem; color: #1e3a5f; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: #2b7a4b; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .toast-msg { position: fixed; bottom: 2rem; right: 2rem; background: #2b7a4b; color: white; padding: 0.8rem 1.5rem; border-radius: 2rem; z-index: 10000; animation: slideIn 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .toast-msg.error { background: #e53e3e; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        .footer { text-align: center; padding: 2rem; color: #718096; }
+
+        @media (max-width: 768px) {
+            .form-row { grid-template-columns: 1fr; }
+            .chart-wrapper { height: 350px; }
+            .summary-table { font-size: 0.95rem; }
+            .summary-table td.dept-name { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div style="text-align:center; padding:100px; font-size:1.5rem; color:#1e3a5f;">
+            ⏳ Loading Data...
+        </div>
+    </div>
+
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-box">
+            <div class="spinner"></div>
+            <div id="loadingText">Processing...</div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, DB } from './database.js';
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+        import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+
+        let fsDb = null;
+        try { fsDb = getFirestore(); } catch (e) { console.warn('Firestore not initialized:', e.message); }
+
+        let employees = [];
+        let sessions = [];
+        let enrollments = [];
+        let savedDistributions = [];
+        let summaryChartInstance = null;
+
+        // ================= Helpers =================
+        function showToast(message, isError = false) {
+            const toast = document.createElement('div');
+            toast.className = 'toast-msg' + (isError ? ' error' : '');
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        function showLoading(text = 'Processing...') {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loadingOverlay').classList.add('show');
+        }
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('show');
+        }
+
+        function parseDateSafely(dateValue) {
+            if (!dateValue) return new Date(NaN);
+            if (typeof dateValue === 'number') return new Date((dateValue - 25569) * 86400000);
+            return new Date(dateValue);
+        }
+
+        function formatDateDisplay(dateValue) {
+            const d = parseDateSafely(dateValue);
+            if (isNaN(d.getTime())) return dateValue || '-';
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        // ================= Load Data =================
+        async function loadInitialData() {
+            try {
+                const empData = await DB.getAll('employees');
+                employees = empData || [];
+                sessions = await DB.getAll('offjob_sessions') || [];
+                enrollments = await DB.getAll('offjob_enrollments') || [];
+                
+                try {
+                    if (fsDb) {
+                        const q = query(collection(fsDb, 'offjob_required_attendance'), orderBy('createdAt', 'desc'));
+                        const snapshot = await getDocs(q);
+                        savedDistributions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    }
+                } catch (fbError) {
+                    console.warn("⚠️ Could not load saved distributions:", fbError.message);
+                    showToast("⚠️ Could not load saved distributions. Check Firestore Rules.", true);
+                    savedDistributions = [];
+                }
+                
+            } catch (error) {
+                console.error("Error loading data:", error);
+                showToast("Error connecting to database", true);
+            }
+        }
+
+        // ================= UI Logic =================
+        function populateSavedDistributions() {
+            const select = document.getElementById('savedDistSelect');
+            if (!select) return;
+            
+            if (savedDistributions.length === 0) {
+                select.innerHTML = '<option value="">-- No saved distributions found --</option>';
+                select.disabled = true;
+                return;
+            }
+
+            select.innerHTML = '<option value="">-- Select a saved distribution --</option>';
+            savedDistributions.forEach(d => {
+                select.innerHTML += `<option value="${d.id}">${d.courseName} (${d.date})</option>`;
+            });
+            select.disabled = false;
+        }
+
+        function populateSessions(courseCode) {
+            const sessionSelect = document.getElementById('sessionSelect');
+            if (!sessionSelect) return;
+
+            if (!courseCode) {
+                sessionSelect.innerHTML = '<option value="">-- Select Distribution First --</option>';
+                sessionSelect.disabled = true;
+                return;
+            }
+
+            const courseSessions = sessions.filter(s => String(s.course_code).trim() === String(courseCode).trim());
+            
+            if (courseSessions.length === 0) {
+                sessionSelect.innerHTML = '<option value="">-- No sessions for this course --</option>';
+                sessionSelect.disabled = true;
+                return;
+            }
+
+            courseSessions.sort((a, b) => {
+                const dateA = parseDateSafely(a.date || a.session_date || a.start_date);
+                const dateB = parseDateSafely(b.date || b.session_date || b.start_date);
+                return dateB - dateA;
+            });
+
+            sessionSelect.innerHTML = '<option value="">-- Select Session --</option>';
+            courseSessions.forEach(s => {
+                const dateStr = formatDateDisplay(s.date || s.session_date || s.start_date);
+                sessionSelect.innerHTML += `<option value="${s.session_code}">${dateStr} (${s.session_code})</option>`;
+            });
+            sessionSelect.disabled = false;
+            
+            const searchInput = document.getElementById('sessionSearch');
+            if (searchInput && searchInput.value) {
+                searchInput.dispatchEvent(new Event('input'));
+            }
+        }
+
+        function calculateActualAttendance(sessionCode) {
+            if (!sessionCode) return {};
+            const attendees = enrollments.filter(e => {
+                const eSessionCode = String(e.session_code || e.session || '').trim();
+                const status = String(e.enrollment_status || e.status || '').trim().toLowerCase();
+                const isCompleted = (status === 'completed' || status === 'pass' || status === 'مكتمل' || status === 'حضر');
+                return eSessionCode === String(sessionCode).trim() && isCompleted;
+            });
+
+            const empDeptMap = new Map();
+            employees.forEach(emp => empDeptMap.set(String(emp.id).trim(), String(emp.department || 'Unknown').trim()));
+
+            const deptCounts = {};
+            attendees.forEach(e => {
+                const dept = empDeptMap.get(String(e.employee_id).trim()) || 'Unknown';
+                deptCounts[dept] = (deptCounts[dept] || 0) + 1;
+            });
+            return deptCounts;
+        }
+
+        function renderSummary() {
+            const distId = document.getElementById('savedDistSelect').value;
+            const sessionCode = document.getElementById('sessionSelect').value;
+            const tbody = document.getElementById('summaryTableBody');
+            const sessionTitleEl = document.getElementById('sessionHeaderTitle');
+
+            if (!distId || !sessionCode) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:2rem; color:#718096;">Please select a distribution and a session</td></tr>';
+                sessionTitleEl.textContent = 'Session Summary';
+                if (summaryChartInstance) { summaryChartInstance.destroy(); summaryChartInstance = null; }
+                return;
+            }
+
+            const distRecord = savedDistributions.find(d => d.id === distId);
+            if (!distRecord) return;
+
+            const sessionObj = sessions.find(s => String(s.session_code).trim() === String(sessionCode).trim());
+            let dateStr = '-';
+            if (sessionObj) {
+                dateStr = formatDateDisplay(sessionObj.date || sessionObj.session_date || sessionObj.start_date);
+            }
+            
+            sessionTitleEl.textContent = `${distRecord.courseName}`;
+            const actualCounts = calculateActualAttendance(sessionCode);
+            
+            const deptMap = new Map();
+            distRecord.distribution.forEach(d => {
+                if (!deptMap.has(d.department)) {
+                    deptMap.set(d.department, { department: d.department, requiredAttendance: 0 });
+                }
+                deptMap.get(d.department).requiredAttendance += d.requiredAttendance;
+            });
+            
+            let allRows = Array.from(deptMap.values()).map(d => {
+                const actual = actualCounts[d.department] || 0;
+                let reqAtt = d.requiredAttendance;
+                
+                let adjustedReq = reqAtt;
+                if (actual > reqAtt) adjustedReq = actual;
+                
+                const pct = adjustedReq > 0 ? Math.round((actual / adjustedReq) * 100) : 0;
+
+                return {
+                    department: d.department,
+                    requiredAttendance: adjustedReq,
+                    actualAttended: actual,
+                    percentage: pct
+                };
+            });
+
+            // 1. ترتيب الجدول: من الأكبر للأصغر حسب الحضور الفعلي (actualAttended)
+            let tableRows = [...allRows].sort((a, b) => b.actualAttended - a.actualAttended);
+            
+            let totalAdjustedReq = 0, totalActual = 0;
+            tableRows.forEach(r => {
+                totalAdjustedReq += r.requiredAttendance;
+                totalActual += r.actualAttended;
+            });
+            const totalPct = totalAdjustedReq > 0 ? Math.round((totalActual / totalAdjustedReq) * 100) : 0;
+            
+            // إضافة صف الإجمالي للجدول
+            tableRows.push({
+                department: 'Total',
+                requiredAttendance: totalAdjustedReq,
+                actualAttended: totalActual,
+                percentage: totalPct,
+                isTotal: true
+            });
+
+            // رسم الجدول
+            tbody.innerHTML = tableRows.map(r => {
+                const rowClass = r.isTotal ? 'total-row' : '';
+                const pctClass = r.percentage === 0 && !r.isTotal ? 'text-red' : (r.percentage >= 100 && !r.isTotal ? 'text-green' : '');
+                const actualClass = r.actualAttended === 0 && !r.isTotal ? 'text-red' : '';
+                
+                return `
+                    <tr class="${rowClass}">
+                        <td class="dept-name" style="${r.isTotal ? 'text-align: center;' : ''}">${r.department}</td>
+                        <td>${r.requiredAttendance}</td>
+                        <td class="${actualClass}">${r.actualAttended}</td>
+                        <td class="${pctClass}">${r.percentage}%</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 2. ترتيب الشارت: من الأكبر للأصغر حسب النسبة المئوية (percentage)
+            let chartRows = [...allRows].sort((a, b) => b.percentage - a.percentage);
+            
+            renderChart(chartRows);
+        }
+
+        function renderChart(data) {
+            const canvas = document.getElementById('summaryChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            if (summaryChartInstance) summaryChartInstance.destroy();
+            Chart.register(ChartDataLabels);
+
+            const labels = data.map(d => d.department);
+            const percentages = data.map(d => d.percentage);
+            
+            // لون أحمر للصفر، وأزرق للباقي
+            const colors = percentages.map(p => p === 0 ? '#e53e3e' : '#63A4EB');
+
+            summaryChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Attended %',
+                        data: percentages,
+                        backgroundColor: colors,
+                        borderColor: colors,
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        barPercentage: 0.6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 40 } },
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: '', font: { size: 18, family: 'Tajawal', weight: 'bold' }, color: '#4a5568' },
+                        datalabels: {
+                            anchor: 'end', 
+                            align: 'top',
+                            color: (context) => context.dataset.data[context.dataIndex] === 0 ? '#e53e3e' : '#1e3a5f',
+                            font: { weight: 'bold', size: 18, family: 'Tajawal' },
+                            formatter: (value) => value + '%'
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            max: 100, 
+                            ticks: { 
+                                callback: (value) => value + '%', 
+                                font: { family: 'Tajawal', size: 16 },
+                                stepSize: 20 
+                            }, 
+                            grid: { display: false } 
+                        },
+                        x: { 
+                            ticks: { 
+                                font: { family: 'Tajawal', size: 16, weight: 'bold' },
+                                maxRotation: 45, 
+                                minRotation: 45 
+                            }, 
+                            grid: { display: false } 
+                        }
+                    }
+                }
+            });
+        }
+
+        function buildUI() {
+            document.getElementById('app').innerHTML = `
+                <div class="navbar">
+                    <div class="logo"><h2>🎓 <span>L&D</span> System</h2></div>
+                    <div class="nav-links">
+                        <a href="index.html" class="home">🏠 Home</a>
+                        <button id="logoutBtn" class="logout">🚪 Logout</button>
+                    </div>
+                </div>
+
+                <div class="container">
+                    <div class="page-header">
+                        <h1>📊 Attendance Summary</h1>
+                    </div>
+
+                    <div class="selection-card">
+                        <div class="form-row" style="grid-template-columns: 1fr 1fr 1fr auto;">
+                            <div class="form-group">
+                                <label>Select Saved Distribution *</label>
+                                <select id="savedDistSelect"><option value="">Loading...</option></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Search Session (Date / Code)</label>
+                                <input type="text" id="sessionSearch" placeholder="Type date or code to filter...">
+                            </div>
+                            <div class="form-group">
+                                <label>Select Session *</label>
+                                <select id="sessionSelect" disabled><option value="">-- Select Distribution First --</option></select>
+                            </div>
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <button class="btn btn-primary" id="btnLoadSummary">📊 Show Summary</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="summary-container">
+                        <div class="summary-table-container">
+                            <div id="sessionHeaderTitle" class="session-header-title">Session Summary</div>
+                            <table class="summary-table">
+                                <thead>
+                                    <tr>
+                                        <th>Department</th>
+                                        <th>Required to Attend</th>
+                                        <th> Attended</th>
+                                        <th>Attended %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="summaryTableBody">
+                                    <tr><td colspan="4" style="text-align:center; padding:2rem; color:#718096;">Select a distribution and a session to view summary</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="chart-container">
+                            <h3>Attendance %</h3>
+                            <div class="chart-wrapper">
+                                <canvas id="summaryChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer"><p>© 2026 Learning & Development Management System</p></div>
+            `;
+
+            document.getElementById('logoutBtn').addEventListener('click', async () => { await signOut(auth); window.location.href = 'login.html'; });
+            
+            populateSavedDistributions();
+
+            document.getElementById('savedDistSelect').addEventListener('change', (e) => {
+                const distId = e.target.value;
+                const distRecord = savedDistributions.find(d => d.id === distId);
+                if (distRecord) {
+                    populateSessions(distRecord.courseCode);
+                } else {
+                    populateSessions(null);
+                }
+            });
+
+            document.getElementById('sessionSearch').addEventListener('input', (e) => {
+                const searchText = e.target.value.toLowerCase().trim();
+                const select = document.getElementById('sessionSelect');
+                
+                let firstVisible = null;
+                Array.from(select.options).forEach(option => {
+                    if (option.value === "") return;
+                    const optionText = option.text.toLowerCase();
+                    if (optionText.includes(searchText)) {
+                        option.style.display = 'block';
+                        if (!firstVisible) firstVisible = option;
+                    } else {
+                        option.style.display = 'none';
+                    }
+                });
+                
+                if (firstVisible) {
+                    select.value = firstVisible.value;
+                } else {
+                    select.value = "";
+                }
+            });
+
+            document.getElementById('btnLoadSummary').addEventListener('click', renderSummary);
+        }
+
+        // ================= Init =================
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                showLoading('Loading Data...');
+                await loadInitialData();
+                buildUI();
+                hideLoading();
+            } else {
+                window.location.href = 'login.html';
+            }
+        });
+    </script>
+</body>
+</html>
