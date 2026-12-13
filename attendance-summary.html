@@ -45,6 +45,37 @@
         .btn-secondary { background: #4299e1; color: white; height: 46px; }
         .btn-secondary:hover { background: #3182ce; }
 
+        /* Department Filter Styles */
+        .dept-filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed #e2e8f0;
+        }
+        .dept-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f8fafc;
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid #cbd5e0;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+        }
+        .dept-chip:hover { background: #edf2f7; border-color: #a0aec0; }
+        .dept-chip input[type="checkbox"] {
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+            accent-color: #2b7a4b;
+        }
+
         /* Summary Layout */
         .summary-container { display: flex; flex-direction: column; gap: 2rem; align-items: center; width: 100%; }
         
@@ -245,6 +276,51 @@
             select.disabled = false;
         }
 
+        function populateDepartmentFilters(distRecord) {
+            const container = document.getElementById('deptFilterContainer');
+            if (!container) return;
+
+            if (!distRecord) {
+                container.innerHTML = '';
+                return;
+            }
+
+            // Get unique departments
+            const depts = [...new Set(distRecord.distribution.map(d => d.department))];
+            
+            let html = `<label class="dept-chip" style="background:#e2e8f0; border-color:#a0aec0; font-weight:bold;">
+                            <input type="checkbox" id="deptSelectAll" checked> Select All
+                        </label>`;
+            
+            depts.forEach(dept => {
+                html += `<label class="dept-chip">
+                            <input type="checkbox" class="dept-filter-cb" value="${dept}" checked> ${dept}
+                        </label>`;
+            });
+
+            container.innerHTML = html;
+
+            // Add Event Listeners
+            const selectAllCb = document.getElementById('deptSelectAll');
+            const deptCbs = document.querySelectorAll('.dept-filter-cb');
+
+            selectAllCb.addEventListener('change', (e) => {
+                deptCbs.forEach(cb => cb.checked = e.target.checked);
+                if (document.getElementById('sessionSelect').value) renderSummary();
+            });
+
+            deptCbs.forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const allChecked = Array.from(deptCbs).every(c => c.checked);
+                    const someChecked = Array.from(deptCbs).some(c => c.checked);
+                    selectAllCb.checked = allChecked;
+                    selectAllCb.indeterminate = someChecked && !allChecked;
+
+                    if (document.getElementById('sessionSelect').value) renderSummary();
+                });
+            });
+        }
+
         function populateSessions(courseCode) {
             const sessionSelect = document.getElementById('sessionSelect');
             if (!sessionSelect) return;
@@ -323,8 +399,14 @@
             
             const actualCounts = calculateActualAttendance(sessionCode);
             
+            // Get selected departments from the filter
+            const selectedDepts = Array.from(document.querySelectorAll('.dept-filter-cb:checked')).map(cb => cb.value);
+            
+            // Filter out unchecked departments
+            const filteredDistribution = distRecord.distribution.filter(d => selectedDepts.includes(d.department));
+
             const deptMap = new Map();
-            distRecord.distribution.forEach(d => {
+            filteredDistribution.forEach(d => {
                 if (!deptMap.has(d.department)) {
                     deptMap.set(d.department, { department: d.department, requiredAttendance: 0 });
                 }
@@ -506,6 +588,9 @@
                                 <button class="btn btn-primary" id="btnLoadSummary">📊 Show Summary</button>
                             </div>
                         </div>
+                        
+                        <!-- فلتر الأقسام يظهر هنا -->
+                        <div id="deptFilterContainer" class="dept-filter-container"></div>
                     </div>
 
                     <div class="summary-container">
@@ -528,7 +613,6 @@
 
                         <div class="chart-container">
                             <h3>Attendance %</h3>
-                            <!-- Added Scroll Area for width flexibility -->
                             <div class="chart-scroll-area">
                                 <div class="chart-wrapper">
                                     <canvas id="summaryChart"></canvas>
@@ -549,8 +633,10 @@
                 const distRecord = savedDistributions.find(d => d.id === distId);
                 if (distRecord) {
                     populateSessions(distRecord.courseCode);
+                    populateDepartmentFilters(distRecord); // تعبئة الفلتر عند اختيار التوزيع
                 } else {
                     populateSessions(null);
+                    populateDepartmentFilters(null);
                 }
             });
 
