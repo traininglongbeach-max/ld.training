@@ -49,50 +49,81 @@
         .summary-container { display: flex; flex-direction: column; gap: 2rem; align-items: center; width: 100%; }
         
         .summary-table-container {
-            background: white; border-radius: 12px; padding: 10px;
+            background: white; border-radius: 8px; padding: 0;
             box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-            width: 100%; max-width: 600px; margin: 0 auto;
+            width: 100%; max-width: 650px; margin: 0 auto;
+            overflow: hidden;
         }
         
         .session-header-title {
             text-align: center;
-            font-size: 1.4rem;
-            font-weight: bold;
-            color: #0B3B82;
-            border-bottom: 2px solid #e2e8f0;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #000;
+            padding: 10px;
+            border-bottom: 2px solid #000;
         }
 
+        /* Exact Table Styling Matching Image */
         .summary-table {
             width: 100%; border-collapse: collapse; font-size: 1.1rem;
         }
         .summary-table th, .summary-table td {
              text-align: center;
+             border: 1px solid #000; 
+             padding: 6px 4px;
         }
         .summary-table th {
-            background: #f8fafc; color: #1e3a5f; font-weight: 700;
-            text-transform: uppercase;
+            background: #0B3B82; color: #ffffff; font-weight: 700;
         }
         .summary-table td.dept-name {
-            text-align: left; font-weight: 600; font-size: 18px ; color: #000000;
+            text-align: left; font-weight: 600; font-size: 18px; color: #000; padding-left: 10px;
         }
-        .summary-table tr:nth-child(even) { background: #f8fafc; }
-        .summary-table tr:hover { background: #edf2f7; }
-        .summary-table .total-row {
-            background: #e2e8f0 !important; font-weight: bold; color: #1e3a5f;
-        }
-        .summary-table .total-row td { border-top: 2px solid #cbd5e0; font-size: 1.15rem; }
         
-        .text-red { color: #e53e3e !important; font-weight: bold; }
-        .text-green { color: #2b7a4b !important; font-weight: bold; }
+        /* Alternating Row Colors */
+        .summary-table tbody tr:nth-child(odd) { background: #ffffff; }
+        .summary-table tbody tr:nth-child(even) { background: #e2e8f0; }
+        
+        /* Total Row */
+        .summary-table .total-row {
+            background: #0B3B82 !important; font-weight: bold;
+        }
+        /* Force ALL text inside total row to be white */
+        .summary-table .total-row td, 
+        .summary-table .total-row td.dept-name { 
+            color: #ffffff !important; 
+            border-top: 2px solid #000; 
+            font-size: 1.15rem; 
+        }
+        
+        /* Red text for zero */
+        .text-red { color: #ff0000 !important; font-weight: bold; }
 
         .chart-container {
             background: white; border-radius: 12px; padding: 1.5rem;
             box-shadow: 0 4px 20px rgba(0,0,0,0.08);
             width: 100%; max-width: 1100px; margin: 0 auto;
-            display: flex; flex-direction: column; align-items: center;
+            display: flex; flex-direction: column;
         }
-        .chart-container h3 { color: #1e3a5f; margin-bottom: 1rem; font-size: 1.2rem; font-weight: bold; }
-        .chart-wrapper { position: relative; width: 100%; height: 500px; }
+        .chart-container h3 { color: #1e3a5f; margin-bottom: 1rem; font-size: 1.2rem; font-weight: bold; text-align: center; }
+        
+        /* Scroll area to handle width flexibility */
+        .chart-scroll-area {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            display: flex;
+            justify-content: center;
+            padding-bottom: 10px;
+        }
+        
+        /* Fixed height for the chart wrapper */
+        .chart-wrapper { 
+            position: relative; 
+            height: 400px; 
+            transition: width 0.3s ease; 
+            /* width is set dynamically via JS */
+        }
 
         .loading-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 9999; }
         .loading-overlay.show { display: flex; }
@@ -108,7 +139,6 @@
 
         @media (max-width: 768px) {
             .form-row { grid-template-columns: 1fr; }
-            .chart-wrapper { height: 350px; }
             .summary-table { font-size: 0.95rem; }
             .summary-table td.dept-name { font-size: 1rem; }
         }
@@ -280,7 +310,7 @@
 
             if (!distId || !sessionCode) {
                 tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:2rem; color:#718096;">Please select a distribution and a session</td></tr>';
-                sessionTitleEl.textContent = 'Session Summary';
+                sessionTitleEl.textContent = 'Session Name';
                 if (summaryChartInstance) { summaryChartInstance.destroy(); summaryChartInstance = null; }
                 return;
             }
@@ -288,13 +318,9 @@
             const distRecord = savedDistributions.find(d => d.id === distId);
             if (!distRecord) return;
 
-            const sessionObj = sessions.find(s => String(s.session_code).trim() === String(sessionCode).trim());
-            let dateStr = '-';
-            if (sessionObj) {
-                dateStr = formatDateDisplay(sessionObj.date || sessionObj.session_date || sessionObj.start_date);
-            }
-            
+            // Set Title
             sessionTitleEl.textContent = `${distRecord.courseName}`;
+            
             const actualCounts = calculateActualAttendance(sessionCode);
             
             const deptMap = new Map();
@@ -322,7 +348,7 @@
                 };
             });
 
-            // 1. ترتيب الجدول: من الأكبر للأصغر حسب الحضور الفعلي (actualAttended)
+            // 1. Table Sorting: Descending by actual attended
             let tableRows = [...allRows].sort((a, b) => b.actualAttended - a.actualAttended);
             
             let totalAdjustedReq = 0, totalActual = 0;
@@ -332,7 +358,7 @@
             });
             const totalPct = totalAdjustedReq > 0 ? Math.round((totalActual / totalAdjustedReq) * 100) : 0;
             
-            // إضافة صف الإجمالي للجدول
+            // Add Total Row
             tableRows.push({
                 department: 'Total',
                 requiredAttendance: totalAdjustedReq,
@@ -341,10 +367,11 @@
                 isTotal: true
             });
 
-            // رسم الجدول
+            // Draw Table exactly like the image
             tbody.innerHTML = tableRows.map(r => {
                 const rowClass = r.isTotal ? 'total-row' : '';
-                const pctClass = r.percentage === 0 && !r.isTotal ? 'text-red' : (r.percentage >= 100 && !r.isTotal ? 'text-green' : '');
+                // Make 0 and 0% red
+                const pctClass = r.percentage === 0 && !r.isTotal ? 'text-red' : '';
                 const actualClass = r.actualAttended === 0 && !r.isTotal ? 'text-red' : '';
                 
                 return `
@@ -357,7 +384,7 @@
                 `;
             }).join('');
 
-            // 2. ترتيب الشارت: من الأكبر للأصغر حسب النسبة المئوية (percentage)
+            // 2. Chart Sorting: Descending by percentage
             let chartRows = [...allRows].sort((a, b) => b.percentage - a.percentage);
             
             renderChart(chartRows);
@@ -368,14 +395,24 @@
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             
+            const chartWrapper = canvas.parentElement;
+
+            // 1. Height is fixed at 400px
+            chartWrapper.style.height = '400px';
+
+            // 2. Smart Dynamic Width
+            const widthPerDept = 80;
+            const calculatedWidth = Math.max(400, data.length * widthPerDept);
+            chartWrapper.style.width = calculatedWidth + 'px';
+
             if (summaryChartInstance) summaryChartInstance.destroy();
             Chart.register(ChartDataLabels);
 
             const labels = data.map(d => d.department);
             const percentages = data.map(d => d.percentage);
             
-            // لون أحمر للصفر، وأزرق للباقي
-            const colors = percentages.map(p => p === 0 ? '#e53e3e' : '#63A4EB');
+            // Color: Red for 0%, #5e9edb for others
+            const colors = percentages.map(p => p === 0 ? '#ff0000' : '#2090f9');
 
             summaryChartInstance = new Chart(ctx, {
                 type: 'bar',
@@ -385,24 +422,28 @@
                         label: 'Attended %',
                         data: percentages,
                         backgroundColor: colors,
-                        borderColor: colors,
+                        borderColor: '#000',
                         borderWidth: 1,
                         borderRadius: 4,
-                        barPercentage: 0.6
+                        barPercentage: 0.6,
+                        maxBarThickness: 50
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    layout: { padding: { top: 40 } },
+                    layout: { padding: { top: 30 } }, 
                     plugins: {
                         legend: { display: false },
-                        title: { display: true, text: '', font: { size: 18, family: 'Tajawal', weight: 'bold' }, color: '#4a5568' },
                         datalabels: {
                             anchor: 'end', 
                             align: 'top',
-                            color: (context) => context.dataset.data[context.dataIndex] === 0 ? '#e53e3e' : '#1e3a5f',
-                            font: { weight: 'bold', size: 18, family: 'Tajawal' },
+                            // Make the label text red if value is 0
+                            color: (context) => {
+                                const val = context.dataset.data[context.dataIndex];
+                                return val === 0 ? '#ff0000' : '#000000';
+                            },
+                            font: { weight: 'bold', size: 16, family: 'Tajawal' },
                             formatter: (value) => value + '%'
                         }
                     },
@@ -415,13 +456,14 @@
                                 font: { family: 'Tajawal', size: 16 },
                                 stepSize: 20 
                             }, 
+                            // إزالة الخطوط الخلفية للشارت (Y-axis grid lines)
                             grid: { display: false } 
                         },
                         x: { 
                             ticks: { 
-                                font: { family: 'Tajawal', size: 16, weight: 'bold' },
+                                font: { family: 'Tajawal', size: 15, weight: 'bold' },
                                 maxRotation: 45, 
-                                minRotation: 45 
+                                minRotation: 45
                             }, 
                             grid: { display: false } 
                         }
@@ -468,13 +510,13 @@
 
                     <div class="summary-container">
                         <div class="summary-table-container">
-                            <div id="sessionHeaderTitle" class="session-header-title">Session Summary</div>
+                            <div id="sessionHeaderTitle" class="session-header-title">Session Name</div>
                             <table class="summary-table">
                                 <thead>
                                     <tr>
                                         <th>Department</th>
                                         <th>Required to Attend</th>
-                                        <th> Attended</th>
+                                        <th>Attended</th>
                                         <th>Attended %</th>
                                     </tr>
                                 </thead>
@@ -486,8 +528,11 @@
 
                         <div class="chart-container">
                             <h3>Attendance %</h3>
-                            <div class="chart-wrapper">
-                                <canvas id="summaryChart"></canvas>
+                            <!-- Added Scroll Area for width flexibility -->
+                            <div class="chart-scroll-area">
+                                <div class="chart-wrapper">
+                                    <canvas id="summaryChart"></canvas>
+                                </div>
                             </div>
                         </div>
                     </div>
