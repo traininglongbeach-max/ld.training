@@ -104,130 +104,6 @@
 
         .footer { text-align: center; padding: 2rem; color: #718096; }
 
-        /* ====== تابات ====== */
-        .tabs-nav {
-            display: flex;
-            gap: 0.5rem;
-            margin-bottom: 1.5rem;
-            background: white;
-            padding: 0.6rem;
-            border-radius: 1.5rem;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-            flex-wrap: wrap;
-        }
-        .tab-btn {
-            flex: 1;
-            min-width: 220px;
-            padding: 0.9rem 1.2rem;
-            border: none;
-            border-radius: 1rem;
-            background: transparent;
-            color: #4a5568;
-            font-weight: bold;
-            font-size: 1rem;
-            cursor: pointer;
-            transition: 0.3s;
-            font-family: 'Tajawal', sans-serif;
-        }
-        .tab-btn:hover { background: #f0f4f8; }
-        .tab-btn.active {
-            background: linear-gradient(135deg, #1e3a5f 0%, #2b7a4b 100%);
-            color: white;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
-        }
-        .tab-panel { display: none; }
-        .tab-panel.active { display: block; }
-
-        /* ====== شريط ملخص التاب الثانية ====== */
-        .raw-stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
-            margin-bottom: 1.5rem;
-        }
-        .raw-stat-card {
-            background: white;
-            border-radius: 1rem;
-            padding: 1rem 1.2rem;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-            display: flex;
-            align-items: center;
-            gap: 0.8rem;
-            border-right: 4px solid #4299e1;
-        }
-        .raw-stat-card.green { border-right-color: #2b7a4b; }
-        .raw-stat-card.orange { border-right-color: #ed8936; }
-        .raw-stat-card.red { border-right-color: #e53e3e; }
-        .raw-stat-card .icon { font-size: 1.6rem; }
-        .raw-stat-card .info { display: flex; flex-direction: column; }
-        .raw-stat-card .label { font-size: 0.75rem; color: #718096; }
-        .raw-stat-card .value { font-size: 1.4rem; font-weight: bold; color: #1e3a5f; }
-
-        .raw-table-card {
-            background: white;
-            border-radius: 1.5rem;
-            padding: 1.5rem;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-            margin-bottom: 2rem;
-        }
-        .raw-table-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 1rem;
-            margin-bottom: 1rem;
-        }
-        .raw-table-header h3 {
-            color: #1e3a5f;
-            border-right: 4px solid #2b7a4b;
-            padding-right: 1rem;
-        }
-        .btn-export-green {
-            background: #2b7a4b;
-            color: white;
-            padding: 0.6rem 1.3rem;
-            border-radius: 2rem;
-            border: none;
-            font-weight: bold;
-            cursor: pointer;
-            font-size: 0.9rem;
-            transition: 0.3s;
-        }
-        .btn-export-green:hover { background: #1e5a38; transform: scale(1.03); }
-
-        .raw-table-wrapper {
-            overflow-x: auto;
-            max-height: 600px;
-            overflow-y: auto;
-            border-radius: 1rem;
-            border: 1px solid #e2e8f0;
-        }
-        .raw-table-wrapper table { min-width: 900px; }
-        .raw-table-wrapper thead th {
-            position: sticky;
-            top: 0;
-            background: #f7fafc;
-            z-index: 2;
-        }
-        .status-badge {
-            padding: 0.2rem 0.7rem;
-            border-radius: 1rem;
-            font-size: 0.75rem;
-            font-weight: bold;
-            display: inline-block;
-        }
-        .status-completed { background: #c6f6d5; color: #22543d; }
-        .status-other { background: #e2e8f0; color: #4a5568; }
-        .status-failed { background: #fed7d7; color: #c53030; }
-
-        .raw-loading {
-            text-align: center;
-            padding: 3rem;
-            color: #718096;
-            font-size: 1.1rem;
-        }
-
         @media (max-width: 768px) {
             .form-row { grid-template-columns: 1fr; }
             .date-range { flex-direction: column; }
@@ -235,7 +111,6 @@
             .chart-wrapper { height: 300px; }
             .btn-export-white { margin-right: 0; margin-bottom: 10px; width: 100%; }
             .summary-table-container { width: 100%; margin-right: 0; border-radius: 1.5rem; }
-            .tab-btn { min-width: 100%; }
         }
     </style>
 </head>
@@ -263,11 +138,8 @@
         let enrollments = [];
         let employees = [];
         let employeeMap = new Map();
-        let sessionMap = new Map();          // ✅ خريطة الجلسات للبحث السريع
-        let courseMap = new Map();           // ✅ خريطة الكورسات للبحث السريع
         let chartInstance = null;
         let currentAttendeesList = [];
-        let currentRawRecords = [];          // ✅ سجلات التاب الثانية
 
         const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
@@ -314,26 +186,7 @@
                 sessions = await DB.getAll('offjob_sessions') || [];
                 enrollments = await DB.getAll('offjob_enrollments') || [];
 
-                // ✅ بناء خرائط للبحث السريع
-                courseMap.clear();
-                courses.forEach(c => {
-                    const key = String(c.course_code || '').trim();
-                    if (key) courseMap.set(key, c);
-                });
-
-                sessionMap.clear();
-                sessions.forEach(s => {
-                    const key = String(s.session_code || s.sessionCode || s.code || s.id || '').trim().toLowerCase();
-                    if (key) sessionMap.set(key, s);
-                });
-
                 console.log('✅ تم تحميل البيانات من Firestore بنجاح.');
-                console.log('📊 الإحصائيات:', {
-                    courses: courses.length,
-                    sessions: sessions.length,
-                    enrollments: enrollments.length,
-                    employees: employees.length
-                });
             } catch (error) {
                 console.error("❌ خطأ في تحميل البيانات:", error);
                 showToast("❌ حدث خطأ أثناء الاتصال بقاعدة البيانات", true);
@@ -346,13 +199,10 @@
             loadCoursesSelect();
             const btn = document.getElementById('searchBtn');
             if(btn) btn.click();
-            // تحديث التاب الثانية إن كانت مفتوحة
-            const rawBtn = document.getElementById('rawSearchBtn');
-            if (rawBtn) rawBtn.click();
             showToast("✅ تم تحديث البيانات بنجاح");
         }
 
-        function loadCoursesSelect() {
+function loadCoursesSelect() {
             const select = document.getElementById('courseSelect');
             if (!select) return;
             
@@ -368,15 +218,6 @@
             sortedCourses.forEach(course => {
                 select.innerHTML += `<option value="${course.course_code}">${course.course_code} - ${course.course_name}</option>`;
             });
-
-            // ✅ نفس القائمة للتاب الثانية
-            const rawSelect = document.getElementById('rawCourseSelect');
-            if (rawSelect) {
-                rawSelect.innerHTML = '<option value="">-- اختر التدريب --</option>';
-                sortedCourses.forEach(course => {
-                    rawSelect.innerHTML += `<option value="${course.course_code}">${course.course_code} - ${course.course_name}</option>`;
-                });
-            }
         }
 
         function filterSessionsByDate(sessionsList, dateType, fromDate, toDate, selectedMonth, selectedYear) {
@@ -519,7 +360,7 @@
             });
         }
         
-        function renderDepartmentChart(attendeesList) {
+function renderDepartmentChart(attendeesList) {
             const chartCard = document.getElementById('chartCard');
             if (!attendeesList || attendeesList.length === 0) {
                 if (chartCard) chartCard.style.display = 'none';
@@ -588,7 +429,7 @@
             });
         }
 
-        // ================= البحث والنتائج (التاب الأولى) =================
+        // ================= البحث والنتائج =================
         function findAttendees() {
             const courseCode = document.getElementById('courseSelect').value;
             const dateType = document.getElementById('dateType').value;
@@ -710,7 +551,7 @@
             resultsDiv.style.display = 'block';
         }
         
-        // ================= التصدير (التاب الأولى) =================
+        // ================= التصدير =================
         function exportToExcel() {
             try {
                 const courseCode = document.getElementById('courseSelect')?.value;
@@ -760,167 +601,6 @@
             }
         }
 
-        // ================= التاب الثانية: السجلات الكاملة =================
-        function getRawFilteredSessions() {
-            const courseCode = document.getElementById('rawCourseSelect')?.value || '';
-            if (!courseCode) return sessions.slice();
-            return sessions.filter(s => String(s.course_code).trim() === String(courseCode).trim());
-        }
-
-        function buildRawRecords() {
-            const courseCode = document.getElementById('rawCourseSelect')?.value || '';
-            const filteredSessions = getRawFilteredSessions();
-            const filteredSessionCodes = new Set(
-                filteredSessions.map(s => String(s.session_code || '').trim().toLowerCase())
-            );
-
-            // كل سجلات التسجيل (بدون فلترة حالة، بدون حذف تكرار)
-            let rawEnrollments = enrollments.slice();
-            if (courseCode) {
-                rawEnrollments = rawEnrollments.filter(e => {
-                    const eSessionCode = String(e.session_code || e.session || '').trim().toLowerCase();
-                    return filteredSessionCodes.has(eSessionCode);
-                });
-            }
-
-            // ترتيب: تاريخ الجلسة ثم اسم الموظف
-            const records = rawEnrollments.map(e => {
-                const eSessionCode = String(e.session_code || e.session || '').trim().toLowerCase();
-                const session = sessionMap.get(eSessionCode);
-                const employee = employeeMap.get(String(e.employee_id || e.id || '').trim());
-                const courseCodeOfSession = session ? String(session.course_code || '').trim() : '';
-                const course = courseMap.get(courseCodeOfSession);
-                const sessionDateVal = session ? (session.date || session.session_date || session.start_date) : null;
-                return {
-                    enrollmentId: e.id || '',
-                    employeeId: e.employee_id || e.id || '',
-                    employeeName: employee ? (employee.fullName || employee.name || '') : 'غير مسجل',
-                    department: employee ? (employee.department || '-') : '-',
-                    position: employee ? (employee.position || '-') : '-',
-                    level: employee ? (employee.level || '-') : '-',
-                    courseCode: courseCodeOfSession || '-',
-                    courseName: course ? (course.course_name || '-') : '-',
-                    sessionCode: session ? (session.session_code || '-') : (e.session_code || e.session || '-'),
-                    sessionDate: sessionDateVal ? formatDisplayDate(sessionDateVal) : '-',
-                    sessionLocation: session ? (session.location || session.venue || '-') : '-',
-                    sessionTrainer: session ? (session.trainer || session.instructor || '-') : '-',
-                    enrollmentStatus: e.enrollment_status || e.status || '-',
-                    score: e.score !== undefined && e.score !== null && e.score !== '' ? e.score : '-',
-                    attendanceDate: e.attendance_date || e.attended_at || '-',
-                };
-            });
-
-            records.sort((a, b) => {
-                const dateA = a.sessionDate === '-' ? '' : a.sessionDate;
-                const dateB = b.sessionDate === '-' ? '' : b.sessionDate;
-                if (dateA !== dateB) return dateA.localeCompare(dateB);
-                return String(a.employeeName).localeCompare(String(b.employeeName));
-            });
-
-            currentRawRecords = records;
-            return records;
-        }
-
-        function renderRawStats(records) {
-            const total = records.length;
-            const completed = records.filter(r => {
-                const s = String(r.enrollmentStatus).toLowerCase();
-                return s === 'completed' || s === 'pass' || s === 'مكتمل' || s === 'حضر' || s === 'attended';
-            }).length;
-            const withScore = records.filter(r => r.score !== '-' && !isNaN(parseFloat(r.score))).length;
-            const passed = records.filter(r => r.score !== '-' && parseFloat(r.score) >= 75).length;
-
-            const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-            set('rawTotalCount', total);
-            set('rawCompletedCount', completed);
-            set('rawWithScoreCount', withScore);
-            set('rawPassedCount', passed);
-        }
-
-        function renderRawTable(records) {
-            const tbody = document.getElementById('rawTableBody');
-            if (!tbody) return;
-
-            if (!records || records.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="14" style="text-align:center; padding:3rem; color:#718096;">📭 لا توجد سجلات لعرضها</td></tr>';
-                return;
-            }
-
-            tbody.innerHTML = records.map((r, idx) => {
-                const statusLower = String(r.enrollmentStatus).toLowerCase();
-                let statusClass = 'status-other';
-                if (statusLower === 'completed' || statusLower === 'pass' || statusLower === 'مكتمل' || statusLower === 'حضر' || statusLower === 'attended') {
-                    statusClass = 'status-completed';
-                } else if (statusLower === 'failed' || statusLower === 'fail' || statusLower === 'راسب') {
-                    statusClass = 'status-failed';
-                }
-                const scoreNum = parseFloat(r.score);
-                const scoreClass = isNaN(scoreNum) ? '' : (scoreNum >= 75 ? 'status-completed' : 'status-failed');
-                return `
-                    <tr>
-                        <td>${idx + 1}</td>
-                        <td>${r.employeeId}</td>
-                        <td style="text-align:right;">${r.employeeName}</td>
-                        <td>${r.department}</td>
-                        <td>${r.position}</td>
-                        <td>${r.level}</td>
-                        <td>${r.courseCode}</td>
-                        <td>${r.courseName}</td>
-                        <td>${r.sessionCode}</td>
-                        <td style="direction:ltr;">${r.sessionDate}</td>
-                        <td>${r.sessionTrainer}</td>
-                        <td><span class="status-badge ${statusClass}">${r.enrollmentStatus}</span></td>
-                        <td>${r.score !== '-' ? `<span class="status-badge ${scoreClass}">${r.score}</span>` : '-'}</td>
-                        <td style="direction:ltr;">${r.attendanceDate}</td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        function runRawSearch() {
-            const records = buildRawRecords();
-            renderRawStats(records);
-            renderRawTable(records);
-        }
-
-        function exportRawToExcel() {
-            const records = currentRawRecords.length ? currentRawRecords : buildRawRecords();
-            if (!records || records.length === 0) {
-                return showToast('❌ لا توجد سجلات للتصدير', true);
-            }
-
-            const exportData = records.map((r, idx) => ({
-                'م': idx + 1,
-                'كود الموظف': r.employeeId,
-                'اسم الموظف': r.employeeName,
-                'القسم': r.department,
-                'الوظيفة': r.position,
-                'المستوى': r.level,
-                'كود التدريب': r.courseCode,
-                'اسم التدريب': r.courseName,
-                'كود الجلسة': r.sessionCode,
-                'تاريخ الجلسة': r.sessionDate,
-                'المدرب': r.sessionTrainer,
-                'حالة التسجيل': r.enrollmentStatus,
-                'الدرجة': r.score,
-                'تاريخ الحضور': r.attendanceDate,
-            }));
-
-            const courseCode = document.getElementById('rawCourseSelect')?.value || '';
-            const course = courseMap.get(courseCode);
-            const summary = [
-                { 'م': 'ملخص السجلات الكاملة', 'كود الموظف': course ? `التدريب: ${course.course_name}` : 'كل التدريبات' },
-                { 'م': 'إجمالي السجلات', 'كود الموظف': records.length },
-                {},
-            ];
-
-            const wb = XLSX.utils.book_new();
-            const sheetName = (course ? `سجلات_${course.course_code}` : 'كل_السجلات').replace(/[\\\/*?:\[\]]/g, '').trim().substring(0, 31);
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([...summary, ...exportData]), sheetName);
-            XLSX.writeFile(wb, `RawRecords_${sheetName}_${new Date().toISOString().slice(0,10)}.xlsx`);
-            showToast(`✅ تم تصدير ${records.length} سجل بنجاح`);
-        }
-
         // ================= أدوات الواجهة =================
         function toggleDateFields() {
             const dateType = document.getElementById('dateType').value;
@@ -956,19 +636,6 @@
             }
         }
 
-        // ================= إدارة التابات =================
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.tab === tabId);
-            });
-            document.querySelectorAll('.tab-panel').forEach(panel => {
-                panel.classList.toggle('active', panel.id === tabId);
-            });
-            if (tabId === 'rawTab') {
-                runRawSearch();
-            }
-        }
-
         // ================= بناء الواجهة =================
         function buildUI() {
             document.getElementById('app').innerHTML = `
@@ -982,176 +649,101 @@
 
                 <div class="container">
                     <div class="page-header">
-                        <h1>📊 تقارير التدريب</h1>
-                        <p>اختر التقرير المطلوب من التابات أدناه</p>
+                        <h1>📊 تقرير حضور التدريبات</h1>
+                        <p>اختر التدريب والفترة الزمنية لعرض الموظفين الذين حضروه مع عدد الجلسات المنفذة</p>
                     </div>
 
-                    <!-- ===== التابات ===== -->
-                    <div class="tabs-nav">
-                        <button class="tab-btn active" data-tab="attendanceTab">📊 تقرير الحضور</button>
-                        <button class="tab-btn" data-tab="rawTab">📋 السجلات الكاملة (خام)</button>
-                    </div>
-
-                    <!-- ===== التاب الأولى: تقرير الحضور (كما هي) ===== -->
-                    <div id="attendanceTab" class="tab-panel active">
-                        <div class="filter-section">
-                            <h3>🔍 معايير البحث</h3>
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label>اختر التدريب *</label>
-                                    <select id="courseSelect"><option value="">-- اختر التدريب --</option></select>
-                                </div>
-                            </div>
-                            
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label>نطاق التاريخ</label>
-                                    <select id="dateType">
-                                        <option value="all">📅 كل التواريخ</option>
-                                        <option value="month">📆 شهر محدد</option>
-                                        <option value="year">📅 سنة محددة</option>
-                                        <option value="range">🗓️ فترة مخصصة (من - إلى)</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div id="monthField" style="display:none;" class="form-row">
-                                <div class="form-group">
-                                    <label>اختر الشهر</label>
-                                    <select id="monthSelect">
-                                        <option value="-1">-- اختر الشهر --</option>
-                                        ${monthNames.map((m, i) => `<option value="${i}">${m}</option>`).join('')}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div id="yearField" style="display:none;" class="form-row">
-                                <div class="form-group"><label>اختر السنة</label><select id="yearSelect"></select></div>
-                            </div>
-
-                            <div id="rangeField" style="display:none;" class="form-row">
-                                <div class="form-group">
-                                    <label>الفترة الزمنية</label>
-                                    <div class="date-range">
-                                        <input type="date" id="fromDate" placeholder="من تاريخ">
-                                        <span>إلى</span>
-                                        <input type="date" id="toDate" placeholder="إلى تاريخ">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button id="searchBtn" class="btn btn-primary">🔍 عرض الحضور</button>
-                            <button id="refreshBtn" class="refresh-btn" style="margin-top:1rem;">🔄 جلب أحدث البيانات</button>
-                            <div class="cache-info" style="margin-top: 10px;">📦 يتم جلب البيانات من السيرفر وعرضها من الذاكرة لسرعة الأداء</div>
-                        </div>
-
-                        <div id="chartCard" class="chart-card">
-                            <div class="chart-header">
-                                <h3>📊 عدد المشاركين حسب الأقسام</h3>
-                                <div class="dept-filter">
-                                    <div class="multi-select-container">
-                                        <div class="multi-select-btn" id="deptFilterBtn"><span>🏢 اختيار الأقسام</span><span>▼</span></div>
-                                        <div id="chartDeptDropdown" class="multi-select-dropdown"><div id="chartDeptsContainer"></div></div>
-                                    </div>
-                                    <button id="updateChartBtn" style="background:#2b7a4b; color:white; border:none; padding:0.5rem 1rem; border-radius:2rem; cursor:pointer;">🎯 تحديث الشارت</button>
-                                </div>
-                            </div>
-                            <div class="chart-wrapper"><canvas id="departmentChart"></canvas></div>
-                        </div>
-                        
-                        <div class="stats-actions">
-                            <button id="exportBtn" class="btn-export-white" style="display:none;">📥 تصدير إلى Excel</button>
-                        </div>
-
-                        <div id="resultsCard" class="results-card">
-                            <div class="stats-summary">
-                                <div class="stats-item"><div class="icon">📚</div><div class="info"><div class="label">التدريب</div><div class="value" id="selectedCourseName">-</div></div></div>
-                                <div class="stats-item"><div class="icon">📋</div><div class="info"><div class="label">عدد الجلسات المنفذة</div><div class="value" id="sessionsCount">0</div></div></div>
-                                <div class="stats-item"><div class="icon">✅</div><div class="info"><div class="label">إجمالي عدد الحضور</div><div class="value" id="attendeesCount">0</div></div></div>
-                            </div>
-                            <div class="table-wrapper">
-                                <table>
-                                    <thead><tr><th>#</th><th>كود الموظف</th><th>اسم الموظف</th><th>القسم</th><th>الوظيفة</th><th>المستوى</th><th>تاريخ الحضور</th><th>الدرجة</th></tr></thead>
-                                    <tbody id="resultsTableBody"><tr><td colspan="8" style="text-align:center;">📭 يرجى اختيار تدريب والبحث</td></tr></tbody>
-                                </table>
+                    <div class="filter-section">
+                        <h3>🔍 معايير البحث</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>اختر التدريب *</label>
+                                <select id="courseSelect"><option value="">-- اختر التدريب --</option></select>
                             </div>
                         </div>
                         
-                        <div class="summary-table-container">
-                            <h4>📋 ملخص الأقسام </h4>
-                            <div style="overflow-x: auto;">
-                                <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
-                                    <thead><tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;"><th style="padding: 0.6rem 0.5rem; text-align: center;">#</th><th style="padding: 0.6rem 0.5rem; text-align: center;">القسم</th><th style="padding: 0.6rem 0.5rem; text-align: center;">الحضور</th><th style="padding: 0.6rem 0.5rem; text-align: center;">الناجحين</th><th style="padding: 0.6rem 0.5rem; text-align: center;">الراسبين</th><th style="padding: 0.6rem 0.5rem; text-align: center;">نسبة النجاح</th></tr></thead>
-                                    <tbody id="summaryTableBody"><tr><td colspan="6" style="padding: 1.5rem; text-align: center;">📭 يرجى اختيار تدريب والبحث لعرض البيانات</td></tr></tbody>
-                                    <tfoot id="summaryTableFooter" style="display: none;"><tr style="background: #e6f7ed; border-top: 2px solid #2b7a4b; font-weight: bold;"><td colspan="2" style="padding: 0.6rem 0.5rem; text-align: center;">الإجمالي</td><td id="totalAttendance" style="padding: 0.6rem 0.5rem; text-align: center;">0</td><td id="totalPassed" style="padding: 0.6rem 0.5rem; text-align: center;">0</td><td id="totalFailed" style="padding: 0.6rem 0.5rem; text-align: center;">0</td><td id="avgSuccessRate" style="padding: 0.6rem 0.5rem; text-align: center;">0%</td></tr></tfoot>
-                                </table>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>نطاق التاريخ</label>
+                                <select id="dateType">
+                                    <option value="all">📅 كل التواريخ</option>
+                                    <option value="month">📆 شهر محدد</option>
+                                    <option value="year">📅 سنة محددة</option>
+                                    <option value="range">🗓️ فترة مخصصة (من - إلى)</option>
+                                </select>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- ===== التاب الثانية: السجلات الكاملة ===== -->
-                    <div id="rawTab" class="tab-panel">
-                        <div class="filter-section">
-                            <h3>🔍 فلترة السجلات الكاملة</h3>
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label>اختر التدريب (اختياري - اتركه فارغاً لعرض كل السجلات)</label>
-                                    <select id="rawCourseSelect"><option value="">-- كل التدريبات --</option></select>
+                        <div id="monthField" style="display:none;" class="form-row">
+                            <div class="form-group">
+                                <label>اختر الشهر</label>
+                                <select id="monthSelect">
+                                    <option value="-1">-- اختر الشهر --</option>
+                                    ${monthNames.map((m, i) => `<option value="${i}">${m}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="yearField" style="display:none;" class="form-row">
+                            <div class="form-group"><label>اختر السنة</label><select id="yearSelect"></select></div>
+                        </div>
+
+                        <div id="rangeField" style="display:none;" class="form-row">
+                            <div class="form-group">
+                                <label>الفترة الزمنية</label>
+                                <div class="date-range">
+                                    <input type="date" id="fromDate" placeholder="من تاريخ">
+                                    <span>إلى</span>
+                                    <input type="date" id="toDate" placeholder="إلى تاريخ">
                                 </div>
                             </div>
-                            <button id="rawSearchBtn" class="btn btn-primary">🔍 عرض السجلات</button>
-                            <div class="cache-info" style="margin-top: 10px;">📋 تعرض هذه الشاشة <b>كل</b> سجلات التسجيل الخام (بدون فلترة حالة أو حذف تكرار)</div>
                         </div>
 
-                        <div class="raw-stats">
-                            <div class="raw-stat-card">
-                                <div class="icon">📊</div>
-                                <div class="info"><div class="label">إجمالي السجلات</div><div class="value" id="rawTotalCount">0</div></div>
-                            </div>
-                            <div class="raw-stat-card green">
-                                <div class="icon">✅</div>
-                                <div class="info"><div class="label">حضور مكتمل</div><div class="value" id="rawCompletedCount">0</div></div>
-                            </div>
-                            <div class="raw-stat-card orange">
-                                <div class="icon">📝</div>
-                                <div class="info"><div class="label">سجلات بدرجات</div><div class="value" id="rawWithScoreCount">0</div></div>
-                            </div>
-                            <div class="raw-stat-card red">
-                                <div class="icon">🏆</div>
-                                <div class="info"><div class="label">ناجحين (≥75)</div><div class="value" id="rawPassedCount">0</div></div>
+                        <button id="searchBtn" class="btn btn-primary">🔍 عرض الحضور</button>
+                        <button id="refreshBtn" class="refresh-btn" style="margin-top:1rem;">🔄 جلب أحدث البيانات</button>
+                        <div class="cache-info" style="margin-top: 10px;">📦 يتم جلب البيانات من السيرفر وعرضها من الذاكرة لسرعة الأداء</div>
+                    </div>
+
+                    <div id="chartCard" class="chart-card">
+                        <div class="chart-header">
+                            <h3>📊 عدد المشاركين حسب الأقسام</h3>
+                            <div class="dept-filter">
+                                <div class="multi-select-container">
+                                    <div class="multi-select-btn" id="deptFilterBtn"><span>🏢 اختيار الأقسام</span><span>▼</span></div>
+                                    <div id="chartDeptDropdown" class="multi-select-dropdown"><div id="chartDeptsContainer"></div></div>
+                                </div>
+                                <button id="updateChartBtn" style="background:#2b7a4b; color:white; border:none; padding:0.5rem 1rem; border-radius:2rem; cursor:pointer;">🎯 تحديث الشارت</button>
                             </div>
                         </div>
+                        <div class="chart-wrapper"><canvas id="departmentChart"></canvas></div>
+                    </div>
+                    
+                    <div class="stats-actions">
+                        <button id="exportBtn" class="btn-export-white" style="display:none;">📥 تصدير إلى Excel</button>
+                    </div>
 
-                        <div class="raw-table-card">
-                            <div class="raw-table-header">
-                                <h3>📋 جدول السجلات الكاملة</h3>
-                                <button id="rawExportBtn" class="btn-export-green">📥 تصدير إلى Excel</button>
-                            </div>
-                            <div class="raw-table-wrapper">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>#</th>
-                                            <th>كود الموظف</th>
-                                            <th>اسم الموظف</th>
-                                            <th>القسم</th>
-                                            <th>الوظيفة</th>
-                                            <th>المستوى</th>
-                                            <th>كود التدريب</th>
-                                            <th>اسم التدريب</th>
-                                            <th>كود الجلسة</th>
-                                            <th>تاريخ الجلسة</th>
-                                            <th>المدرب</th>
-                                            <th>حالة التسجيل</th>
-                                            <th>الدرجة</th>
-                                            <th>تاريخ الحضور</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="rawTableBody">
-                                        <tr><td colspan="14" style="text-align:center; padding:3rem;">📭 اختر التدريب واضغط عرض السجلات</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                    <div id="resultsCard" class="results-card">
+                        <div class="stats-summary">
+                            <div class="stats-item"><div class="icon">📚</div><div class="info"><div class="label">التدريب</div><div class="value" id="selectedCourseName">-</div></div></div>
+                            <div class="stats-item"><div class="icon">📋</div><div class="info"><div class="label">عدد الجلسات المنفذة</div><div class="value" id="sessionsCount">0</div></div></div>
+                            <div class="stats-item"><div class="icon">✅</div><div class="info"><div class="label">إجمالي عدد الحضور</div><div class="value" id="attendeesCount">0</div></div></div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead><tr><th>#</th><th>كود الموظف</th><th>اسم الموظف</th><th>القسم</th><th>الوظيفة</th><th>المستوى</th><th>تاريخ الحضور</th><th>الدرجة</th></tr></thead>
+                                <tbody id="resultsTableBody"><tr><td colspan="8" style="text-align:center;">📭 يرجى اختيار تدريب والبحث</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="summary-table-container">
+                        <h4>📋 ملخص الأقسام </h4>
+                        <div style="overflow-x: auto;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                                <thead><tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;"><th style="padding: 0.6rem 0.5rem; text-align: center;">#</th><th style="padding: 0.6rem 0.5rem; text-align: center;">القسم</th><th style="padding: 0.6rem 0.5rem; text-align: center;">الحضور</th><th style="padding: 0.6rem 0.5rem; text-align: center;">الناجحين</th><th style="padding: 0.6rem 0.5rem; text-align: center;">الراسبين</th><th style="padding: 0.6rem 0.5rem; text-align: center;">نسبة النجاح</th></tr></thead>
+                                <tbody id="summaryTableBody"><tr><td colspan="6" style="padding: 1.5rem; text-align: center;">📭 يرجى اختيار تدريب والبحث لعرض البيانات</td></tr></tbody>
+                                <tfoot id="summaryTableFooter" style="display: none;"><tr style="background: #e6f7ed; border-top: 2px solid #2b7a4b; font-weight: bold;"><td colspan="2" style="padding: 0.6rem 0.5rem; text-align: center;">الإجمالي</td><td id="totalAttendance" style="padding: 0.6rem 0.5rem; text-align: center;">0</td><td id="totalPassed" style="padding: 0.6rem 0.5rem; text-align: center;">0</td><td id="totalFailed" style="padding: 0.6rem 0.5rem; text-align: center;">0</td><td id="avgSuccessRate" style="padding: 0.6rem 0.5rem; text-align: center;">0%</td></tr></tfoot>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -1161,7 +753,7 @@
             loadCoursesSelect();
             loadYearsSelect();
 
-            // ربط الأحداث - التاب الأولى
+            // ربط الأحداث
             document.getElementById('dateType').addEventListener('change', toggleDateFields);
             document.getElementById('searchBtn').addEventListener('click', () => { 
                 findAttendees(); 
@@ -1174,15 +766,6 @@
             document.getElementById('logoutBtn').addEventListener('click', async () => {
                 await signOut(auth);
                 window.location.href = 'login.html';
-            });
-
-            // ربط الأحداث - التاب الثانية
-            document.getElementById('rawSearchBtn').addEventListener('click', runRawSearch);
-            document.getElementById('rawExportBtn').addEventListener('click', exportRawToExcel);
-
-            // ربط أحداث التابات
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
             });
         }
 
