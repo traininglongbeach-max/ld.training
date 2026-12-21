@@ -6,7 +6,6 @@
     <title>Task of the Day - نظام إدارة التعليم والتطوير</title>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="auth-guard.js"></script>
     <script src="database.js"></script>
     <style>
         * {
@@ -110,10 +109,6 @@
         }
         .nav-links .home {
             background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-        }
-        .nav-links .logout {
-            background: linear-gradient(135deg, #fc8181, #e53e3e);
             color: white;
         }
 
@@ -393,13 +388,7 @@
     <div id="app"></div>
 
     <script>
-        // ===== التحقق من تسجيل الدخول =====
-        const loggedUser = JSON.parse(localStorage.getItem('loggedUser'));
-        if (!loggedUser) {
-            window.location.href = 'login.html';
-        }
-
-        // ===== إعدادات Google Drive عبر Apps Script =====
+        // ===== إعدادات Google Drive عبر Apps Script (وصول عام بدون تسجيل دخول) =====
         const DRIVE_SCRIPT_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec'; // ضع رابط /exec بعد النشر
         const SUPPORTED_EXTENSIONS = ['PNG', 'png', 'JPG', 'jpg', 'JPEG', 'jpeg', 'WEBP', 'webp'];
 
@@ -637,13 +626,7 @@
             const navLinks = document.getElementById('navLinks');
             navLinks.innerHTML = `
                 <a href="index.html" class="home"><i class="fas fa-home"></i> الرئيسية</a>
-                <a href="#" onclick="logout()" class="logout"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</a>
             `;
-        }
-
-        function logout() {
-            localStorage.removeItem('loggedUser');
-            window.location.href = 'login.html';
         }
 
         async function init() {
@@ -703,7 +686,6 @@
         window.onDayChange = onDayChange;
         window.goToToday = goToToday;
         window.refreshDriveImages = refreshDriveImages;
-        window.logout = logout;
 
         init();
     </script>
