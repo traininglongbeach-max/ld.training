@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task of the Day - نظام إدارة التعليم والتطوير</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="auth-guard.js"></script>
+    <script src="database.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        :root {
+            --primary: #1e3a5f;
+            --secondary: #2b7a4b;
+            --accent: #ffd700;
+            --bg: #f0f4f8;
+            --card-bg: #ffffff;
+            --text: #1a202c;
+            --text-light: #4a5568;
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+            --shadow-hover: 0 20px 60px rgba(0, 0, 0, 0.15);
+            --radius: 1.5rem;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            transition: all 0.3s ease;
+            min-height: 100vh;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: var(--secondary); border-radius: 10px; }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 0.8rem 2.5rem;
+            box-shadow: 0 2px 30px rgba(0, 0, 0, 0.06);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        .navbar.scrolled {
+            border-bottom: 3px solid var(--secondary);
+            box-shadow: 0 4px 40px rgba(43, 122, 75, 0.15);
+        }
+        .logo h2 {
+            color: var(--primary);
+            font-size: 1.6rem;
+            font-weight: 900;
+        }
+        .logo span {
+            color: var(--secondary);
+            position: relative;
+        }
+        .logo span::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--accent);
+            border-radius: 10px;
+            animation: shimmer 2s infinite;
+        }
+        @keyframes shimmer {
+            0%, 100% { width: 100%; opacity: 1; }
+            50% { width: 60%; opacity: 0.5; }
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .nav-links a, .nav-links button {
+            text-decoration: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .nav-links a:hover, .nav-links button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .nav-links .home {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+        .nav-links .logout {
+            background: linear-gradient(135deg, #fc8181, #e53e3e);
+            color: white;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            padding: 3rem 2rem;
+            text-align: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 50%, rgba(255, 215, 0, 0.1) 0%, transparent 60%);
+            animation: heroGlow 8s ease-in-out infinite alternate;
+        }
+        @keyframes heroGlow {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(10%, 10%) scale(1.1); }
+        }
+        .hero h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            position: relative;
+            z-index: 1;
+            animation: fadeInUp 0.8s ease;
+        }
+        .hero h1 .highlight {
+            color: var(--accent);
+        }
+        .hero p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-top: 0.5rem;
+            position: relative;
+            z-index: 1;
+            animation: fadeInUp 1s ease;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            transition: all 0.4s ease;
+            border: 2px solid transparent;
+        }
+        .task-card:hover {
+            box-shadow: var(--shadow-hover);
+            border-color: var(--secondary);
+            transform: translateY(-3px);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px dashed #e2e8f0;
+        }
+        .task-header .title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+        .task-header .title .date-badge {
+            background: linear-gradient(135deg, var(--accent), #f6ad55);
+            color: var(--primary);
+            padding: 0.3rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .task-controls {
+            display: flex;
+            gap: 0.7rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .task-controls select {
+            padding: 0.6rem 1.2rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 2rem;
+            font-size: 0.9rem;
+            background: white;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 170px;
+        }
+        .task-controls select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(43, 122, 75, 0.15);
+        }
+
+        .task-controls .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .btn-today {
+            background: linear-gradient(135deg, #ffd700, #f6ad55);
+            color: var(--primary);
+        }
+        .btn-today:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.3);
+        }
+        .btn-refresh {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+        .btn-refresh:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(30, 58, 95, 0.25);
+        }
+
+        .task-image-container {
+            position: relative;
+            border-radius: 1rem;
+            overflow: hidden;
+            background: #f7fafc;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        .task-image-container img {
+            width: 100%;
+            height: auto;
+            max-height: 600px;
+            object-fit: contain;
+            border-radius: 1rem;
+            transition: all 0.5s ease;
+        }
+        .task-image-container img:hover {
+            transform: scale(1.02);
+        }
+        .task-image-container .placeholder {
+            padding: 3rem;
+            text-align: center;
+            color: #a0aec0;
+        }
+        .task-image-container .placeholder .icon {
+            font-size: 4rem;
+            display: block;
+            margin-bottom: 1rem;
+        }
+        .task-image-container .placeholder h3 {
+            color: var(--text-light);
+        }
+
+        .task-number-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 0.9rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .toast {
+            padding: 0.8rem 1.5rem;
+            border-radius: 1rem;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .toast.success { background: linear-gradient(135deg, #2b7a4b, #1e5a3a); }
+        .toast.error { background: linear-gradient(135deg, #e53e3e, #c53030); }
+        .toast.info { background: linear-gradient(135deg, #4299e1, #2b6cb0); }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            margin-top: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .loading-spinner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            gap: 1rem;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .navbar { padding: 0.8rem 1rem; }
+            .hero h1 { font-size: 1.8rem; }
+            .hero p { font-size: 0.95rem; }
+            .task-header { flex-direction: column; align-items: stretch; }
+            .task-header .title { font-size: 1.2rem; flex-wrap: wrap; }
+            .task-controls { flex-direction: column; }
+            .task-controls select { width: 100%; }
+            .task-controls .btn { width: 100%; justify-content: center; }
+            .task-image-container { min-height: 250px; }
+        }
+        @media (max-width: 480px) {
+            .hero h1 { font-size: 1.4rem; }
+            .task-card { padding: 1rem; }
+            .task-image-container { min-height: 200px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+        // ===== التحقق من تسجيل الدخول =====
+        const loggedUser = JSON.parse(localStorage.getItem('loggedUser'));
+        if (!loggedUser) {
+            window.location.href = 'login.html';
+        }
+
+        // ===== إعدادات Google Drive عبر Apps Script =====
+        const DRIVE_SCRIPT_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec'; // ضع رابط /exec بعد النشر
+        const SUPPORTED_EXTENSIONS = ['PNG', 'png', 'JPG', 'jpg', 'JPEG', 'jpeg', 'WEBP', 'webp'];
+
+        let internetDate = null;
+        let driveImagesCache = null;
+        let activeDate = null;
+
+        async function getInternetDate() {
+            const timeSources = [
+                'https://worldtimeapi.org/api/timezone/Etc/UTC',
+                'https://timeapi.io/api/time/current/zone?timeZone=UTC',
+                'https://www.timeapi.org/utc/now.json'
+            ];
+
+            for (const source of timeSources) {
+                try {
+                    const response = await fetch(source, { cache: 'no-cache' });
+                    if (!response.ok) continue;
+
+                    const data = await response.json();
+                    const dateString = data.datetime || data.utc_datetime || data.currentDateTime || data.date;
+                    if (!dateString) continue;
+
+                    const match = dateString.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                    if (match) {
+                        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+                    }
+                } catch (_) {
+                    // الانتقال للمصدر التالي
+                }
+            }
+
+            showToast('تم استخدام التاريخ المحلي (تعذر الاتصال بخدمة الوقت)', 'error');
+            return new Date();
+        }
+
+        function formatDateKey(dateObj) {
+            const dd = String(dateObj.getDate()).padStart(2, '0');
+            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const yyyy = dateObj.getFullYear();
+            return `${dd}-${mm}-${yyyy}`;
+        }
+
+        function formatDateArabic(date) {
+            return date.toLocaleDateString('ar-EG', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function getDaysInMonth(year, monthIndex) {
+            return new Date(year, monthIndex + 1, 0).getDate();
+        }
+
+        async function getDriveImagesMap(forceRefresh = false) {
+            const baseDate = internetDate || new Date();
+            const monthKey = `${String(baseDate.getMonth() + 1).padStart(2, '0')}-${baseDate.getFullYear()}`;
+            const cacheKey = `task_drive_images_${monthKey}`;
+
+            if (!forceRefresh && driveImagesCache) return driveImagesCache;
+
+            if (!forceRefresh) {
+                const saved = localStorage.getItem(cacheKey);
+                if (saved) {
+                    driveImagesCache = JSON.parse(saved);
+                    return driveImagesCache;
+                }
+            }
+
+            if (!DRIVE_SCRIPT_URL || DRIVE_SCRIPT_URL.includes('YOUR_DEPLOYMENT_ID')) {
+                showToast('يرجى وضع رابط Apps Script في DRIVE_SCRIPT_URL', 'error');
+                return {};
+            }
+
+            const res = await fetch(DRIVE_SCRIPT_URL, { cache: 'no-store' });
+            if (!res.ok) throw new Error('تعذر جلب قائمة الصور من Google Drive');
+
+            const data = await res.json();
+            localStorage.setItem(cacheKey, JSON.stringify(data));
+            driveImagesCache = data;
+            return data;
+        }
+
+        function findImageForDate(dateObj, imagesMap) {
+            const key = formatDateKey(dateObj);
+            for (const ext of SUPPORTED_EXTENSIONS) {
+                const exactName = `${key}.${ext}`;
+                if (imagesMap[exactName]) return { url: imagesMap[exactName], fileName: exactName };
+                const lowerName = exactName.toLowerCase();
+                if (imagesMap[lowerName]) return { url: imagesMap[lowerName], fileName: exactName };
+            }
+            return { url: null, fileName: `${key}.PNG` };
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer') || (() => {
+                const c = document.createElement('div');
+                c.id = 'toastContainer';
+                c.className = 'toast-container';
+                document.body.appendChild(c);
+                return c;
+            })();
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+            toast.innerHTML = `${icons[type] || '📢'} ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        async function renderTaskByDay(dayNumber, forceRefresh = false) {
+            const baseDate = internetDate || new Date();
+            const year = baseDate.getFullYear();
+            const monthIndex = baseDate.getMonth();
+            const daysInMonth = getDaysInMonth(year, monthIndex);
+
+            const day = parseInt(dayNumber, 10);
+            if (isNaN(day) || day < 1 || day > daysInMonth) {
+                showToast('رقم اليوم غير صحيح لهذا الشهر', 'error');
+                return;
+            }
+
+            activeDate = new Date(year, monthIndex, day);
+            const dateKey = formatDateKey(activeDate);
+            const dateStr = formatDateArabic(activeDate);
+
+            let imagesMap = {};
+            try {
+                imagesMap = await getDriveImagesMap(forceRefresh);
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+
+            const { url, fileName } = findImageForDate(activeDate, imagesMap);
+            displayTask(day, daysInMonth, dateKey, dateStr, url, fileName);
+        }
+
+        function displayTask(day, daysInMonth, dateKey, dateStr, imageUrl, fileName) {
+            const container = document.getElementById('taskContent');
+            if (!container) return;
+
+            const todayObj = internetDate || new Date();
+            const todayDay = todayObj.getDate();
+
+            const optionsHTML = Array.from({ length: daysInMonth }, (_, i) => {
+                const d = i + 1;
+                const optDate = new Date(todayObj.getFullYear(), todayObj.getMonth(), d);
+                const label = formatDateKey(optDate);
+                const isToday = d === todayDay;
+                return `<option value="${d}" ${d === day ? 'selected' : ''}>
+                    ${isToday ? '🌟 اليوم - ' : ''}#${d} (${label})
+                </option>`;
+            }).join('');
+
+            const imageHTML = imageUrl
+                ? `
+                    <img src="${imageUrl}" alt="Task ${dateKey}" loading="lazy">
+                    <span class="task-number-badge">#${day}</span>
+                  `
+                : `
+                    <div class="placeholder">
+                        <span class="icon">🖼️</span>
+                        <h3>الصورة غير متوفرة على Google Drive</h3>
+                        <p style="color:#a0aec0; margin-top:0.5rem;">
+                            الملف <strong style="direction:ltr;">${fileName}</strong> لم يُعثر عليه في المجلد
+                        </p>
+                    </div>
+                    <span class="task-number-badge">#${day}</span>
+                  `;
+
+            container.innerHTML = `
+                <div class="task-card">
+                    <div class="task-header">
+                        <div class="title">
+                            📋 Task of the Day
+                            <span class="date-badge">📅 ${dateStr}</span>
+                        </div>
+                        <div class="task-controls">
+                            <select id="taskDaySelect" onchange="onDayChange()">
+                                ${optionsHTML}
+                            </select>
+                            <button class="btn btn-today" onclick="goToToday()">
+                                <i class="fas fa-calendar-day"></i> اليوم
+                            </button>
+                            <button class="btn btn-refresh" onclick="refreshDriveImages()">
+                                <i class="fas fa-sync-alt"></i> تحديث الصور
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="task-image-container">
+                        ${imageHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        function onDayChange() {
+            const select = document.getElementById('taskDaySelect');
+            if (!select) return;
+            const day = parseInt(select.value, 10);
+            renderTaskByDay(day, false);
+
+            const url = new URL(window.location);
+            url.searchParams.set('day', day);
+            window.history.pushState({}, '', url);
+        }
+
+        function goToToday() {
+            const todayDay = (internetDate || new Date()).getDate();
+            renderTaskByDay(todayDay, false);
+
+            const url = new URL(window.location);
+            url.searchParams.set('day', todayDay);
+            window.history.pushState({}, '', url);
+            showToast(`تم عرض مهمة اليوم #${todayDay}`, 'success');
+        }
+
+        async function refreshDriveImages() {
+            const day = activeDate ? activeDate.getDate() : (internetDate || new Date()).getDate();
+            showToast('جاري تحديث قائمة الصور من Google Drive...', 'info');
+            await renderTaskByDay(day, true);
+            showToast('تم تحديث الصور بنجاح', 'success');
+        }
+
+        function updateNavbar() {
+            const navLinks = document.getElementById('navLinks');
+            navLinks.innerHTML = `
+                <a href="index.html" class="home"><i class="fas fa-home"></i> الرئيسية</a>
+                <a href="#" onclick="logout()" class="logout"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</a>
+            `;
+        }
+
+        function logout() {
+            localStorage.removeItem('loggedUser');
+            window.location.href = 'login.html';
+        }
+
+        async function init() {
+            document.getElementById('app').innerHTML = `
+                <div class="navbar" id="navbar">
+                    <div class="logo">
+                        <h2>🎓 <span>نظام</span> إدارة التعليم والتطوير</h2>
+                    </div>
+                    <div class="nav-links" id="navLinks"></div>
+                </div>
+
+                <div class="hero">
+                    <h1>📋 <span class="highlight">Task of the Day</span></h1>
+                    <p>🌐 جاري جلب التاريخ من الإنترنت...</p>
+                </div>
+
+                <div class="container">
+                    <div class="loading-spinner">
+                        <div class="spinner"></div>
+                        <p style="color:var(--text-light);">🌐 جاري الاتصال بالإنترنت للحصول على التاريخ...</p>
+                    </div>
+                    <div id="taskContent"></div>
+                </div>
+
+                <div class="footer">
+                    <p>© 2026 نظام إدارة التعليم والتطوير - جميع الحقوق محفوظة</p>
+                </div>
+            `;
+
+            updateNavbar();
+            internetDate = await getInternetDate();
+
+            const heroP = document.querySelector('.hero p');
+            if (heroP) {
+                heroP.textContent = `📅 التاريخ الحالي: ${formatDateArabic(internetDate)}`;
+            }
+
+            const daysInMonth = getDaysInMonth(internetDate.getFullYear(), internetDate.getMonth());
+            const urlParams = new URLSearchParams(window.location.search);
+            const dayParam = parseInt(urlParams.get('day'), 10);
+            const initialDay = (!isNaN(dayParam) && dayParam >= 1 && dayParam <= daysInMonth)
+                ? dayParam
+                : internetDate.getDate();
+
+            await renderTaskByDay(initialDay, false);
+
+            const spinner = document.querySelector('.loading-spinner');
+            if (spinner) spinner.style.display = 'none';
+
+            window.addEventListener('scroll', () => {
+                const navbar = document.getElementById('navbar');
+                if (window.scrollY > 50) navbar.classList.add('scrolled');
+                else navbar.classList.remove('scrolled');
+            });
+        }
+
+        window.onDayChange = onDayChange;
+        window.goToToday = goToToday;
+        window.refreshDriveImages = refreshDriveImages;
+        window.logout = logout;
+
+        init();
+    </script>
+</body>
+</html>
