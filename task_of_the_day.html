@@ -6,7 +6,8 @@
     <title>Task of the Day - نظام إدارة التعليم والتطوير</title>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="database.js"></script>
+    <!-- ✅ التعديل: type="module" -->
+    <script type="module" src="database.js"></script>
     <style>
         * {
             margin: 0;
@@ -387,9 +388,9 @@
 <body>
     <div id="app"></div>
 
-    <script>
+    <script type="module">
         // ===== إعدادات Google Drive عبر Apps Script (وصول عام بدون تسجيل دخول) =====
-        const DRIVE_SCRIPT_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec'; // ضع رابط /exec بعد النشر
+        const DRIVE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxFYpGFhxLnz-pusYgIkm3bZDBweyysSMLARkosLtAKO9yHoLd2zri57kADV3NIYHDpFA/exec'; // ضع رابط /exec بعد النشر
         const SUPPORTED_EXTENSIONS = ['PNG', 'png', 'JPG', 'jpg', 'JPEG', 'jpeg', 'WEBP', 'webp'];
 
         let internetDate = null;
@@ -397,10 +398,10 @@
         let activeDate = null;
 
         async function getInternetDate() {
+            // ✅ التعديل: مصادر تدعم CORS وتعمل فعلياً
             const timeSources = [
-                'https://worldtimeapi.org/api/timezone/Etc/UTC',
-                'https://timeapi.io/api/time/current/zone?timeZone=UTC',
-                'https://www.timeapi.org/utc/now.json'
+                'https://time.now/developer/api/time?timezone=UTC',
+                'https://www.worldclock.lol/api/v1/time?timezone=UTC'
             ];
 
             for (const source of timeSources) {
@@ -460,8 +461,8 @@
                 }
             }
 
-            if (!DRIVE_SCRIPT_URL || DRIVE_SCRIPT_URL.includes('YOUR_DEPLOYMENT_ID')) {
-                showToast('يرجى وضع رابط Apps Script في DRIVE_SCRIPT_URL', 'error');
+            if (!DRIVE_SCRIPT_URL || DRIVE_SCRIPT_URL.includes('AKfycbxIP6H9LmOvaLngXsAnT8dfPWDT_qw3NRQdRORgpRFG')) {
+                showToast('https://script.google.com/macros/s/AKfycbxFYpGFhxLnz-pusYgIkm3bZDBweyysSMLARkosLtAKO9yHoLd2zri57kADV3NIYHDpFA/exec', 'error');
                 return {};
             }
 
@@ -638,10 +639,6 @@
                     <div class="nav-links" id="navLinks"></div>
                 </div>
 
-                <div class="hero">
-                    <h1>📋 <span class="highlight">Task of the Day</span></h1>
-                    <p>🌐 جاري جلب التاريخ من الإنترنت...</p>
-                </div>
 
                 <div class="container">
                     <div class="loading-spinner">
@@ -683,6 +680,8 @@
             });
         }
 
+        // ✅ التعديل: window.onDayChange = onDayChange; في module scope، الدوال لا تكون global تلقائياً
+        // لذلك نربطها بـ window يدوياً لكي تعمل onclick="onDayChange()"
         window.onDayChange = onDayChange;
         window.goToToday = goToToday;
         window.refreshDriveImages = refreshDriveImages;
