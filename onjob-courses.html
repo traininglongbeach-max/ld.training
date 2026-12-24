@@ -303,9 +303,11 @@ tr:hover td { background: #f8fbff; }
     <div class="page-header">
       <div>
         <h1>📚 إدارة الدورات التدريبية وربط الأوقات</h1>
-        <p>تُحفظ الدورات على قاعدة On-Job المستقلة ويُربط وقتها تلقائياً بصفحة التسجيل السريع</p>
       </div>
-      <div class="btn-row"><button type="button" id="btnNewCourse" class="btn btn-primary">➕ إضافة دورة جديدة</button></div>
+      <div class="btn-row">
+        <button type="button" id="btnNewCoreCourse" class="btn btn-gold">⭐ إضافة تدريب أساسي لكل الأقسام</button>
+        <button type="button" id="btnNewCourse" class="btn btn-primary">➕ إضافة دورة لقسم محدد</button>
+      </div>
     </div>
 
     <section class="card">
@@ -317,7 +319,13 @@ tr:hover td { background: #f8fbff; }
     </section>
 
     <section class="card">
-      <div class="card-title"><span>قائمة الدورات</span><span id="coursesCountBadge" class="badge badge-navy">0 دورة</span></div>
+      <div class="card-title">
+        <span>قائمة الدورات</span>
+        <div class="btn-row">
+          <span id="coreCoursesCountBadge" class="badge badge-gold">⭐ 0 أساسي لكل الأقسام</span>
+          <span id="coursesCountBadge" class="badge badge-navy">0 دورة</span>
+        </div>
+      </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>الكود</th><th>اسم الدورة</th><th>القسم</th><th>الفئة</th><th>من</th><th>إلى</th><th>المدة</th><th>المكان</th><th>الحالة</th><th>إجراءات</th></tr></thead>
@@ -337,7 +345,10 @@ tr:hover td { background: #f8fbff; }
         <input type="hidden" id="crsEditIndex" value="-1" />
         <div class="grid-2">
           <div class="form-group"><label class="form-label" for="crsCode">كود الدورة *</label><input type="text" id="crsCode" required style="direction:ltr;" /></div>
-          <div class="form-group"><label class="form-label" for="crsDept">القسم *</label><select id="crsDept" required></select></div>
+          <div class="form-group">
+            <label class="form-label" for="crsDept">نطاق التدريب / القسم *</label>
+            <select id="crsDept" required></select>
+          </div>
         </div>
         <div class="form-group"><label class="form-label" for="crsName">اسم الدورة التدريبية *</label><input type="text" id="crsName" required /></div>
         <div class="grid-3">
@@ -348,7 +359,7 @@ tr:hover td { background: #f8fbff; }
         <div class="grid-3">
           <div class="form-group"><label class="form-label" for="crsStart">وقت البداية *</label><input type="time" id="crsStart" required value="06:00" /></div>
           <div class="form-group"><label class="form-label" for="crsEnd">وقت النهاية *</label><input type="time" id="crsEnd" required value="06:15" /></div>
-          <div class="form-group"><label class="form-label" for="crsLocation">المكان</label><input type="text" id="crsLocation" /></div>
+          <div class="form-group"><label class="form-label" for="crsLocation">المكان (اختياري)</label><input type="text" id="crsLocation" placeholder="يُملأ تلقائياً بمكان القسم للتدريبات الأساسية" /></div>
         </div>
         <div id="syncTimesWrap" class="form-group" style="background:var(--primary-light); padding:10px 12px; border-radius:10px; display:none;">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:700; font-size:0.86rem; color:var(--primary);">
@@ -663,52 +674,129 @@ tr:hover td { background: #f8fbff; }
       }
     });
 
+    function isCoreCourse(c) {
+      if (!c) return false;
+      if (c.is_core === true) return true;
+      const d = String(c.description || '').trim().toLowerCase();
+      return !d || d === 'all' || d === 'كل الأقسام' || d === 'الكل' || d === 'عام' || d === 'general';
+    }
+
+    function suggestNextCode(deptValue) {
+      const prefix = deptValue === 'All' ? 'ALL' : getDepartmentCode(STATE.settings, deptValue);
+      let maxNum = 0;
+      const re = new RegExp(`^${prefix}-(\\d+)$`, 'i');
+      STATE.courses.forEach(c => {
+        const m = String(c.course_code || '').trim().match(re);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+      return `${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
     function populateSelects() {
       const depts = STATE.settings.departments || [];
       const cats = STATE.settings.categories || ['Service', 'Compliance'];
-      document.getElementById('crsFilterDept').innerHTML = `<option value="">كل الأقسام</option>` + depts.map(d => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)}</option>`).join('');
-      document.getElementById('crsDept').innerHTML = depts.map(d => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)}</option>`).join('');
-      document.getElementById('crsFilterCat').innerHTML = `<option value="">كل الفئات</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      document.getElementById('crsCategory').innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+      document.getElementById('crsFilterDept').innerHTML =
+        `<option value="">كل الأقسام (عرض الكل)</option>` +
+        `<option value="__CORE_ONLY__">⭐ التدريبات الأساسية فقط (كل الأقسام)</option>` +
+        depts.map(d => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)} (+ التدريبات الأساسية)</option>`).join('');
+
+      document.getElementById('crsDept').innerHTML =
+        `<option value="All">⭐ كل الأقسام (تدريب أساسي مشترك)</option>` +
+        depts.map(d => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)}</option>`).join('');
+
+      document.getElementById('crsFilterCat').innerHTML =
+        `<option value="">كل الفئات</option>` +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+      document.getElementById('crsCategory').innerHTML =
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
     }
 
     function renderTable() {
       const dep = document.getElementById('crsFilterDept').value;
       const cat = document.getElementById('crsFilterCat').value;
       const q = document.getElementById('crsSearch').value.trim().toLowerCase();
-      const filtered = STATE.courses.map((c, idx) => ({ ...c, _idx: idx })).filter(c => {
-        if (dep && c.description !== dep) return false;
-        if (cat && c.category !== cat) return false;
-        if (q && !c.course_name.toLowerCase().includes(q) && !c.course_code.toLowerCase().includes(q)) return false;
-        return true;
-      });
+
+      const totalCore = STATE.courses.filter(isCoreCourse).length;
+      document.getElementById('coreCoursesCountBadge').textContent = `⭐ ${totalCore} أساسي لكل الأقسام`;
+
+      const filtered = STATE.courses
+        .map((c, idx) => ({ ...c, _idx: idx, _core: isCoreCourse(c) }))
+        .filter(c => {
+          if (dep === '__CORE_ONLY__') {
+            if (!c._core) return false;
+          } else if (dep) {
+            // عند تصفية قسم محدد نعرض تدريبات القسم + التدريبات الأساسية لكل الأقسام
+            if (!c._core && c.description !== dep) return false;
+          }
+          if (cat && c.category !== cat) return false;
+          if (q && !c.course_name.toLowerCase().includes(q) && !c.course_code.toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => Number(b._core) - Number(a._core));
+
       document.getElementById('coursesCountBadge').textContent = `${filtered.length} دورة`;
       const tbody = document.getElementById('coursesTableBody');
       tbody.innerHTML = filtered.length
-        ? filtered.map(c => `<tr><td><span class="badge badge-navy mono">${escapeHtml(c.course_code)}</span></td><td><strong>${escapeHtml(c.course_name)}</strong></td><td>${escapeHtml(c.description)}</td><td>${escapeHtml(c.category)}</td><td class="mono">${escapeHtml(c.start_time)}</td><td class="mono">${escapeHtml(c.end_time)}</td><td>${c.duration_hours || 0.25} س</td><td>${escapeHtml(c.location || c.description)}</td><td><span class="badge ${c.status === 'Active' ? 'badge-green' : 'badge-gray'}">${escapeHtml(c.status)}</span></td><td><div class="btn-row"><button type="button" class="btn btn-outline btn-xs" data-edit-idx="${c._idx}">✏️</button><button type="button" class="btn btn-danger btn-xs" data-del-idx="${c._idx}">🗑️</button></div></td></tr>`).join('')
+        ? filtered.map(c => {
+            const deptCell = c._core
+              ? `<span class="badge badge-gold">⭐ كل الأقسام (أساسي)</span>`
+              : escapeHtml(c.description);
+            const locText = c._core
+              ? (c.location && c.location.toLowerCase() !== 'all' ? escapeHtml(c.location) : '<span style="color:var(--muted);">حسب القسم المختار</span>')
+              : escapeHtml(c.location || c.description);
+            return `<tr>
+              <td><span class="badge ${c._core ? 'badge-gold' : 'badge-navy'} mono">${escapeHtml(c.course_code)}</span></td>
+              <td><strong>${escapeHtml(c.course_name)}</strong></td>
+              <td>${deptCell}</td>
+              <td>${escapeHtml(c.category)}</td>
+              <td class="mono">${escapeHtml(c.start_time)}</td>
+              <td class="mono">${escapeHtml(c.end_time)}</td>
+              <td>${c.duration_hours || 0.25} س</td>
+              <td>${locText}</td>
+              <td><span class="badge ${c.status === 'Active' ? 'badge-green' : 'badge-gray'}">${escapeHtml(c.status)}</span></td>
+              <td><div class="btn-row"><button type="button" class="btn btn-outline btn-xs" data-edit-idx="${c._idx}">✏️</button><button type="button" class="btn btn-danger btn-xs" data-del-idx="${c._idx}">🗑️</button></div></td>
+            </tr>`;
+          }).join('')
         : `<tr><td colspan="10" class="empty-state">لا توجد دورات مطابقة.</td></tr>`;
     }
 
-    function openModal(idx = -1) {
+    function openModal(idx = -1, presetDept = null) {
       const isEdit = idx >= 0;
       document.getElementById('crsEditIndex').value = String(idx);
-      document.getElementById('courseModalTitle').textContent = isEdit ? 'تعديل دورة تدريبية' : 'إضافة دورة جديدة';
+      document.getElementById('courseModalTitle').textContent = isEdit
+        ? 'تعديل دورة تدريبية'
+        : (presetDept === 'All' ? '⭐ إضافة تدريب أساسي لكل الأقسام' : 'إضافة دورة جديدة');
       document.getElementById('syncTimesWrap').style.display = isEdit ? 'block' : 'none';
       document.getElementById('chkSyncCourseTimes').checked = STATE.settings.timeLinking?.syncOnCourseEdit !== false;
+
       if (isEdit) {
         const c = STATE.courses[idx];
+        const core = isCoreCourse(c);
         document.getElementById('crsCode').value = c.course_code || '';
         document.getElementById('crsName').value = c.course_name || '';
-        document.getElementById('crsDept').value = c.description || '';
+        document.getElementById('crsDept').value = core ? 'All' : (c.description || '');
         document.getElementById('crsCategory').value = c.category || 'Service';
         document.getElementById('crsAudience').value = c.target_audience || 'All';
         document.getElementById('crsStatus').value = c.status || 'Active';
         document.getElementById('crsStart').value = c.start_time || '06:00';
         document.getElementById('crsEnd').value = c.end_time || '06:15';
-        document.getElementById('crsLocation').value = c.location || c.description || '';
+        document.getElementById('crsLocation').value = core
+          ? (c.location && c.location.toLowerCase() !== 'all' ? c.location : '')
+          : (c.location || c.description || '');
       } else {
         document.getElementById('courseForm').reset();
-        document.getElementById('crsStart').value = '06:00'; document.getElementById('crsEnd').value = '06:15'; document.getElementById('crsAudience').value = 'All';
+        const defaultDept = presetDept || (STATE.settings.departments?.[0]?.name || 'All');
+        document.getElementById('crsDept').value = defaultDept;
+        document.getElementById('crsCode').value = suggestNextCode(defaultDept);
+        document.getElementById('crsStart').value = '06:00';
+        document.getElementById('crsEnd').value = '06:15';
+        document.getElementById('crsAudience').value = 'All';
+        if (defaultDept === 'All') {
+          document.getElementById('crsCategory').value = 'Compliance';
+          document.getElementById('crsLocation').value = '';
+        }
       }
       document.getElementById('courseModal').classList.add('open');
     }
@@ -716,44 +804,88 @@ tr:hover td { background: #f8fbff; }
     function closeModal() { document.getElementById('courseModal').classList.remove('open'); }
 
     function bindEvents() {
-      document.getElementById('btnNewCourse').addEventListener('click', () => openModal(-1));
+      document.getElementById('btnNewCoreCourse').addEventListener('click', () => openModal(-1, 'All'));
+      document.getElementById('btnNewCourse').addEventListener('click', () => openModal(-1, null));
       document.getElementById('btnCloseCourseModal').addEventListener('click', closeModal);
       document.getElementById('btnCancelCourse').addEventListener('click', closeModal);
+
+      // تحديث الكود المقترح تلقائياً عند تغيير القسم في وضع الإضافة الجديدة
+      document.getElementById('crsDept').addEventListener('change', (e) => {
+        if (Number(document.getElementById('crsEditIndex').value) < 0) {
+          document.getElementById('crsCode').value = suggestNextCode(e.target.value);
+          if (e.target.value === 'All') document.getElementById('crsLocation').value = '';
+        }
+      });
+
       ['crsFilterDept','crsFilterCat'].forEach(id => document.getElementById(id).addEventListener('change', renderTable));
       document.getElementById('crsSearch').addEventListener('input', debounce(renderTable, 100));
+
       document.getElementById('coursesTableBody').addEventListener('click', async (e) => {
         if (e.target.dataset?.editIdx !== undefined) openModal(Number(e.target.dataset.editIdx));
         if (e.target.dataset?.delIdx !== undefined) {
           const c = STATE.courses[Number(e.target.dataset.delIdx)];
           if (!confirm(`حذف الدورة "${c.course_name}"?`)) return;
           STATE.courses.splice(Number(e.target.dataset.delIdx), 1);
-          await saveCoursesList(STATE.courses); showToast('تم حذف الدورة', 'success'); renderTable();
+          await saveCoursesList(STATE.courses);
+          showToast('تم حذف الدورة', 'success');
+          renderTable();
         }
       });
+
       document.getElementById('courseForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const idx = Number(document.getElementById('crsEditIndex').value);
-        const st = document.getElementById('crsStart').value, et = document.getElementById('crsEnd').value, dept = document.getElementById('crsDept').value;
+        const st = document.getElementById('crsStart').value;
+        const et = document.getElementById('crsEnd').value;
+        const dept = document.getElementById('crsDept').value;
+        const core = dept === 'All';
+        const locVal = document.getElementById('crsLocation').value.trim();
+
         const item = {
-          course_code: document.getElementById('crsCode').value.trim(), course_name: document.getElementById('crsName').value.trim(),
-          description: dept, category: document.getElementById('crsCategory').value, target_audience: document.getElementById('crsAudience').value.trim() || 'All',
-          duration_hours: calcDurationHours(st, et), training_type: 'on job', status: document.getElementById('crsStatus').value,
-          start_time: st, end_time: et, location: document.getElementById('crsLocation').value.trim() || dept
+          course_code: document.getElementById('crsCode').value.trim(),
+          course_name: document.getElementById('crsName').value.trim(),
+          description: core ? 'All' : dept,
+          is_core: core,
+          category: document.getElementById('crsCategory').value,
+          target_audience: document.getElementById('crsAudience').value.trim() || 'All',
+          duration_hours: calcDurationHours(st, et),
+          training_type: 'on job',
+          status: document.getElementById('crsStatus').value,
+          start_time: st,
+          end_time: et,
+          location: core ? (locVal && locVal.toLowerCase() !== 'all' ? locVal : '') : (locVal || dept)
         };
+
         if (idx >= 0) STATE.courses[idx] = item; else STATE.courses.push(item);
         await saveCoursesList(STATE.courses);
+
         let syncedMsg = '';
         if (idx >= 0 && document.getElementById('chkSyncCourseTimes').checked) {
           const snap = await getDocs(query(collection(db, 'sessions'), where('course_code', '==', item.course_code)));
           let cnt = 0;
           for (let i = 0; i < snap.docs.length; i += 400) {
             const batch = writeBatch(db);
-            snap.docs.slice(i, i + 400).forEach(d => { batch.update(d.ref, { start_time: item.start_time, end_time: item.end_time, duration_hours: item.duration_hours, location: item.location, course_name: item.course_name }); cnt++; });
+            snap.docs.slice(i, i + 400).forEach(d => {
+              const upd = {
+                start_time: item.start_time,
+                end_time: item.end_time,
+                duration_hours: item.duration_hours,
+                course_name: item.course_name
+              };
+              if (item.location) upd.location = item.location;
+              batch.update(d.ref, upd);
+              cnt++;
+            });
             await batch.commit();
           }
-          if (cnt > 0) { localStorage.setItem(CACHE_KEYS.dirtyTs, String(Date.now())); syncedMsg = ` وتمت مزامنة ${cnt} جلسة.`; }
+          if (cnt > 0) {
+            localStorage.setItem(CACHE_KEYS.dirtyTs, String(Date.now()));
+            syncedMsg = ` وتمت مزامنة ${cnt} جلسة.`;
+          }
         }
-        showToast(`تم حفظ الدورة ✅${syncedMsg}`, 'success'); closeModal(); renderTable();
+        showToast(core ? `⭐ تم حفظ التدريب الأساسي لكل الأقسام ✅${syncedMsg}` : `تم حفظ الدورة ✅${syncedMsg}`, 'success');
+        closeModal();
+        renderTable();
       });
     }
   </script>
