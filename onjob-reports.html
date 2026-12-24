@@ -310,6 +310,34 @@
     }
     .empty-state { text-align: center; padding: 30px 16px; color: var(--muted); }
 
+
+    /* Core x Dept Breakdown & Matrix */
+    .dept-mini-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .dept-mini-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #f1f5fb; border: 1px solid #cbd7eb; color: var(--primary);
+      padding: 2px 7px; border-radius: 8px; font-size: 0.72rem; font-weight: 700;
+      cursor: pointer; transition: all 0.14s;
+    }
+    .dept-mini-chip:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .matrix-table th, .matrix-table td { text-align: center; border-left: 1px solid #edf1f7; }
+    .matrix-table th:first-child, .matrix-table td:first-child {
+      text-align: right; position: sticky; right: 0; background: #fff; z-index: 2;
+      font-weight: 800; color: var(--primary); box-shadow: -2px 0 6px rgba(0,0,0,0.04);
+    }
+    .matrix-table th:first-child { background: var(--primary-light); z-index: 3; }
+    .matrix-cell-btn {
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 5px 8px; border-radius: 9px; border: 1px solid #b7e4cf; background: var(--success-bg);
+      color: var(--success); font-family: inherit; cursor: pointer; min-width: 86px; transition: 0.14s;
+    }
+    .matrix-cell-btn:hover { background: var(--success); color: #fff; }
+    .matrix-cell-zero {
+      display: inline-block; padding: 4px 8px; border-radius: 8px;
+      background: var(--danger-bg); color: var(--danger); font-size: 0.74rem; font-weight: 700;
+    }
+    .row-unexecuted td { background: #fffafa; }
+
     @media (max-width: 1180px) {
       .grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -441,6 +469,9 @@
       <button type="button" class="main-tab-btn active" data-tab="tabCourses">
         📚 تقرير الدورات <span id="cntTabCourses" class="tab-count">0</span>
       </button>
+      <button type="button" class="main-tab-btn" data-tab="tabCoreDepts">
+        ⭐ الأساسي حسب الأقسام <span id="cntTabCoreDepts" class="tab-count">0</span>
+      </button>
       <button type="button" class="main-tab-btn" data-tab="tabOverview">
         📈 النظرة العامة والرسوم البيانية
       </button>
@@ -470,8 +501,13 @@
           </label>
         </div>
 
-        <div class="grid-3 no-print" style="margin-bottom:12px;">
+        <div class="grid-4 no-print" style="margin-bottom:12px;">
           <input type="search" id="courseSearchInput" placeholder="🔍 ابحث باسم الكورس أو الكود..." />
+          <select id="courseScopeFilter">
+            <option value="all">كل الدورات (أساسية + مخصصة)</option>
+            <option value="core">⭐ التدريبات الأساسية فقط (كل الأقسام)</option>
+            <option value="dept">🏢 تدريبات الأقسام المخصصة فقط</option>
+          </select>
           <select id="courseSortSelect">
             <option value="sessions">الترتيب حسب: الأكثر تنفيذاً (عدد المرات)</option>
             <option value="attendances">الترتيب حسب: الأكثر حضوراً (إجمالي المشاركات)</option>
@@ -500,6 +536,90 @@
               </tr>
             </thead>
             <tbody id="repCoursesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- التاب 1.5: متابعة التدريبات الأساسية حسب كل قسم -->
+    <!-- ========================================================= -->
+    <section id="tabCoreDepts" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>⭐ متابعة التدريبات الأساسية (كل الأقسام) — كم مرة نفّذها كل قسم وكم واحد حضر من عنده</span>
+          <div class="btn-row no-print">
+            <div class="sub-switch" id="coreViewSwitch">
+              <button type="button" class="active" data-view="table">📋 جدول تفصيلي</button>
+              <button type="button" data-view="matrix">🗂️ مصفوفة الأقسام × الكورسات</button>
+            </div>
+            <button type="button" id="btnExportCoreExcel" class="btn btn-success btn-sm">📥 تصدير متابعة الأساسي (Excel)</button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:14px;">
+          <div class="kpi-card gold">
+            <span class="kpi-label">عدد التدريبات الأساسية</span>
+            <span id="coreKpiCount" class="kpi-val">0</span>
+            <span class="kpi-sub">تدريب أساسي (⭐ كل الأقسام)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">إجمالي مرات التنفيذ</span>
+            <span id="coreKpiSessions" class="kpi-val">0</span>
+            <span class="kpi-sub">جلسة عبر جميع الأقسام</span>
+          </div>
+          <div class="kpi-card green">
+            <span class="kpi-label">إجمالي الحضور (المشاركات)</span>
+            <span id="coreKpiAttendances" class="kpi-val">0</span>
+            <span id="coreKpiUnique" class="kpi-sub">0 موظف فريد</span>
+          </div>
+          <div class="kpi-card info">
+            <span class="kpi-label">نسبة تنفيذ الأقسام للأساسي</span>
+            <span id="coreKpiCompliance" class="kpi-val">0%</span>
+            <span id="coreKpiCellsSub" class="kpi-sub">0 من 0 (قسم × تدريب)</span>
+          </div>
+        </div>
+
+        <div class="grid-4 no-print" style="margin-bottom:12px;">
+          <select id="coreCourseFilterSelect"></select>
+          <select id="coreDeptFilterSelect"></select>
+          <select id="coreStatusFilterSelect">
+            <option value="all">الكل (نُفّذ + لم يُنفّذ بعد)</option>
+            <option value="done">✅ الأقسام التي نفّذت التدريب فقط</option>
+            <option value="pending">❌ الأقسام التي لم تنفّذه بعد (0 مرة)</option>
+          </select>
+          <div id="coreSummaryLine" style="display:flex; align-items:center; font-weight:700; color:var(--primary); font-size:0.84rem;"></div>
+        </div>
+
+        <!-- عرض 1: الجدول التفصيلي -->
+        <div id="coreDetailTableWrap" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>التدريب الأساسي (⭐ كل الأقسام)</th>
+                <th>القسم</th>
+                <th>الحالة</th>
+                <th>اتعمل كام مرة<br><small style="font-weight:600;">(الجلسات)</small></th>
+                <th>إجمالي الحضور<br><small style="font-weight:600;">(من القسم)</small></th>
+                <th>الموظفون الفريدون<br><small style="font-weight:600;">(من القسم)</small></th>
+                <th>قوة القسم</th>
+                <th>نسبة التغطية</th>
+                <th>ساعات التدريب</th>
+                <th>آخر تنفيذ</th>
+                <th class="no-print">التفاصيل</th>
+              </tr>
+            </thead>
+            <tbody id="repCoreDeptsBody"></tbody>
+          </table>
+        </div>
+
+        <!-- عرض 2: المصفوفة الشاملة (الأقسام × التدريبات الأساسية) -->
+        <div id="coreMatrixWrap" class="table-wrap" style="display:none;">
+          <table class="matrix-table">
+            <thead id="repCoreMatrixHead"></thead>
+            <tbody id="repCoreMatrixBody"></tbody>
           </table>
         </div>
       </div>
@@ -746,7 +866,7 @@
 
     const DEFAULT_SETTINGS = {
       siteTitle: 'نظام تسجيل تدريبات On-Job',
-      siteSubtitle: 'Long Beach Resort Hurghada — L&D',
+      siteSubtitle: '',
       footerText: '© 2026 Mina Gamal L&D — جميع الحقوق محفوظة',
       logoDataUrl: '',
       primaryColor: '#0B2A6B',
@@ -791,6 +911,10 @@
       diagData: null,
       summary: null,
       lastSource: 'cache',
+      allKnownDepts: [],
+      coreCoursesList: [],
+      coreDeptRows: [],
+      coreViewMode: 'table',
       empViewMode: 'summary',
       chartsRenderedForKey: '',
       charts: {}
@@ -1043,6 +1167,8 @@
         deptsArr.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
       document.getElementById('empDeptFilterSelect').innerHTML = `<option value="">كل الأقسام</option>` +
         deptsArr.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      document.getElementById('coreDeptFilterSelect').innerHTML = `<option value="">كل الأقسام</option>` +
+        deptsArr.filter(d => d !== 'A&G' && d !== 'A & G').map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
 
       document.getElementById('repTrainer').innerHTML = `<option value="">كل المدربين</option>` +
         (s.trainers || []).map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} — ${escapeHtml(t.department)}</option>`).join('');
@@ -1093,6 +1219,8 @@
         computeAllAggregations(from, to, deptFilter);
         renderKPIs();
         renderCoursesTab();
+        populateCoreCourseDropdown();
+        renderCoreDeptsTab();
         renderOverviewTables();
         renderDeptsTab();
         renderTrainersTab();
@@ -1127,15 +1255,26 @@
       let totalEnrolls = 0, completedEnrolls = 0, totalHours = 0;
       let diagEmptyIds = 0;
 
-      // تجهيز الدورات من الكتالوج أولاً لمن يرغب بإظهار الدورات غير المُنفّذة (0 مرة)
+      const isCoreCourse = (c) => {
+        if (!c) return false;
+        if (c.is_core === true) return true;
+        const d = String(c.description || '').trim().toLowerCase();
+        return !d || d === 'all' || d === 'كل الأقسام' || d === 'الكل' || d === 'عام' || d === 'general';
+      };
+
+      // تجهيز الدورات من الكتالوج أولاً (التدريبات الأساسية تظهر دائماً في كل الأقسام!)
       REP.catalogCourses.forEach(c => {
-        if (deptFilter && c.description && c.description !== deptFilter) return;
+        const core = isCoreCourse(c);
+        if (deptFilter && !core && c.description && c.description !== deptFilter) return;
         const key = String(c.course_code || c.course_name || '').trim();
         if (!key) return;
         courseMap.set(key, {
           course_code: c.course_code || '-',
           course_name: c.course_name || key,
-          department: c.description || '-',
+          department: core ? 'All' : (c.description || '-'),
+          is_core: core,
+          executedDepts: new Set(),
+          byDept: new Map(),
           category: c.category || '-',
           sessionsCount: 0,
           attendances: 0,
@@ -1160,10 +1299,14 @@
         const cKey = cCode || cName;
 
         if (!courseMap.has(cKey)) {
+          const core = isCoreCourse(catObj);
           courseMap.set(cKey, {
             course_code: cCode || '-',
             course_name: cName,
-            department: s.department || catObj?.description || '-',
+            department: core ? 'All' : (s.department || catObj?.description || '-'),
+            is_core: core,
+            executedDepts: new Set(),
+            byDept: new Map(),
             category: catObj?.category || '-',
             sessionsCount: 0,
             attendances: 0,
@@ -1174,6 +1317,26 @@
           });
         }
         const cRow = courseMap.get(cKey);
+        const ensureCourseDeptBucket = (dName) => {
+          const dn = dName || 'غير محدد';
+          if (!cRow.byDept.has(dn)) {
+            cRow.byDept.set(dn, {
+              department: dn,
+              sessionsMap: new Map(),
+              attendances: 0,
+              uniqueSet: new Set(),
+              hours: 0,
+              lastDate: ''
+            });
+          }
+          return cRow.byDept.get(dn);
+        };
+        if (s.department) {
+          cRow.executedDepts.add(s.department);
+          const sBucket = ensureCourseDeptBucket(s.department);
+          sBucket.sessionsMap.set(s.session_code, s);
+          if ((s.session_date || '') > sBucket.lastDate) sBucket.lastDate = s.session_date || '';
+        }
         cRow.sessionsCount++;
         cRow.attendances += completed.length;
         cRow.hours += hrs * completed.length;
@@ -1237,6 +1400,15 @@
           cRow.uniqueSet.add(empId);
           tRow.uniqueSet.add(empId);
 
+          // تفصيل هذا الكورس حسب قسم الموظف الحاضر
+          cRow.executedDepts.add(empDept);
+          const cDeptBucket = ensureCourseDeptBucket(empDept);
+          cDeptBucket.sessionsMap.set(s.session_code, s);
+          cDeptBucket.attendances++;
+          cDeptBucket.uniqueSet.add(empId);
+          cDeptBucket.hours += hrs;
+          if ((s.session_date || '') > cDeptBucket.lastDate) cDeptBucket.lastDate = s.session_date || '';
+
           // القسم
           if (!deptMap.has(empDept)) {
             deptMap.set(empDept, {
@@ -1299,13 +1471,75 @@
         });
       });
 
-      // تجهيز المصفوفات النهائية
-      REP.courseRows = Array.from(courseMap.values()).map(c => ({
-        ...c,
-        uniqueCount: c.uniqueSet.size,
-        avgPerSession: c.sessionsCount ? Math.round((c.attendances / c.sessionsCount) * 10) / 10 : 0,
-        hours: Math.round(c.hours * 100) / 100
-      }));
+      // تجهيز المصفوفات النهائية + تفصيل كل كورس حسب الأقسام
+      REP.courseRows = Array.from(courseMap.values()).map(c => {
+        const deptBreakdown = Array.from(c.byDept.values())
+          .filter(bd => bd.department !== 'A&G' && bd.department !== 'A & G')
+          .map(bd => {
+            const headcount = REP.activeCountByDept.get(bd.department) || 0;
+            const uniqueCount = bd.uniqueSet.size;
+            const coverage = headcount > 0 ? Math.min(100, Math.round((uniqueCount / headcount) * 100)) : 0;
+            return {
+              department: bd.department,
+              sessionsCount: bd.sessionsMap.size,
+              attendances: bd.attendances,
+              uniqueCount,
+              headcount,
+              coverage,
+              hours: Math.round(bd.hours * 100) / 100,
+              lastDate: bd.lastDate,
+              sessions: Array.from(bd.sessionsMap.values()).sort((a, b) => (b.session_date || '').localeCompare(a.session_date || ''))
+            };
+          })
+          .sort((a, b) => b.sessionsCount - a.sessionsCount || b.attendances - a.attendances);
+
+        return {
+          ...c,
+          deptBreakdown,
+          executedDeptsList: deptBreakdown.map(bd => bd.department),
+          uniqueCount: c.uniqueSet.size,
+          avgPerSession: c.sessionsCount ? Math.round((c.attendances / c.sessionsCount) * 10) / 10 : 0,
+          hours: Math.round(c.hours * 100) / 100
+        };
+      });
+
+      // بناء قائمة جميع الأقسام المعروفة + مصفوفة وجدول متابعة التدريبات الأساسية (⭐ كل الأقسام)
+      const knownDeptSet = new Set((REP.settings?.departments || []).map(d => d.name));
+      REP.employees.forEach(e => { if (e.department && !e.isLeft) knownDeptSet.add(e.department); });
+      REP.courseRows.forEach(c => c.deptBreakdown.forEach(bd => knownDeptSet.add(bd.department)));
+      REP.allKnownDepts = Array.from(knownDeptSet)
+        .filter(d => d && d !== 'All' && d !== 'A&G' && d !== 'A & G' && d !== 'غير محدد')
+        .sort((a, b) => a.localeCompare(b, 'ar'));
+
+      REP.coreCoursesList = REP.courseRows
+        .filter(c => c.is_core)
+        .sort((a, b) => b.sessionsCount - a.sessionsCount || a.course_name.localeCompare(b.course_name, 'ar'));
+
+      const targetDeptsForCore = deptFilter ? [deptFilter] : REP.allKnownDepts;
+      const coreDeptRows = [];
+      REP.coreCoursesList.forEach(c => {
+        const bdMap = new Map(c.deptBreakdown.map(bd => [bd.department, bd]));
+        const courseKey = c.course_code !== '-' ? c.course_code : c.course_name;
+        targetDeptsForCore.forEach(deptName => {
+          const bd = bdMap.get(deptName);
+          const headcount = REP.activeCountByDept.get(deptName) || 0;
+          coreDeptRows.push({
+            courseKey,
+            course_code: c.course_code,
+            course_name: c.course_name,
+            department: deptName,
+            executed: Boolean(bd && bd.sessionsCount > 0),
+            sessionsCount: bd ? bd.sessionsCount : 0,
+            attendances: bd ? bd.attendances : 0,
+            uniqueCount: bd ? bd.uniqueCount : 0,
+            headcount,
+            coverage: bd ? bd.coverage : 0,
+            hours: bd ? bd.hours : 0,
+            lastDate: bd ? bd.lastDate : ''
+          });
+        });
+      });
+      REP.coreDeptRows = coreDeptRows;
 
       REP.deptRows = Array.from(deptMap.values())
         .filter(d => d.department !== 'A&G' && d.department !== 'A & G')
@@ -1420,6 +1654,7 @@
       document.getElementById('kpiDeptsTrainers').textContent = `${REP.deptRows.length} / ${REP.trainerRows.length}`;
 
       document.getElementById('cntTabCourses').textContent = s.executedCoursesCount;
+      document.getElementById('cntTabCoreDepts').textContent = REP.coreCoursesList.length;
       document.getElementById('cntTabDepts').textContent = REP.deptRows.length;
       document.getElementById('cntTabTrainers').textContent = REP.trainerRows.length;
       document.getElementById('cntTabEmps').textContent = REP.empSummaryRows.length;
@@ -1429,11 +1664,14 @@
     // ================= التاب 1: الدورات =================
     function renderCoursesTab() {
       const q = document.getElementById('courseSearchInput').value.trim().toLowerCase();
+      const scope = document.getElementById('courseScopeFilter').value;
       const sortBy = document.getElementById('courseSortSelect').value;
       const includeZero = document.getElementById('chkIncludeZeroCourses').checked;
 
       let rows = REP.courseRows.filter(c => {
         if (!includeZero && c.sessionsCount === 0) return false;
+        if (scope === 'core' && !c.is_core) return false;
+        if (scope === 'dept' && c.is_core) return false;
         if (q && !c.course_name.toLowerCase().includes(q) && !c.course_code.toLowerCase().includes(q) && !c.department.toLowerCase().includes(q)) return false;
         return true;
       });
@@ -1462,7 +1700,13 @@
           <td><strong>${idx + 1}</strong></td>
           <td><span class="badge badge-navy mono">${escapeHtml(c.course_code)}</span></td>
           <td><strong>${escapeHtml(c.course_name)}</strong></td>
-          <td>${escapeHtml(c.department)}</td>
+          <td>${c.is_core
+            ? `<span class="badge badge-gold">⭐ أساسي (كل الأقسام)</span>${c.deptBreakdown?.length
+                ? `<div class="dept-mini-chips">${c.deptBreakdown.map(bd =>
+                    `<button type="button" class="dept-mini-chip" data-course-key="${escapeHtml(c.course_code !== '-' ? c.course_code : c.course_name)}" data-course-dept="${escapeHtml(bd.department)}" title="اضغط لعرض جلسات وحضور هذا القسم">${escapeHtml(bd.department)}: ${bd.sessionsCount} مرة • ${bd.attendances} حضور</button>`
+                  ).join('')}</div>`
+                : `<div style="font-size:0.73rem; color:var(--muted); margin-top:2px;">لم يُنفّذ في أي قسم بعد</div>`}`
+            : escapeHtml(c.department)}</td>
           <td><span class="badge ${c.sessionsCount > 0 ? 'badge-gold' : 'badge-gray'}">${c.sessionsCount} مرة</span></td>
           <td><span class="badge ${c.attendances > 0 ? 'badge-info' : 'badge-gray'}">${c.attendances} حضور</span></td>
           <td><span class="badge ${c.uniqueCount > 0 ? 'badge-green' : 'badge-gray'}">${c.uniqueCount} موظف</span></td>
@@ -1475,6 +1719,210 @@
               : `<span class="badge badge-gray">لم تُنفّذ</span>`}
           </td>
         </tr>`).join('');
+    }
+
+
+    // ================= التاب 1.5: متابعة التدريبات الأساسية حسب كل قسم =================
+    function populateCoreCourseDropdown() {
+      const sel = document.getElementById('coreCourseFilterSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">كل التدريبات الأساسية (${REP.coreCoursesList.length})</option>` +
+        REP.coreCoursesList.map(c => {
+          const k = c.course_code !== '-' ? c.course_code : c.course_name;
+          return `<option value="${escapeHtml(k)}">[${escapeHtml(c.course_code)}] ${escapeHtml(c.course_name)} (${c.sessionsCount} مرة)</option>`;
+        }).join('');
+      if (Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function renderCoreDeptsTab() {
+      const cFilter = document.getElementById('coreCourseFilterSelect')?.value || '';
+      const dFilter = document.getElementById('coreDeptFilterSelect')?.value || '';
+      const stFilter = document.getElementById('coreStatusFilterSelect')?.value || 'all';
+
+      // مؤشرات التاب (على مستوى التدريبات الأساسية كلها ضمن فلتر الكورس/القسم)
+      const baseRows = REP.coreDeptRows.filter(r => {
+        if (cFilter && r.courseKey !== cFilter) return false;
+        if (dFilter && r.department !== dFilter) return false;
+        return true;
+      });
+      const donePairs = baseRows.filter(r => r.executed).length;
+      const totalPairs = baseRows.length;
+      const compliancePct = totalPairs > 0 ? Math.round((donePairs / totalPairs) * 100) : 0;
+
+      const filteredCourses = cFilter
+        ? REP.coreCoursesList.filter(c => (c.course_code !== '-' ? c.course_code : c.course_name) === cFilter)
+        : REP.coreCoursesList;
+
+      const totalCoreSessions = baseRows.reduce((a, r) => a + r.sessionsCount, 0);
+      const totalCoreAtt = baseRows.reduce((a, r) => a + r.attendances, 0);
+      const uniqueCoreEmpSet = new Set();
+      filteredCourses.forEach(c => {
+        c.deptBreakdown.forEach(bd => {
+          if (dFilter && bd.department !== dFilter) return;
+          bd.sessions.forEach(s => {
+            (s.attendees || []).filter(a => isCompleted(a.status)).forEach(a => {
+              const id = String(a.employee_id || '').trim();
+              const empDept = REP.empById.get(id)?.department || a.department || s.department;
+              if (id && (!dFilter || empDept === dFilter)) uniqueCoreEmpSet.add(id);
+            });
+          });
+        });
+      });
+
+      document.getElementById('coreKpiCount').textContent = filteredCourses.length;
+      document.getElementById('coreKpiSessions').textContent = totalCoreSessions;
+      document.getElementById('coreKpiAttendances').textContent = totalCoreAtt;
+      document.getElementById('coreKpiUnique').textContent = `${uniqueCoreEmpSet.size} موظف فريد`;
+      document.getElementById('coreKpiCompliance').textContent = `${compliancePct}%`;
+      document.getElementById('coreKpiCellsSub').textContent = `نُفّذ ${donePairs} من ${totalPairs} (قسم × تدريب)`;
+
+      // تطبيق فلتر الحالة (نُفّذ / لم يُنفّذ)
+      const rows = baseRows
+        .filter(r => {
+          if (stFilter === 'done') return r.executed;
+          if (stFilter === 'pending') return !r.executed;
+          return true;
+        })
+        .sort((a, b) =>
+          Number(b.executed) - Number(a.executed) ||
+          b.sessionsCount - a.sessionsCount ||
+          b.attendances - a.attendances ||
+          a.department.localeCompare(b.department, 'ar')
+        );
+
+      document.getElementById('coreSummaryLine').textContent =
+        `المعروض: ${rows.length} صف | نُفّذ: ${donePairs} | متبقي: ${totalPairs - donePairs}`;
+
+      const isTable = REP.coreViewMode === 'table';
+      document.getElementById('coreDetailTableWrap').style.display = isTable ? 'block' : 'none';
+      document.getElementById('coreMatrixWrap').style.display = isTable ? 'none' : 'block';
+
+      if (isTable) {
+        const tbody = document.getElementById('repCoreDeptsBody');
+        if (!REP.coreCoursesList.length) {
+          tbody.innerHTML = `<tr><td colspan="12" class="empty-state">لا توجد تدريبات أساسية مسجلة بعد. أضف تدريباً من صفحة "التدريبات" واختر "⭐ كل الأقسام (تدريب أساسي)".</td></tr>`;
+          return;
+        }
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="12" class="empty-state">لا توجد نتائج مطابقة للفلاتر المختارة.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map((r, i) => `
+          <tr class="${r.executed ? '' : 'row-unexecuted'}">
+            <td><strong>${i + 1}</strong></td>
+            <td>
+              <span class="badge badge-gold mono">${escapeHtml(r.course_code)}</span>
+              <strong style="margin-right:5px;">${escapeHtml(r.course_name)}</strong>
+            </td>
+            <td><strong>🏢 ${escapeHtml(r.department)}</strong></td>
+            <td>${r.executed ? '<span class="badge badge-green">✅ نُفّذ</span>' : '<span class="badge badge-red">❌ لم يُنفّذ</span>'}</td>
+            <td><span class="badge ${r.sessionsCount > 0 ? 'badge-gold' : 'badge-gray'}">${r.sessionsCount} مرة</span></td>
+            <td><span class="badge ${r.attendances > 0 ? 'badge-info' : 'badge-gray'}">${r.attendances} حضور</span></td>
+            <td><span class="badge ${r.uniqueCount > 0 ? 'badge-green' : 'badge-gray'}">${r.uniqueCount} موظف</span></td>
+            <td>${r.headcount || '—'}</td>
+            <td>
+              ${r.headcount > 0
+                ? `<span class="cov-bar"><span class="cov-fill" style="width:${r.coverage}%;"></span></span><strong>${r.coverage}%</strong>`
+                : '—'}
+            </td>
+            <td><strong>${r.hours} س</strong></td>
+            <td class="mono">${escapeHtml(r.lastDate || '—')}</td>
+            <td class="no-print">
+              ${r.executed
+                ? `<button type="button" class="btn btn-outline btn-xs" data-core-course="${escapeHtml(r.courseKey)}" data-core-dept="${escapeHtml(r.department)}">👁️ عرض</button>`
+                : `<span style="color:var(--muted); font-size:0.78rem;">—</span>`}
+            </td>
+          </tr>`).join('');
+      } else {
+        // عرض المصفوفة: الصفوف = الأقسام | الأعمدة = التدريبات الأساسية
+        const head = document.getElementById('repCoreMatrixHead');
+        const body = document.getElementById('repCoreMatrixBody');
+        if (!filteredCourses.length) {
+          head.innerHTML = '';
+          body.innerHTML = `<tr><td class="empty-state">لا توجد تدريبات أساسية مسجلة بعد.</td></tr>`;
+          return;
+        }
+        const deptsToShow = dFilter ? [dFilter] : REP.allKnownDepts;
+        head.innerHTML = `
+          <tr>
+            <th>القسم (القوة النشطة)</th>
+            ${filteredCourses.map(c => `<th><span class="badge badge-gold mono">${escapeHtml(c.course_code)}</span><div style="font-size:0.78rem; margin-top:3px; max-width:160px; white-space:normal;">${escapeHtml(c.course_name)}</div></th>`).join('')}
+            <th>إجمالي تنفيذ القسم</th>
+          </tr>`;
+
+        const rowLookup = new Map(REP.coreDeptRows.map(r => [`${r.department}__${r.courseKey}`, r]));
+        body.innerHTML = deptsToShow.map(deptName => {
+          const hc = REP.activeCountByDept.get(deptName) || 0;
+          let deptDoneCourses = 0, deptTotalSes = 0, deptTotalAtt = 0;
+          const cells = filteredCourses.map(c => {
+            const key = c.course_code !== '-' ? c.course_code : c.course_name;
+            const r = rowLookup.get(`${deptName}__${key}`);
+            if (r && r.executed) {
+              deptDoneCourses++;
+              deptTotalSes += r.sessionsCount;
+              deptTotalAtt += r.attendances;
+              return `<td>
+                <button type="button" class="matrix-cell-btn" data-core-course="${escapeHtml(key)}" data-core-dept="${escapeHtml(deptName)}" title="اضغط للتفاصيل">
+                  <strong style="font-size:0.84rem;">${r.sessionsCount} مرة</strong>
+                  <span style="font-size:0.73rem;">${r.attendances} حضور (${r.uniqueCount} فريد)</span>
+                  ${hc > 0 ? `<span style="font-size:0.7rem; opacity:0.85;">تغطية ${r.coverage}%</span>` : ''}
+                </button>
+              </td>`;
+            }
+            return `<td><span class="matrix-cell-zero">0 (لم يُنفّذ)</span></td>`;
+          }).join('');
+          return `
+            <tr>
+              <td>🏢 ${escapeHtml(deptName)} ${hc ? `<span class="badge badge-gray" style="font-size:0.7rem;">${hc}</span>` : ''}</td>
+              ${cells}
+              <td>
+                <span class="badge ${deptDoneCourses === filteredCourses.length ? 'badge-green' : 'badge-gold'}">${deptDoneCourses} / ${filteredCourses.length} كورس</span>
+                <div style="font-size:0.74rem; color:var(--muted); margin-top:2px;">${deptTotalSes} مرة • ${deptTotalAtt} حضور</div>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+    }
+
+    function exportCoreDeptsExcel() {
+      if (typeof XLSX === 'undefined') return showToast('مكتبة Excel غير محملة.', 'error');
+      if (!REP.coreCoursesList.length) return showToast('لا توجد تدريبات أساسية للتصدير.', 'error');
+
+      const wb = XLSX.utils.book_new();
+      // Sheet 1: Detailed Core x Department
+      const detRows = [
+        ['متابعة التدريبات الأساسية (كل الأقسام) حسب كل قسم'],
+        ['الفترة الزمنية', `${REP.summary?.from || ''} إلى ${REP.summary?.to || ''}`],
+        [],
+        ['كود الدورة', 'اسم التدريب الأساسي', 'القسم', 'الحالة', 'اتعمل كام مرة (الجلسات)', 'إجمالي الحضور', 'الموظفون الفريدون', 'قوة القسم', 'نسبة التغطية %', 'ساعات التدريب', 'آخر تنفيذ'],
+        ...REP.coreDeptRows.map(r => [
+          r.course_code, r.course_name, r.department, r.executed ? 'نُفّذ' : 'لم يُنفّذ',
+          r.sessionsCount, r.attendances, r.uniqueCount, r.headcount, `${r.coverage}%`, r.hours, r.lastDate || '-'
+        ])
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detRows), 'Core_By_Department');
+
+      // Sheet 2: Matrix (Departments x Core Courses)
+      const rowLookup = new Map(REP.coreDeptRows.map(r => [`${r.department}__${r.courseKey}`, r]));
+      const matrixHeader = ['القسم', ...REP.coreCoursesList.map(c => `${c.course_code} - ${c.course_name}`)];
+      const matrixRows = [
+        ['مصفوفة متابعة التدريبات الأساسية (مرات التنفيذ / عدد الحضور)'],
+        [],
+        matrixHeader,
+        ...REP.allKnownDepts.map(dep => [
+          dep,
+          ...REP.coreCoursesList.map(c => {
+            const key = c.course_code !== '-' ? c.course_code : c.course_name;
+            const r = rowLookup.get(`${dep}__${key}`);
+            return r && r.executed ? `${r.sessionsCount} مرة | ${r.attendances} حضور (${r.uniqueCount} فريد)` : '0 (لم يُنفّذ)';
+          })
+        ])
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(matrixRows), 'Core_Matrix');
+
+      XLSX.writeFile(wb, `Core_Trainings_By_Department_${todayISO()}.xlsx`);
+      showToast('تم تصدير تقرير التدريبات الأساسية حسب الأقسام ✅', 'success');
     }
 
     // ================= التاب 2: النظرة العامة + الرسوم =================
@@ -1737,17 +2185,64 @@
       document.getElementById('detailModal').classList.add('open');
     }
 
-    function openCourseModal(key) {
+    function openCourseModal(key, filterDept = '') {
       const c = REP.courseRows.find(x => (x.course_code !== '-' ? x.course_code : x.course_name) === key);
       if (!c) return;
-      const sesHtml = c.sessions.map((s, idx) => {
-        const att = (s.attendees || []).filter(a => isCompleted(a.status));
+
+      const bdList = c.deptBreakdown || [];
+      const activeBd = filterDept ? bdList.find(b => b.department === filterDept) : null;
+      const sessionsToShow = activeBd ? activeBd.sessions : c.sessions;
+
+      const deptTableHtml = bdList.length > 0 ? `
+        <div style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <strong style="color:var(--primary);">🏢 تفصيل التنفيذ والحضور حسب كل قسم (${bdList.length} قسم):</strong>
+            ${filterDept ? `<button type="button" class="btn btn-outline btn-xs" id="btnShowAllModalDepts">عرض كل الأقسام</button>` : ''}
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>القسم</th>
+                  <th>اتعمل كام مرة</th>
+                  <th>إجمالي الحضور</th>
+                  <th>الموظفون الفريدون</th>
+                  <th>نسبة التغطية</th>
+                  <th>الساعات</th>
+                  <th>تصفية</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${bdList.map(bd => `
+                  <tr style="${filterDept === bd.department ? 'background:#fdf4e3;' : ''}">
+                    <td><strong>${escapeHtml(bd.department)}</strong></td>
+                    <td><span class="badge badge-gold">${bd.sessionsCount} مرة</span></td>
+                    <td><span class="badge badge-info">${bd.attendances} حضور</span></td>
+                    <td><span class="badge badge-green">${bd.uniqueCount} موظف</span></td>
+                    <td>${bd.headcount > 0 ? `<strong>${bd.coverage}%</strong> <small style="color:var(--muted);">(${bd.uniqueCount}/${bd.headcount})</small>` : '—'}</td>
+                    <td><strong>${bd.hours} س</strong></td>
+                    <td><button type="button" class="btn btn-outline btn-xs modal-dept-filter-btn" data-md-dept="${escapeHtml(bd.department)}">${filterDept === bd.department ? '✔️ محدد' : 'عرض جلساته'}</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>` : '';
+
+      const sesHtml = sessionsToShow.map((s, idx) => {
+        const att = (s.attendees || []).filter(a => {
+          if (!isCompleted(a.status)) return false;
+          if (!filterDept) return true;
+          const id = String(a.employee_id || '').trim();
+          const empDept = REP.empById.get(id)?.department || a.department || s.department;
+          return empDept === filterDept || s.department === filterDept;
+        });
         return `
           <div style="border:1px solid var(--border); border-radius:11px; padding:12px; margin-bottom:10px; background:#fafcff;">
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
               <div>
                 <strong>#${idx + 1}</strong>
                 <span class="badge badge-navy mono">${escapeHtml(s.session_code)}</span>
+                <span class="badge badge-gold" style="margin-right:4px;">🏢 ${escapeHtml(s.department)}</span>
                 <strong style="margin-right:6px;">📅 ${escapeHtml(s.session_date)}</strong>
                 <span style="margin-right:6px; color:var(--muted);">👨‍🏫 ${escapeHtml(s.trainer_name || '-')}</span>
                 <span style="margin-right:6px; color:var(--muted);" class="mono">⏰ ${escapeHtml(s.start_time || '')} - ${escapeHtml(s.end_time || '')}</span>
@@ -1764,14 +2259,28 @@
           </div>`;
       }).join('');
 
-      openModal(`📚 ${c.course_name} (${c.course_code})`, `
+      const titleSuffix = filterDept ? ` — قسم ${filterDept}` : '';
+      const bannerSes = activeBd ? activeBd.sessionsCount : c.sessionsCount;
+      const bannerAtt = activeBd ? activeBd.attendances : c.attendances;
+      const bannerUnq = activeBd ? activeBd.uniqueCount : c.uniqueCount;
+      const bannerHrs = activeBd ? activeBd.hours : c.hours;
+
+      openModal(`📚 ${c.course_name} (${c.course_code})${titleSuffix}`, `
         <div class="modal-banner">
-          <div><strong>🎯 اتعملت كام مرة:</strong> ${c.sessionsCount} جلسة</div>
-          <div><strong>👥 إجمالي الحضور:</strong> ${c.attendances} مشاركة</div>
-          <div><strong>🪪 الموظفون الفريدون:</strong> ${c.uniqueCount} موظف</div>
-          <div><strong>⏰ إجمالي الساعات:</strong> ${c.hours} ساعة</div>
+          <div><strong>🎯 اتعملت كام مرة:</strong> ${bannerSes} جلسة</div>
+          <div><strong>👥 إجمالي الحضور:</strong> ${bannerAtt} مشاركة</div>
+          <div><strong>🪪 الموظفون الفريدون:</strong> ${bannerUnq} موظف</div>
+          <div><strong>⏰ إجمالي الساعات:</strong> ${bannerHrs} ساعة</div>
         </div>
-        ${sesHtml}`);
+        ${deptTableHtml}
+        <div style="font-weight:800; color:var(--primary); margin-bottom:8px;">📋 الجلسات المسجلة (${sessionsToShow.length}):</div>
+        ${sesHtml || '<div class="empty-state">لا توجد جلسات مسجلة.</div>'}`);
+
+      // تفعيل أزرار التصفية داخل النافذة المنبثقة
+      document.getElementById('btnShowAllModalDepts')?.addEventListener('click', () => openCourseModal(key, ''));
+      document.querySelectorAll('.modal-dept-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => openCourseModal(key, btn.dataset.mdDept));
+      });
     }
 
     function openTrainerModal(trainerName) {
@@ -1878,8 +2387,16 @@
         ...REP.sessions.map(s => [s.session_code, s.session_date, s.department, s.course_code, s.course_name || s.course_code, s.trainer_name, s.start_time, s.end_time, calcHours(s), (s.attendees || []).filter(a => isCompleted(a.status)).length, s.createdByName || '-'])
       ]), 'Sessions_Detail');
 
+      // 7. Core_By_Department (تفصيل التدريبات الأساسية لكل قسم)
+      if (REP.coreDeptRows.length) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+          ['كود الدورة', 'اسم التدريب الأساسي', 'القسم', 'الحالة', 'اتعمل كام مرة (الجلسات)', 'إجمالي الحضور', 'الموظفون الفريدون', 'قوة القسم', 'نسبة التغطية %', 'ساعات التدريب', 'آخر تنفيذ'],
+          ...REP.coreDeptRows.map(r => [r.course_code, r.course_name, r.department, r.executed ? 'نُفّذ' : 'لم يُنفّذ', r.sessionsCount, r.attendances, r.uniqueCount, r.headcount, `${r.coverage}%`, r.hours, r.lastDate || '-'])
+        ]), 'Core_By_Department');
+      }
+
       XLSX.writeFile(wb, `On_Job_Comprehensive_Report_${todayISO()}.xlsx`);
-      showToast('تم تصدير التقرير الشامل (6 أوراق عمل) ✅', 'success');
+      showToast(`تم تصدير التقرير الشامل (${REP.coreDeptRows.length ? 7 : 6} أوراق عمل) ✅`, 'success');
     }
 
     function exportDeptsExcel() {
@@ -1952,12 +2469,36 @@
 
       // تاب الدورات
       document.getElementById('courseSearchInput').addEventListener('input', debounce(renderCoursesTab, 100));
+      document.getElementById('courseScopeFilter').addEventListener('change', renderCoursesTab);
       document.getElementById('courseSortSelect').addEventListener('change', renderCoursesTab);
       document.getElementById('chkIncludeZeroCourses').addEventListener('change', renderCoursesTab);
       document.getElementById('repCoursesBody').addEventListener('click', (e) => {
-        const key = e.target.dataset?.courseKey;
-        if (key) openCourseModal(key);
+        const btn = e.target.closest('[data-course-key]');
+        if (!btn) return;
+        openCourseModal(btn.dataset.courseKey, btn.dataset.courseDept || '');
       });
+
+      // تاب متابعة التدريبات الأساسية حسب الأقسام
+      document.querySelectorAll('#coreViewSwitch button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#coreViewSwitch button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          REP.coreViewMode = btn.dataset.view;
+          renderCoreDeptsTab();
+        });
+      });
+      document.getElementById('coreCourseFilterSelect').addEventListener('change', renderCoreDeptsTab);
+      document.getElementById('coreDeptFilterSelect').addEventListener('change', renderCoreDeptsTab);
+      document.getElementById('coreStatusFilterSelect').addEventListener('change', renderCoreDeptsTab);
+      document.getElementById('btnExportCoreExcel').addEventListener('click', exportCoreDeptsExcel);
+
+      const handleCoreDrilldown = (e) => {
+        const btn = e.target.closest('[data-core-course]');
+        if (!btn) return;
+        openCourseModal(btn.dataset.coreCourse, btn.dataset.coreDept || '');
+      };
+      document.getElementById('repCoreDeptsBody').addEventListener('click', handleCoreDrilldown);
+      document.getElementById('repCoreMatrixBody').addEventListener('click', handleCoreDrilldown);
 
       // تاب المدربين
       document.getElementById('trainerSearchInput').addEventListener('input', debounce(renderTrainersTab, 100));
