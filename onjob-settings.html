@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إعدادات On-Job (للأدمن فقط)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230B2A6B'/><text x='50%' y='66%' font-size='48' text-anchor='middle' fill='%23D89A2B' font-family='Arial' font-weight='bold'>LD</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+:root {
+  --primary: #0B2A6B;
+  --primary-dark: #071d4d;
+  --primary-light: #e8eef9;
+  --accent: #D89A2B;
+  --accent-light: #fdf4e3;
+  --bg: #f3f6fb;
+  --card: #ffffff;
+  --text: #152238;
+  --muted: #60708a;
+  --border: #dce4f0;
+  --success: #0f8a5f;
+  --success-bg: #e7f7f0;
+  --danger: #c62828;
+  --danger-bg: #fdecec;
+  --radius: 14px;
+  --shadow: 0 6px 20px rgba(11, 42, 107, 0.07);
+  --font-size-base: 15px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+body.compact { --font-size-base: 13.5px; }
+body.compact .card { padding: 14px; }
+body.compact td, body.compact th { padding: 7px 10px; }
+
+.topbar {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  box-shadow: 0 4px 16px rgba(7, 29, 77, 0.22);
+  border-bottom: 3px solid var(--accent);
+}
+.topbar-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.brand-wrap { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+.brand-logo {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: rgba(255,255,255,0.14);
+  border: 1.5px solid rgba(216,154,43,0.7);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 17px; color: var(--accent);
+  overflow: hidden; flex-shrink: 0;
+}
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 2px; }
+.brand-title { font-size: 1.06rem; font-weight: 800; line-height: 1.25; }
+.brand-sub { font-size: 0.77rem; opacity: 0.85; color: #e2e8f5; }
+.nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.nav-link {
+  color: rgba(255,255,255,0.88); text-decoration: none;
+  padding: 8px 13px; border-radius: 10px; font-weight: 700; font-size: 0.88rem;
+  transition: all 0.16s ease; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.nav-link:hover { background: rgba(255,255,255,0.14); color: #fff; }
+.nav-link.active { background: var(--accent); color: #0b1b3a; box-shadow: 0 3px 10px rgba(216,154,43,0.35); }
+.nav-link.admin-only-link { border: 1px dashed rgba(216,154,43,0.75); }
+.user-menu { display: flex; align-items: center; gap: 8px; }
+.user-pill {
+  background: rgba(255,255,255,0.12); padding: 6px 12px; border-radius: 999px;
+  font-size: 0.82rem; display: flex; align-items: center; gap: 8px;
+}
+.role-badge { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
+.role-badge.admin { background: var(--accent); color: #0b1b3a; }
+.role-badge.staff { background: rgba(255,255,255,0.22); color: #fff; }
+
+.container { max-width: 1440px; margin: 0 auto; padding: 20px 20px 52px; }
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+}
+.page-header h1 { font-size: 1.42rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+.page-header p { color: var(--muted); font-size: 0.89rem; }
+
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px;
+  box-shadow: var(--shadow); margin-bottom: 16px;
+}
+.card-title {
+  font-size: 1.03rem; font-weight: 800; color: var(--primary);
+  margin-bottom: 13px; padding-bottom: 9px;
+  border-bottom: 1.5px solid var(--primary-light);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.split-main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
+
+.kpi-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 15px 17px; box-shadow: var(--shadow); border-right: 4px solid var(--primary);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.kpi-card.gold { border-right-color: var(--accent); }
+.kpi-card.green { border-right-color: var(--success); }
+.kpi-label { font-size: 0.81rem; color: var(--muted); font-weight: 700; }
+.kpi-val { font-size: 1.65rem; font-weight: 800; color: var(--primary); line-height: 1.2; }
+.kpi-sub { font-size: 0.77rem; color: var(--muted); }
+
+.form-group { margin-bottom: 12px; }
+.form-label {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-weight: 700; font-size: 0.86rem; color: var(--text); margin-bottom: 5px;
+}
+input[type="text"], input[type="email"], input[type="password"], input[type="number"],
+input[type="date"], input[type="time"], input[type="search"], input[type="color"],
+select, textarea {
+  width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+  font-family: inherit; font-size: 0.92rem; color: var(--text); background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(11, 42, 107, 0.12);
+}
+input[readonly], input:disabled, select:disabled { background: #f1f5fb; color: #4b5d78; cursor: not-allowed; }
+.hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 15px; border-radius: 10px; border: 1.5px solid transparent;
+  font-family: inherit; font-weight: 700; font-size: 0.89rem; cursor: pointer;
+  transition: all 0.15s ease; text-decoration: none; white-space: nowrap;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+.btn-gold { background: var(--accent); color: #0b1b3a; }
+.btn-gold:hover:not(:disabled) { filter: brightness(0.95); }
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover:not(:disabled) { filter: brightness(0.94); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { filter: brightness(0.93); }
+.btn-outline { background: #fff; color: var(--primary); border-color: var(--border); }
+.btn-outline:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+.btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,0.3); }
+.btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.15); }
+.btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 8px; }
+.btn-xs { padding: 4px 8px; font-size: 0.76rem; border-radius: 6px; }
+.btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+  border-radius: 999px; font-size: 0.77rem; font-weight: 700;
+}
+.badge-navy { background: var(--primary-light); color: var(--primary); }
+.badge-gold { background: var(--accent-light); color: #8c5a00; }
+.badge-green { background: var(--success-bg); color: var(--success); }
+.badge-red { background: var(--danger-bg); color: var(--danger); }
+.badge-gray { background: #eef2f7; color: #4a5a70; }
+
+.preset-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.preset-btn {
+  padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--border);
+  background: #fff; color: var(--text); font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+}
+.preset-btn:hover, .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+.code-preview-box {
+  background: linear-gradient(135deg, var(--primary-light), #fff);
+  border: 1.5px dashed var(--primary); border-radius: 12px; padding: 11px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 13px;
+}
+.code-preview-value {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 1.25rem; font-weight: 800; color: var(--primary); letter-spacing: 1px; direction: ltr;
+}
+
+.picker-tabs { display: flex; gap: 6px; border-bottom: 1.5px solid var(--border); padding-bottom: 9px; margin-bottom: 11px; flex-wrap: wrap; }
+.picker-tab {
+  padding: 6px 12px; border-radius: 8px; border: none; background: #edf2f9;
+  color: var(--text); font-family: inherit; font-weight: 700; font-size: 0.84rem; cursor: pointer;
+}
+.picker-tab.active { background: var(--primary); color: #fff; }
+
+.emp-list { max-height: 360px; overflow-y: auto; border: 1.5px solid var(--border); border-radius: 10px; background: #fafcff; }
+.emp-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px; border-bottom: 1px solid #edf2f7; cursor: pointer;
+}
+.emp-item:hover { background: var(--primary-light); }
+.emp-item.selected { background: #e2f5ec; }
+.emp-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--success); cursor: pointer; }
+
+.selected-chips {
+  display: flex; flex-wrap: wrap; gap: 6px; max-height: 130px; overflow-y: auto;
+  padding: 8px; background: #f8fafd; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px;
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; background: var(--primary);
+  color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+}
+.chip button {
+  background: rgba(255,255,255,0.22); border: none; color: #fff; width: 18px; height: 18px;
+  border-radius: 50%; cursor: pointer; font-weight: 800; line-height: 1;
+}
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+th {
+  background: var(--primary-light); color: var(--primary); font-weight: 800;
+  text-align: right; padding: 10px 12px; border-bottom: 2px solid #cbd7eb; white-space: nowrap;
+}
+td { padding: 9px 12px; border-bottom: 1px solid #edf1f7; vertical-align: middle; }
+tr:hover td { background: #f8fbff; }
+.mono { font-family: 'Consolas', 'Courier New', monospace; direction: ltr; display: inline-block; }
+
+.subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.subtab-btn {
+  padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--border);
+  background: #fff; color: var(--text); font-family: inherit; font-weight: 700; font-size: 0.87rem; cursor: pointer;
+}
+.subtab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.subtab-panel { display: none; }
+.subtab-panel.active { display: block; }
+
+.chart-box { position: relative; height: 300px; width: 100%; }
+.dropzone {
+  border: 2px dashed var(--primary); border-radius: 14px; padding: 26px;
+  text-align: center; background: var(--primary-light); cursor: pointer; transition: all 0.2s;
+}
+.dropzone:hover, .dropzone.dragover { background: #dbe6fa; border-color: var(--accent); }
+
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(10, 22, 48, 0.55);
+  display: none; align-items: center; justify-content: center; z-index: 1200; padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-box {
+  background: #fff; border-radius: 16px; max-width: 780px; width: 100%;
+  max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1.5px solid var(--border);
+}
+
+.toast-stack { position: fixed; bottom: 20px; left: 20px; z-index: 1500; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--primary); color: #fff; padding: 10px 16px; border-radius: 10px;
+  font-weight: 700; font-size: 0.87rem; box-shadow: 0 10px 26px rgba(0,0,0,0.22);
+  border-right: 4px solid var(--accent);
+}
+.toast.success { background: var(--success); border-right-color: #b7f5d8; }
+.toast.error { background: var(--danger); border-right-color: #ffcdd2; }
+
+.site-footer {
+  text-align: center; padding: 16px; color: var(--muted); font-size: 0.82rem;
+  border-top: 1px solid var(--border); background: #fff; margin-top: 28px;
+}
+.empty-state { text-align: center; padding: 28px 16px; color: var(--muted); }
+
+@media (max-width: 1080px) {
+  .split-main { grid-template-columns: 1fr; }
+  .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+  .topbar-inner { padding: 10px 12px; }
+  .container { padding: 14px 12px 36px; }
+}
+@media print {
+  .topbar, .no-print, .preset-bar, .toast-stack { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+  .container { max-width: 100%; padding: 0; }
+}
+  </style>
+</head>
+<body>
+  <div id="appHeader"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>⚙️ إعدادات On-Job ورفع الملفات </h1>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btnSaveAllSettings" class="btn btn-success">💾 حفظ جميع الإعدادات</button>
+      </div>
+    </div>
+
+    <div class="subtabs" id="settingsSubtabs">
+      <button type="button" class="subtab-btn active" data-tab="stImportSync">📤 رفع Excel ومزامنة الموظفين</button>
+      <button type="button" class="subtab-btn" data-tab="stTrainers">👨‍🏫 المدربون وربطهم بالأقسام</button>
+      <button type="button" class="subtab-btn" data-tab="stDepts">🏢 الأقسام وأكوادها</button>
+      <button type="button" class="subtab-btn" data-tab="stCode">🔢 كود الجلسة والأوقات</button>
+      <button type="button" class="subtab-btn" data-tab="stBrand">🎨 الهوية والمظهر</button>
+      <button type="button" class="subtab-btn" data-tab="stBackup">💾 التصدير والنسخ الاحتياطي</button>
+    </div>
+
+    <!-- 1. رفع Excel ومزامنة موظفي النظام الأساسي -->
+    <section id="stImportSync" class="card subtab-panel active">
+      <div class="card-title">
+        <span>🔗 حالة الموظفين المقروءين تلقائياً من النظام الأساسي </span>
+        <div class="btn-row">
+          <button type="button" id="btnSyncMainEmps" class="btn btn-primary btn-sm">🔄 تحديث الموظفين الآن</button>
+          <button type="button" id="btnSyncDeptsFromEmps" class="btn btn-gold btn-sm">🏢 سحب الأقسام من الموظفين</button>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="kpi-card">
+          <span class="kpi-label">إجمالي الموظفين (الكل)</span>
+          <span id="empTotalVal" class="kpi-val">0</span>
+          <span class="kpi-sub">يشمل النشطين والمستقيلين للحفاظ على السجل</span>
+        </div>
+        <div class="kpi-card green">
+          <span class="kpi-label">نشط (Active) / مستقيل (Left)</span>
+          <span id="empSplitVal" class="kpi-val" style="font-size:1.3rem;">0 / 0</span>
+          <span class="kpi-sub">قراءة تلقائية بدون كلمات مرور</span>
+        </div>
+        <div class="kpi-card gold">
+          <span class="kpi-label">آخر مزامنة (كاش محلي)</span>
+          <span id="empLastSyncVal" style="font-weight:800; color:var(--primary); font-size:0.93rem;">—</span>
+        </div>
+      </div>
+
+      <hr style="margin:18px 0; border:none; border-top:1.5px solid var(--border);" />
+
+      <div class="card-title">
+        <span>📤 رفع واستيراد ملفات Excel لـ On-Job (للأدمن فقط)</span>
+        <button type="button" id="btnAdminDownloadTemplate" class="btn btn-outline btn-sm">📥 تحميل قالب Excel جاهز</button>
+      </div>
+      <p class="hint" style="margin-bottom:12px;">ارفع ملف <code>On Job Records Templet.xlsx</code> لاستيراد <strong>الدورات (Courses)</strong> و<strong>الجلسات والحضور السابق (Sessions / Enrollments)</strong> إلى قاعدة تخزين On-Job المستقلة.</p>
+
+      <div id="adminExcelDropzone" class="dropzone">
+        <div style="font-size:2rem; margin-bottom:6px;">📂</div>
+        <div style="font-weight:800; color:var(--primary); margin-bottom:4px;">اسحب وأفلت ملف Excel هنا أو اضغط للاختيار</div>
+        <div style="font-size:0.83rem; color:var(--muted);">يدعم أوراق: Courses, Sessions, Enrollments (.xlsx / .xls)</div>
+        <input type="file" id="adminExcelFileInput" accept=".xlsx,.xls" style="display:none;" />
+      </div>
+      <div id="adminImportResultBox" style="display:none; margin-top:14px; padding:12px 16px; border-radius:10px; background:var(--success-bg); color:var(--success); font-weight:700;"></div>
+    </section>
+
+    <!-- 2. المدربون -->
+    <section id="stTrainers" class="card subtab-panel">
+      <div class="card-title"><span>👨‍🏫 إدارة المدربين وربط كل مدرب بقسمه</span><span id="trainersCountBadge" class="badge badge-navy">0 مدرب</span></div>
+      <div class="grid-3" style="background:var(--primary-light); padding:14px; border-radius:12px; margin-bottom:16px;">
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" for="newTrainerName">اسم المدرب</label><input type="text" id="newTrainerName" placeholder="مثال: ناجي كمال" /></div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" for="newTrainerDept">القسم التابع له</label><select id="newTrainerDept"></select></div>
+        <div class="form-group" style="margin-bottom:0; display:flex; align-items:flex-end;"><button type="button" id="btnAddTrainer" class="btn btn-primary" style="width:100%;">➕ إضافة مدرب للقسم</button></div>
+      </div>
+      <div class="form-group" style="max-width:320px;"><select id="filterTrainersDept"></select></div>
+      <div class="table-wrap"><table><thead><tr><th>اسم المدرب</th><th>القسم</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="trainersTableBody"></tbody></table></div>
+    </section>
+
+    <!-- 3. الأقسام -->
+    <section id="stDepts" class="card subtab-panel">
+      <div class="card-title"><span>🏢 الأقسام وأكوادها الفريدة</span><button type="button" id="btnSyncDeptsFromEmps2" class="btn btn-gold btn-sm">🔄 مزامنة الأقسام من موظفي النظام الأساسي</button></div>
+      <div class="grid-4" style="background:var(--primary-light); padding:14px; border-radius:12px; margin-bottom:16px;">
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" for="newDeptName">اسم القسم</label><input type="text" id="newDeptName" placeholder="مثال: النشاط الرياضي" /></div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" for="newDeptCode">كود القسم الفريد</label><input type="text" id="newDeptCode" placeholder="REC" maxlength="6" style="direction:ltr; text-transform:uppercase;" /></div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" for="newDeptLocation">المكان الافتراضي</label><input type="text" id="newDeptLocation" /></div>
+        <div class="form-group" style="margin-bottom:0; display:flex; align-items:flex-end;"><button type="button" id="btnAddDept" class="btn btn-primary" style="width:100%;">➕ إضافة قسم</button></div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>اسم القسم</th><th>كود القسم</th><th>المكان الافتراضي</th><th>المدربون</th><th>إجراءات</th></tr></thead><tbody id="deptsTableBody"></tbody></table></div>
+    </section>
+
+    <!-- 4. كود الجلسة والأوقات -->
+    <section id="stCode" class="card subtab-panel">
+      <div class="card-title"><span>🔢 صيغة كود الجلسة وربط الأوقات</span></div>
+      <div class="code-preview-box">
+        <div><div style="font-size:0.8rem; color:var(--muted); font-weight:700;">معاينة حية (مثال REC)</div><div id="settingsCodeLivePreview" class="code-preview-value">REC20261222001</div></div>
+        <span class="badge badge-green">بدون فواصل — عدّاد ذري</span>
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label class="form-label" for="cfgCodePattern">ترتيب الكود</label><select id="cfgCodePattern"><option value="DEPT_DATE_SEQ">كود القسم + التاريخ + التسلسل</option><option value="DATE_DEPT_SEQ">التاريخ + كود القسم + التسلسل</option><option value="DATE_SEQ">التاريخ + التسلسل فقط</option></select></div>
+        <div class="form-group"><label class="form-label" for="cfgDateFormat">صيغة التاريخ</label><select id="cfgDateFormat"><option value="YYYYMMDD">YYYYMMDD</option><option value="YYMMDD">YYMMDD</option></select></div>
+        <div class="form-group"><label class="form-label" for="cfgSeqDigits">خانات التسلسل</label><input type="number" id="cfgSeqDigits" min="2" max="5" value="3" /></div>
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label class="form-label" for="cfgSeparator">الفاصل (فارغ = بدون)</label><input type="text" id="cfgSeparator" maxlength="2" style="direction:ltr;" /></div>
+        <div class="form-group"><label class="form-label" for="cfgGlobalPrefix">بادئة عامة</label><input type="text" id="cfgGlobalPrefix" maxlength="6" style="direction:ltr;" /></div>
+        <div class="form-group"><label class="form-label" for="cfgDefaultCapacity">السعة الافتراضية</label><input type="number" id="cfgDefaultCapacity" min="1" value="50" /></div>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;"><input type="checkbox" id="cfgLockAutoTimes" /> قفل start_time و end_time تلقائياً بالدورة</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;"><input type="checkbox" id="cfgAllowUnlock" /> إظهار زر فتح الوقت عند الضرورة</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;"><input type="checkbox" id="cfgAllowManualCode" /> السماح بكود جلسة يدوي اختياري</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;"><input type="checkbox" id="cfgSyncOnCourseEdit" /> مزامنة الأوقات تلقائياً عند تعديل دورة</label>
+      </div>
+    </section>
+
+    <!-- 5. الهوية -->
+    <section id="stBrand" class="card subtab-panel">
+      <div class="card-title"><span>🎨 الهوية البصرية والألوان والشعار</span></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="cfgSiteTitle">عنوان الموقع</label><input type="text" id="cfgSiteTitle" /></div>
+        <div class="form-group"><label class="form-label" for="cfgSiteSubtitle">العنوان الفرعي</label><input type="text" id="cfgSiteSubtitle" /></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="cfgFooterText">نص حقوق النشر</label><input type="text" id="cfgFooterText" /></div>
+      <div class="grid-4">
+        <div class="form-group"><label class="form-label" for="cfgPrimaryColor">اللون الرئيسي</label><input type="color" id="cfgPrimaryColor" value="#0B2A6B" style="height:44px; padding:4px;" /></div>
+        <div class="form-group"><label class="form-label" for="cfgAccentColor">اللون الثانوي</label><input type="color" id="cfgAccentColor" value="#D89A2B" style="height:44px; padding:4px;" /></div>
+        <div class="form-group"><label class="form-label" for="cfgFontSize">حجم الخط (px)</label><input type="number" id="cfgFontSize" min="12" max="18" value="15" /></div>
+        <div class="form-group" style="display:flex; align-items:flex-end;"><label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;"><input type="checkbox" id="cfgCompactMode" /> الوضع المضغوط</label></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="cfgLogoUpload">رفع شعار مخصص</label>
+        <div class="btn-row"><input type="file" id="cfgLogoUpload" accept="image/*" style="max-width:320px;" /><button type="button" id="btnClearLogo" class="btn btn-outline btn-sm">🗑️ إزالة الشعار</button></div>
+      </div>
+    </section>
+
+    <!-- 6. النسخ الاحتياطي -->
+    <section id="stBackup" class="card subtab-panel">
+      <div class="card-title"><span>💾 إعدادات تصدير Excel والنسخ الاحتياطي</span></div>
+      <div class="grid-4">
+        <div class="form-group"><label class="form-label" for="cfgSheetCourses">ورقة الدورات</label><input type="text" id="cfgSheetCourses" value="Courses" style="direction:ltr;" /></div>
+        <div class="form-group"><label class="form-label" for="cfgSheetSessions">ورقة الجلسات</label><input type="text" id="cfgSheetSessions" value="Sessions" style="direction:ltr;" /></div>
+        <div class="form-group"><label class="form-label" for="cfgSheetEnrollments">ورقة الحضور</label><input type="text" id="cfgSheetEnrollments" value="Enrollments" style="direction:ltr;" /></div>
+        <div class="form-group"><label class="form-label" for="cfgSheetEmployees">ورقة الموظفين</label><input type="text" id="cfgSheetEmployees" value="employees" style="direction:ltr;" /></div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer; margin-bottom:16px;"><input type="checkbox" id="cfgExportVlookup" /> تضمين معادلات VLOOKUP داخل Excel المصدّر</label>
+      <div class="grid-3">
+        <button type="button" id="btnSeedInitial" class="btn btn-gold">🌱 تهيئة الدورات والإعدادات الأولية</button>
+        <button type="button" id="btnExportBackupJson" class="btn btn-primary">⬇️ تحميل نسخة احتياطية (JSON)</button>
+        <label class="btn btn-outline" style="cursor:pointer;">⬆️ استعادة نسخة احتياطية (JSON)<input type="file" id="importBackupJson" accept=".json" style="display:none;" /></label>
+      </div>
+    </section>
+  </main>
+
+  <div id="appFooter"></div>
+
+  <script type="module">
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+    import { doc, getDoc, setDoc, collection, getDocs, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+    import {
+      auth, db, ensureOnJobStorageSession, getMainUserProfile,
+      getAllEmployeesIncludingLeft, getEmployeesSyncMeta, logoutAll
+    } from "./onjob-config.js";
+
+
+    const CACHE_TTL_MS = 6 * 3600 * 1000;
+    const CACHE_KEYS = {
+      settings: 'ojt_v6_settings',
+      settingsTs: 'ojt_v6_settings_ts',
+      courses: 'ojt_v6_courses',
+      coursesTs: 'ojt_v6_courses_ts',
+      dirtyTs: 'ojt_sessions_dirty_ts'
+    };
+
+    const DEFAULT_SETTINGS = {
+      siteTitle: 'نظام تسجيل تدريبات On-Job',
+      siteSubtitle: 'Long Beach Resort Hurghada — L&D',
+      footerText: '© 2026 Mina Gamal L&D — جميع الحقوق محفوظة',
+      logoDataUrl: '',
+      primaryColor: '#0B2A6B',
+      accentColor: '#D89A2B',
+      fontSize: 15,
+      compactMode: false,
+      sessionCode: { pattern: 'DEPT_DATE_SEQ', dateFormat: 'YYYYMMDD', seqDigits: 3, separator: '', globalPrefix: '', allowManualCode: false },
+      timeLinking: { lockAutoTimes: true, allowUnlockToggle: true, syncOnCourseEdit: true },
+      departments: [
+        { name: 'النشاط الرياضي', code: 'REC', defaultLocation: 'Pool & Beach' },
+        { name: 'F&B (Rest.)', code: 'FBR', defaultLocation: 'F&B (Rest.)' },
+        { name: 'F&B (Bar)', code: 'FBB', defaultLocation: 'F&B (Bar)' },
+        { name: 'Kitchen', code: 'KIT', defaultLocation: 'Main Kitchen' },
+        { name: 'Housekeeping', code: 'HK', defaultLocation: 'Housekeeping' },
+        { name: 'Front Office', code: 'FO', defaultLocation: 'Front Office' },
+        { name: 'Engineering', code: 'ENG', defaultLocation: 'Engineering' },
+        { name: 'Security', code: 'SEC', defaultLocation: 'Security Office' },
+        { name: 'Admin & HR', code: 'ADM', defaultLocation: 'Admin Building' },
+        { name: 'Finance', code: 'FIN', defaultLocation: 'Finance Office' }
+      ],
+      trainers: [
+        { id: 'tr_1', name: 'ناجي كمال', department: 'النشاط الرياضي', active: true },
+        { id: 'tr_2', name: 'وائل بهجت', department: 'النشاط الرياضي', active: true },
+        { id: 'tr_3', name: 'أحمد محمود', department: 'F&B (Rest.)', active: true }
+      ],
+      categories: ['Service', 'Compliance', 'Safety & Hygiene', 'Leadership', 'Technical', 'SOP'],
+      sessionStatuses: ['Completed', 'Scheduled', 'Cancelled'],
+      enrollmentStatuses: ['Completed', 'Attended', 'Absent'],
+      defaultMaxCapacity: 50,
+      defaultSessionStatus: 'Completed',
+      defaultEnrollmentStatus: 'Completed',
+      excelSheets: { courses: 'Courses', sessions: 'Sessions', enrollments: 'Enrollments', employees: 'employees' },
+      exportVlookupFormulas: false
+    };
+
+    const NAV_ITEMS = [
+      { id: 'mainhome', href: 'index.html', label: '🏠 النظام الرئيسي', adminOnly: false },
+      { id: 'record', href: 'onjob-record.html', label: '⚡ تسجيل On-Job', adminOnly: false },
+      { id: 'records', href: 'onjob-records.html', label: '📋 السجل والتصدير', adminOnly: false },
+      { id: 'reports', href: 'onjob-reports.html', label: '📊 التقارير', adminOnly: false },
+      { id: 'courses', href: 'onjob-courses.html', label: '📚 التدريبات', adminOnly: false },
+      { id: 'settings', href: 'onjob-settings.html', label: '⚙️ الإعدادات', adminOnly: true }
+    ];
+
+    function readJSON(storage, key, fallback = null) {
+      try { const raw = storage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
+    }
+    function writeJSON(storage, key, val) {
+      try { storage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function shiftDateISO(days) {
+      const d = new Date(); d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function getMonthRange(offset = 0) {
+      const now = new Date();
+      const s = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+      const e = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0);
+      const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      return { from: fmt(s), to: fmt(e) };
+    }
+    function getYearRange() {
+      const y = new Date().getFullYear();
+      return { from: `${y}-01-01`, to: `${y}-12-31` };
+    }
+    function calcDurationHours(st, et) {
+      if (!st || !et) return 0.25;
+      const [sh, sm] = String(st).split(':').map(Number);
+      const [eh, em] = String(et).split(':').map(Number);
+      if ([sh, sm, eh, em].some(isNaN)) return 0.25;
+      let diff = (eh * 60 + em) - (sh * 60 + sm);
+      if (diff <= 0) diff += 24 * 60;
+      return Math.round((diff / 60) * 100) / 100;
+    }
+    function getDepartmentCode(settings, deptName) {
+      const found = (settings?.departments || []).find(d => d.name === deptName);
+      if (found && found.code) return found.code.toUpperCase();
+      const clean = String(deptName || 'GEN').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3);
+      return clean || 'GEN';
+    }
+    function formatSessionCode(deptCode, dateStr, seqNum, cfg = {}) {
+      const cleanDate = String(dateStr || todayISO()).replace(/-/g, '');
+      const datePart = (cfg.dateFormat || 'YYYYMMDD') === 'YYMMDD' ? cleanDate.slice(2) : cleanDate;
+      const seqPart = String(seqNum).padStart(Number(cfg.seqDigits || 3), '0');
+      const sep = cfg.separator || '';
+      const prefix = (cfg.globalPrefix || '').trim();
+      const dCode = (deptCode || 'GEN').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const pattern = cfg.pattern || 'DEPT_DATE_SEQ';
+      const parts = [];
+      if (prefix) parts.push(prefix);
+      if (pattern === 'DATE_DEPT_SEQ') parts.push(datePart, dCode, seqPart);
+      else if (pattern === 'DATE_SEQ') parts.push(datePart, seqPart);
+      else parts.push(dCode, datePart, seqPart);
+      return parts.filter(Boolean).join(sep);
+    }
+    function debounce(fn, wait = 100) {
+      let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); };
+    }
+    function showToast(msg, type = 'info') {
+      let stack = document.getElementById('toastStack');
+      if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'toastStack';
+        stack.className = 'toast-stack';
+        document.body.appendChild(stack);
+      }
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3400);
+    }
+    function mergeSettings(raw) {
+      return {
+        ...DEFAULT_SETTINGS, ...(raw || {}),
+        sessionCode: { ...DEFAULT_SETTINGS.sessionCode, ...(raw?.sessionCode || {}) },
+        timeLinking: { ...DEFAULT_SETTINGS.timeLinking, ...(raw?.timeLinking || {}) },
+        excelSheets: { ...DEFAULT_SETTINGS.excelSheets, ...(raw?.excelSheets || {}) },
+        departments: Array.isArray(raw?.departments) && raw.departments.length ? raw.departments : DEFAULT_SETTINGS.departments,
+        trainers: Array.isArray(raw?.trainers) ? raw.trainers : DEFAULT_SETTINGS.trainers
+      };
+    }
+    function applyTheme(s) {
+      if (!s) return;
+      const root = document.documentElement;
+      if (s.primaryColor) root.style.setProperty('--primary', s.primaryColor);
+      if (s.accentColor) root.style.setProperty('--accent', s.accentColor);
+      if (s.fontSize) root.style.setProperty('--font-size-base', `${s.fontSize}px`);
+      document.body.classList.toggle('compact', Boolean(s.compactMode));
+    }
+    function clearLocalOnJobCaches() {
+      localStorage.removeItem(CACHE_KEYS.settings);
+      localStorage.removeItem(CACHE_KEYS.settingsTs);
+      localStorage.removeItem(CACHE_KEYS.courses);
+      localStorage.removeItem(CACHE_KEYS.coursesTs);
+      localStorage.removeItem('ojt_main_employees_all_v1');
+      localStorage.removeItem('ojt_main_employees_meta_v1');
+      Object.keys(sessionStorage).forEach(k => { if (k.startsWith('ojt_')) sessionStorage.removeItem(k); });
+    }
+
+    async function loadSettingsFast(force = false) {
+      const cached = readJSON(localStorage, CACHE_KEYS.settings);
+      const ts = Number(localStorage.getItem(CACHE_KEYS.settingsTs) || 0);
+      if (!force && cached && Date.now() - ts < CACHE_TTL_MS) return mergeSettings(cached);
+      await ensureOnJobStorageSession();
+      const snap = await getDoc(doc(db, 'config', 'app_settings'));
+      const merged = mergeSettings(snap.exists() ? snap.data() : null);
+      writeJSON(localStorage, CACHE_KEYS.settings, merged);
+      localStorage.setItem(CACHE_KEYS.settingsTs, String(Date.now()));
+      return merged;
+    }
+
+    async function loadCoursesFast(force = false, fallbackSeed = []) {
+      const cached = readJSON(localStorage, CACHE_KEYS.courses);
+      const ts = Number(localStorage.getItem(CACHE_KEYS.coursesTs) || 0);
+      if (!force && Array.isArray(cached) && cached.length && Date.now() - ts < CACHE_TTL_MS) return cached;
+      await ensureOnJobStorageSession();
+      const snap = await getDoc(doc(db, 'config', 'courses_catalog'));
+      const list = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : fallbackSeed;
+      writeJSON(localStorage, CACHE_KEYS.courses, list);
+      localStorage.setItem(CACHE_KEYS.coursesTs, String(Date.now()));
+      return list;
+    }
+
+    function renderAppShell({ user, isAdmin, settings, activeNav }) {
+      applyTheme(settings);
+      const headerMount = document.getElementById('appHeader');
+      if (headerMount) {
+        const safeLogo = /^data:image\/|^https?:\/\//i.test(settings.logoDataUrl || '') ? settings.logoDataUrl : '';
+        const logoHtml = safeLogo ? `<img src="${escapeHtml(safeLogo)}" alt="Logo" />` : `<span>L&amp;D</span>`;
+        const navHtml = NAV_ITEMS.filter(i => !i.adminOnly || isAdmin).map(i =>
+          `<a href="${i.href}" class="nav-link ${i.id === activeNav ? 'active' : ''} ${i.adminOnly ? 'admin-only-link' : ''}">${i.label}</a>`
+        ).join('');
+        headerMount.innerHTML = `
+          <header class="topbar">
+            <div class="topbar-inner">
+              <a href="onjob-record.html" class="brand-wrap">
+                <div class="brand-logo">${logoHtml}</div>
+                <div>
+                  <div class="brand-title">${escapeHtml(settings.siteTitle)}</div>
+                  <div class="brand-sub">${escapeHtml(settings.siteSubtitle)}</div>
+                </div>
+              </a>
+              <nav class="nav-links">${navHtml}</nav>
+              <div class="user-menu">
+                <div class="user-pill">
+                  <span>${escapeHtml(user.displayName || user.email)}</span>
+                  <span class="role-badge ${isAdmin ? 'admin' : 'staff'}">${isAdmin ? 'Admin' : 'موظف'}</span>
+                </div>
+                <button id="btnSyncNow" class="btn btn-ghost btn-sm" title="تحديث البيانات والموظفين">🔄</button>
+                <button id="btnLogout" class="btn btn-ghost btn-sm">خروج</button>
+              </div>
+            </div>
+          </header>`;
+        document.getElementById('btnLogout')?.addEventListener('click', async () => {
+          clearLocalOnJobCaches();
+          await logoutAll();
+          window.location.href = 'login.html';
+        });
+        document.getElementById('btnSyncNow')?.addEventListener('click', () => {
+          clearLocalOnJobCaches();
+          window.location.reload();
+        });
+      }
+      const footerMount = document.getElementById('appFooter');
+      if (footerMount) {
+        footerMount.innerHTML = `<footer class="site-footer">${escapeHtml(settings.footerText || '© 2026 Mina Gamal L&D')}</footer>`;
+      }
+    }
+
+    function bootOnJobPage({ activeNav, adminOnly = false, onReady }) {
+      let booted = false;
+      const cachedSettings = mergeSettings(readJSON(localStorage, CACHE_KEYS.settings));
+
+      onAuthStateChanged(auth, async (fbUser) => {
+        if (!fbUser) {
+          window.location.href = 'login.html';
+          return;
+        }
+        if (booted) return;
+        booted = true;
+
+        try {
+          // 1. تحقق من صلاحيات المستخدم في المشروع الأساسي + افتح جلسة تخزين On-Job بالتوازي
+          const [profile] = await Promise.all([
+            getMainUserProfile(fbUser),
+            ensureOnJobStorageSession()
+          ]);
+
+          if (!profile || profile.active === false) {
+            alert('تم إيقاف هذا الحساب مؤقتاً. يرجى التواصل مع مدير النظام.');
+            await logoutAll();
+            window.location.href = 'login.html';
+            return;
+          }
+
+          if (adminOnly && !profile.isAdmin) {
+            alert('عذراً، صفحة الإعدادات ورفع الملفات متاحة لمدير النظام (Admin) فقط.');
+            window.location.href = 'onjob-record.html';
+            return;
+          }
+
+          renderAppShell({ user: profile, isAdmin: profile.isAdmin, settings: cachedSettings, activeNav });
+          const settings = await loadSettingsFast(false);
+          renderAppShell({ user: profile, isAdmin: profile.isAdmin, settings, activeNav });
+          await onReady({ user: profile, isAdmin: profile.isAdmin, settings });
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || 'حدث خطأ أثناء الاتصال بقاعدة البيانات', 'error');
+        }
+      });
+    }
+
+
+    const SEED_COURSES = [{"course_code": "FBR-001", "course_name": "F&BStandards-Restaurants Table-TopSetup", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-002", "course_name": "ANSWERING PHONE CALLS", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-003", "course_name": "IRD TELEPHONE ETIQUETTE", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-004", "course_name": "Telephone Etiquette Guidelines", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-005", "course_name": "F&B Beverage–Wine ( It's all about Service! )", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-006", "course_name": "F&B Beverage–Wine (Dimension One:Atmosphere -DimensionTwo:Offering)", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-007", "course_name": "Know your Products", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-008", "course_name": "Figure out what the Guest Wants", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-009", "course_name": "F&BBeverage–Wine–How to openin10Steps", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-010", "course_name": "SparklingWine", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-011", "course_name": "F&B Beverage–Wine- How to Serve Wine", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-012", "course_name": "Buffets Tools", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-013", "course_name": "F&BCulinary–SnackPoint", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-014", "course_name": "F&B Culinary –Buffet Breakfast Standards", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-015", "course_name": "F&B Culinary –Buffet Lunch Standards", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-016", "course_name": "F&B Culinary –Buffet Dinner Standards", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-017", "course_name": "SOP Buffet Name Tags", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-018", "course_name": "Food Allergy Guidelines", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-019", "course_name": "UnderstandingFoodHygiene/Safety", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-020", "course_name": "FoodHygiene/Safety The11main points contributing to food poisoning out breaking", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-021", "course_name": "FoodHygiene/Safety The cost of poor food hygiene safety", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-022", "course_name": "hygiene safety Microbiologicalhazards(warm)", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-023", "course_name": "Requirements ForBacterial Multiplication Food and moisture (High risk food & low risk food )", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-024", "course_name": "hygiene safety Cross contamination", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-025", "course_name": "hygiene safety What we should do", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-026", "course_name": "Guide lines Stress At Work Policy", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-027", "course_name": "F&B UNIFORM GUIDE and why are important", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-028", "course_name": "Managing Delays in the Kitchen", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-029", "course_name": "Types of service", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "REC-001", "course_name": "Pool & Beach Guest Safety Briefing", "description": "النشاط الرياضي", "category": "Compliance", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "09:00", "end_time": "09:15", "location": "Pool & Beach"}, {"course_code": "REC-002", "course_name": "Daily Sports & Animation Equipment Check", "description": "النشاط الرياضي", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "09:30", "end_time": "09:45", "location": "Sports Center"}];
+    let CFG = null, CURRENT_USER = null, ALL_EMPLOYEES = [], COURSES_CACHE = [];
+
+    function formatTimeExcel(val) {
+      if (!val && val !== 0) return '';
+      if (typeof val === 'number') {
+        const mins = Math.round(val * 24 * 60);
+        return `${String(Math.floor(mins / 60) % 24).padStart(2,'0')}:${String(mins % 60).padStart(2,'0')}`;
+      }
+      const m = String(val).match(/(\d{1,2}):(\d{2})/);
+      return m ? `${m[1].padStart(2,'0')}:${m[2]}` : String(val).trim();
+    }
+    function formatDateExcel(val) {
+      if (!val) return todayISO();
+      if (typeof val === 'number') return new Date(Math.round((val - 25569) * 86400 * 1000)).toISOString().slice(0, 10);
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const p = new Date(s);
+      return isNaN(p.getTime()) ? todayISO() : p.toISOString().slice(0, 10);
+    }
+
+    bootOnJobPage({
+      activeNav: 'settings',
+      adminOnly: true,
+      onReady: async ({ user, settings }) => {
+        CURRENT_USER = user;
+        CFG = JSON.parse(JSON.stringify(settings));
+        hydrateAllFields(); renderDepartmentsTable(); renderTrainersTable(); bindEvents();
+        await loadEmployeesStatus(false);
+      }
+    });
+
+    async function loadEmployeesStatus(force = false) {
+      ALL_EMPLOYEES = await getAllEmployeesIncludingLeft(force);
+      COURSES_CACHE = await loadCoursesFast(false, SEED_COURSES);
+      const meta = getEmployeesSyncMeta() || {};
+      const activeCnt = ALL_EMPLOYEES.filter(e => !e.isLeft).length;
+      const leftCnt = ALL_EMPLOYEES.length - activeCnt;
+      document.getElementById('empTotalVal').textContent = ALL_EMPLOYEES.length;
+      document.getElementById('empSplitVal').textContent = `${activeCnt} نشط / ${leftCnt} مستقيل`;
+      document.getElementById('empLastSyncVal').textContent = meta.syncedAtISO ? new Date(meta.syncedAtISO).toLocaleString('ar-EG') : 'الآن';
+      if (force) showToast(`✅ تم تحديث ${ALL_EMPLOYEES.length} موظف من النظام الأساسي`, 'success');
+    }
+
+    function syncDeptsFromEmps() {
+      if (!ALL_EMPLOYEES.length) return showToast('اضغط "تحديث الموظفين الآن" أولاً.', 'error');
+      const existingNames = new Set((CFG.departments || []).map(d => d.name));
+      const existingCodes = new Set((CFG.departments || []).map(d => String(d.code || '').toUpperCase()));
+      const empDepts = Array.from(new Set(ALL_EMPLOYEES.map(e => e.department).filter(Boolean))).sort();
+      let added = 0;
+      empDepts.forEach(dep => {
+        if (!existingNames.has(dep)) {
+          let base = dep.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3);
+          if (base.length < 2) base = `D${existingCodes.size + 1}`;
+          let cand = base, n = 1;
+          while (existingCodes.has(cand)) cand = `${base.slice(0, 2)}${n++}`;
+          existingCodes.add(cand);
+          CFG.departments.push({ name: dep, code: cand, defaultLocation: dep });
+          existingNames.add(dep); added++;
+        }
+      });
+      if (added > 0) {
+        refreshDeptDropdowns(); renderDepartmentsTable(); renderTrainersTable();
+        showToast(`✅ تمت إضافة ${added} قسم — اضغط "حفظ جميع الإعدادات" للتثبيت`, 'success');
+      } else showToast('جميع الأقسام متطابقة بالفعل ✅', 'info');
+    }
+
+    async function handleAdminExcelImport(file) {
+      if (!file || typeof XLSX === 'undefined') return;
+      const box = document.getElementById('adminImportResultBox');
+      box.style.display = 'block'; box.textContent = '⏳ جاري قراءة ورفع البيانات إلى قاعدة On-Job...';
+      try {
+        await ensureOnJobStorageSession();
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const parts = [];
+        let courses = await loadCoursesFast(false, SEED_COURSES);
+
+        const cSheet = wb.SheetNames.find(n => n.toLowerCase().includes('course'));
+        if (cSheet) {
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[cSheet], { defval: '' });
+          const byName = new Map(courses.map(c => [c.course_name.toLowerCase(), c]));
+          let added = 0, autoIdx = courses.length + 1;
+          rows.forEach(r => {
+            const name = String(r['course_name'] || '').trim(); if (!name) return;
+            const st = formatTimeExcel(r['start_time']) || '06:00', et = formatTimeExcel(r['end_time']) || '06:15';
+            const dept = String(r['description'] || r['location'] || 'F&B (Rest.)').trim();
+            const code = String(r['course_code'] || '').trim() || `CRS-${String(autoIdx++).padStart(3,'0')}`;
+            byName.set(name.toLowerCase(), {
+              course_code: code, course_name: name, description: dept,
+              category: String(r['category'] || 'Service').trim(), target_audience: String(r['target_audience'] || 'All').trim(),
+              duration_hours: calcDurationHours(st, et), training_type: String(r['training_type'] || 'on job').trim(),
+              status: String(r['status'] || 'Active').trim(), start_time: st, end_time: et, location: String(r['location'] || dept).trim()
+            });
+            added++;
+          });
+          if (added > 0) {
+            courses = Array.from(byName.values());
+            await setDoc(doc(db, 'config', 'courses_catalog'), { items: courses, count: courses.length, updatedAt: serverTimestamp() });
+            writeJSON(localStorage, CACHE_KEYS.courses, courses); localStorage.setItem(CACHE_KEYS.coursesTs, String(Date.now()));
+            COURSES_CACHE = courses; parts.push(`📚 ${added} دورة`);
+          }
+        }
+
+        const sSheet = wb.SheetNames.find(n => n.toLowerCase().includes('session'));
+        const eSheet = wb.SheetNames.find(n => n.toLowerCase().includes('enroll'));
+        if (sSheet) {
+          const sRows = XLSX.utils.sheet_to_json(wb.Sheets[sSheet], { defval: '' });
+          const eRows = eSheet ? XLSX.utils.sheet_to_json(wb.Sheets[eSheet], { defval: '' }) : [];
+          const empMap = new Map(ALL_EMPLOYEES.map(e => [String(e.id), e]));
+          const enrBySes = new Map();
+          eRows.forEach(r => {
+            const sc = String(r['session_code'] || '').trim(), eid = String(r['employee_id'] || '').trim();
+            if (!sc || !eid) return;
+            if (!enrBySes.has(sc)) enrBySes.set(sc, []);
+            const emp = empMap.get(eid);
+            enrBySes.get(sc).push({ employee_id: eid, name: String(r['Name'] || emp?.name || ''), department: String(r['Dep'] || emp?.department || ''), employee_status: emp?.status || 'Active', status: String(r['enrollment_status'] || 'Completed') });
+          });
+          const crsMap = new Map(courses.map(c => [c.course_code, c]));
+          const valid = [];
+          sRows.forEach(r => {
+            const sc = String(r['session_code'] || '').trim(), cc = String(r['course_code'] || '').trim();
+            if (!sc || !cc) return;
+            const c = crsMap.get(cc);
+            const st = formatTimeExcel(r['start_time']) || c?.start_time || '06:00', et = formatTimeExcel(r['end_time']) || c?.end_time || '06:15';
+            const dept = c?.description || String(r['location'] || 'General');
+            const attendees = enrBySes.get(sc) || [];
+            valid.push({
+              session_code: sc, course_code: cc, course_name: c?.course_name || cc, department: dept, dept_code: getDepartmentCode(CFG, dept),
+              trainer_name: String(r['trainer_name'] || '').trim(), session_date: formatDateExcel(r['session_date']),
+              start_time: st, end_time: et, duration_hours: calcDurationHours(st, et), location: String(r['location'] || c?.location || dept),
+              max_capacity: Number(r['max_capacity'] || 50), status: String(r['status'] || 'Completed'), notes: String(r['notes'] || ''),
+              attendees, attendee_count: attendees.length, createdByUid: CURRENT_USER.uid, createdByName: CURRENT_USER.displayName || 'Admin Import', createdAtISO: new Date().toISOString()
+            });
+          });
+          for (let i = 0; i < valid.length; i += 400) {
+            const batch = writeBatch(db);
+            valid.slice(i, i + 400).forEach(s => batch.set(doc(db, 'sessions', s.session_code), { ...s, updatedAt: serverTimestamp() }, { merge: true }));
+            await batch.commit();
+          }
+          if (valid.length) { localStorage.setItem(CACHE_KEYS.dirtyTs, String(Date.now())); parts.push(`📋 ${valid.length} جلسة`); }
+        }
+        box.textContent = parts.length ? `✅ تم الاستيراد بنجاح: ${parts.join(' | ')}` : '⚠️ لم يتم العثور على صفوف ممتلئة في Courses أو Sessions.';
+      } catch (err) { box.textContent = `❌ خطأ: ${err.message}`; }
+    }
+
+    function hydrateAllFields() {
+      document.getElementById('cfgSiteTitle').value = CFG.siteTitle || '';
+      document.getElementById('cfgSiteSubtitle').value = CFG.siteSubtitle || '';
+      document.getElementById('cfgFooterText').value = CFG.footerText || '';
+      document.getElementById('cfgPrimaryColor').value = CFG.primaryColor || '#0B2A6B';
+      document.getElementById('cfgAccentColor').value = CFG.accentColor || '#D89A2B';
+      document.getElementById('cfgFontSize').value = CFG.fontSize || 15;
+      document.getElementById('cfgCompactMode').checked = Boolean(CFG.compactMode);
+      document.getElementById('cfgCodePattern').value = CFG.sessionCode?.pattern || 'DEPT_DATE_SEQ';
+      document.getElementById('cfgDateFormat').value = CFG.sessionCode?.dateFormat || 'YYYYMMDD';
+      document.getElementById('cfgSeqDigits').value = CFG.sessionCode?.seqDigits || 3;
+      document.getElementById('cfgSeparator').value = CFG.sessionCode?.separator || '';
+      document.getElementById('cfgGlobalPrefix').value = CFG.sessionCode?.globalPrefix || '';
+      document.getElementById('cfgDefaultCapacity').value = CFG.defaultMaxCapacity || 50;
+      document.getElementById('cfgLockAutoTimes').checked = CFG.timeLinking?.lockAutoTimes !== false;
+      document.getElementById('cfgAllowUnlock').checked = CFG.timeLinking?.allowUnlockToggle !== false;
+      document.getElementById('cfgAllowManualCode').checked = Boolean(CFG.sessionCode?.allowManualCode);
+      document.getElementById('cfgSyncOnCourseEdit').checked = CFG.timeLinking?.syncOnCourseEdit !== false;
+      document.getElementById('cfgSheetCourses').value = CFG.excelSheets?.courses || 'Courses';
+      document.getElementById('cfgSheetSessions').value = CFG.excelSheets?.sessions || 'Sessions';
+      document.getElementById('cfgSheetEnrollments').value = CFG.excelSheets?.enrollments || 'Enrollments';
+      document.getElementById('cfgSheetEmployees').value = CFG.excelSheets?.employees || 'employees';
+      document.getElementById('cfgExportVlookup').checked = Boolean(CFG.exportVlookupFormulas);
+      refreshDeptDropdowns(); updateCodePreview();
+    }
+
+    function refreshDeptDropdowns() {
+      const opts = (CFG.departments || []).map(d => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)} (${escapeHtml(d.code)})</option>`).join('');
+      document.getElementById('newTrainerDept').innerHTML = opts;
+      document.getElementById('filterTrainersDept').innerHTML = `<option value="">كل الأقسام</option>` + opts;
+    }
+
+    function updateCodePreview() {
+      document.getElementById('settingsCodeLivePreview').textContent = formatSessionCode('REC', todayISO(), 1, {
+        pattern: document.getElementById('cfgCodePattern').value, dateFormat: document.getElementById('cfgDateFormat').value,
+        seqDigits: Number(document.getElementById('cfgSeqDigits').value || 3), separator: document.getElementById('cfgSeparator').value, globalPrefix: document.getElementById('cfgGlobalPrefix').value
+      });
+    }
+
+    function renderTrainersTable() {
+      const f = document.getElementById('filterTrainersDept').value;
+      const list = (CFG.trainers || []).map((t, i) => ({ ...t, _idx: i })).filter(t => !f || t.department === f);
+      document.getElementById('trainersCountBadge').textContent = `${(CFG.trainers || []).length} مدرب`;
+      const deptOpts = (sel) => (CFG.departments || []).map(d => `<option value="${escapeHtml(d.name)}" ${d.name === sel ? 'selected' : ''}>${escapeHtml(d.name)} (${escapeHtml(d.code)})</option>`).join('');
+      document.getElementById('trainersTableBody').innerHTML = list.length
+        ? list.map(t => `<tr><td><input type="text" value="${escapeHtml(t.name)}" data-tr-name="${t._idx}" /></td><td><select data-tr-dept="${t._idx}">${deptOpts(t.department)}</select></td><td><button type="button" class="btn btn-xs ${t.active !== false ? 'btn-success' : 'btn-outline'}" data-tr-toggle="${t._idx}">${t.active !== false ? 'نشط' : 'موقوف'}</button></td><td><button type="button" class="btn btn-danger btn-xs" data-tr-del="${t._idx}">🗑️</button></td></tr>`).join('')
+        : `<tr><td colspan="4" class="empty-state">لا يوجد مدربون.</td></tr>`;
+    }
+
+    function renderDepartmentsTable() {
+      document.getElementById('deptsTableBody').innerHTML = (CFG.departments || []).map((d, i) => {
+        const cnt = (CFG.trainers || []).filter(t => t.department === d.name).length;
+        return `<tr><td><input type="text" value="${escapeHtml(d.name)}" data-dp-name="${i}" /></td><td><input type="text" value="${escapeHtml(d.code)}" maxlength="6" style="direction:ltr; text-transform:uppercase; font-weight:800;" data-dp-code="${i}" /></td><td><input type="text" value="${escapeHtml(d.defaultLocation || '')}" data-dp-loc="${i}" /></td><td><span class="badge badge-navy">${cnt} مدرب</span></td><td><button type="button" class="btn btn-danger btn-xs" data-dp-del="${i}">🗑️</button></td></tr>`;
+      }).join('');
+    }
+
+    async function persistAllSettings() {
+      const seen = new Set();
+      for (const d of CFG.departments) {
+        const code = String(d.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!code) return showToast(`أدخل كود إنجليزي للقسم "${d.name}"`, 'error');
+        if (seen.has(code)) return showToast(`كود القسم "${code}" مكرر!`, 'error');
+        d.code = code; seen.add(code);
+      }
+      CFG.siteTitle = document.getElementById('cfgSiteTitle').value.trim() || 'نظام تسجيل تدريبات On-Job';
+      CFG.siteSubtitle = document.getElementById('cfgSiteSubtitle').value.trim();
+      CFG.footerText = document.getElementById('cfgFooterText').value.trim();
+      CFG.primaryColor = document.getElementById('cfgPrimaryColor').value;
+      CFG.accentColor = document.getElementById('cfgAccentColor').value;
+      CFG.fontSize = Number(document.getElementById('cfgFontSize').value || 15);
+      CFG.compactMode = document.getElementById('cfgCompactMode').checked;
+      CFG.sessionCode = { pattern: document.getElementById('cfgCodePattern').value, dateFormat: document.getElementById('cfgDateFormat').value, seqDigits: Number(document.getElementById('cfgSeqDigits').value || 3), separator: document.getElementById('cfgSeparator').value, globalPrefix: document.getElementById('cfgGlobalPrefix').value.trim(), allowManualCode: document.getElementById('cfgAllowManualCode').checked };
+      CFG.timeLinking = { lockAutoTimes: document.getElementById('cfgLockAutoTimes').checked, allowUnlockToggle: document.getElementById('cfgAllowUnlock').checked, syncOnCourseEdit: document.getElementById('cfgSyncOnCourseEdit').checked };
+      CFG.defaultMaxCapacity = Number(document.getElementById('cfgDefaultCapacity').value || 50);
+      CFG.excelSheets = { courses: document.getElementById('cfgSheetCourses').value.trim() || 'Courses', sessions: document.getElementById('cfgSheetSessions').value.trim() || 'Sessions', enrollments: document.getElementById('cfgSheetEnrollments').value.trim() || 'Enrollments', employees: document.getElementById('cfgSheetEmployees').value.trim() || 'employees' };
+      CFG.exportVlookupFormulas = document.getElementById('cfgExportVlookup').checked;
+
+      await ensureOnJobStorageSession();
+      await setDoc(doc(db, 'config', 'app_settings'), { ...CFG, updatedAt: serverTimestamp() });
+      writeJSON(localStorage, CACHE_KEYS.settings, CFG); localStorage.setItem(CACHE_KEYS.settingsTs, String(Date.now()));
+      applyTheme(CFG);
+      showToast('✅ تم حفظ جميع الإعدادات وتعميمها بنجاح!', 'success');
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('#settingsSubtabs .subtab-btn').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('#settingsSubtabs .subtab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.subtab-panel').forEach(p => p.classList.toggle('active', p.id === btn.dataset.tab));
+      }));
+      document.getElementById('btnSaveAllSettings').addEventListener('click', persistAllSettings);
+      document.getElementById('btnSyncMainEmps').addEventListener('click', () => loadEmployeesStatus(true));
+      document.getElementById('btnSyncDeptsFromEmps').addEventListener('click', syncDeptsFromEmps);
+      document.getElementById('btnSyncDeptsFromEmps2').addEventListener('click', syncDeptsFromEmps);
+
+      const dz = document.getElementById('adminExcelDropzone'), fi = document.getElementById('adminExcelFileInput');
+      dz.addEventListener('click', () => fi.click());
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files?.[0]) handleAdminExcelImport(e.dataTransfer.files[0]); });
+      fi.addEventListener('change', (e) => { if (e.target.files?.[0]) handleAdminExcelImport(e.target.files[0]); e.target.value = ''; });
+
+      document.getElementById('btnAdminDownloadTemplate').addEventListener('click', () => {
+        if (typeof XLSX === 'undefined') return;
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['course_code','course_name','description','category','target_audience','duration_hours','training_type','status','start_time','end_time','location'], ...COURSES_CACHE.map(c => [c.course_code, c.course_name, c.description, c.category, c.target_audience, c.duration_hours, c.training_type, c.status, c.start_time, c.end_time, c.location])]), 'Courses');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['session_code','course_code','trainer_name','session_date','start_time','end_time','location','max_capacity','status','notes']]), 'Sessions');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['employee_id','session_code','enrollment_status','completion_date','Name','Dep']]), 'Enrollments');
+        XLSX.writeFile(wb, 'On_Job_Template.xlsx');
+      });
+
+      document.getElementById('btnAddTrainer').addEventListener('click', () => {
+        const name = document.getElementById('newTrainerName').value.trim(), dept = document.getElementById('newTrainerDept').value;
+        if (!name || !dept) return showToast('اكتب اسم المدرب واختر القسم', 'error');
+        CFG.trainers.push({ id: `tr_${Date.now()}`, name, department: dept, active: true });
+        document.getElementById('newTrainerName').value = ''; renderTrainersTable(); renderDepartmentsTable();
+      });
+      document.getElementById('filterTrainersDept').addEventListener('change', renderTrainersTable);
+      document.getElementById('trainersTableBody').addEventListener('input', (e) => { if (e.target.dataset?.trName !== undefined) CFG.trainers[Number(e.target.dataset.trName)].name = e.target.value; });
+      document.getElementById('trainersTableBody').addEventListener('change', (e) => { if (e.target.dataset?.trDept !== undefined) { CFG.trainers[Number(e.target.dataset.trDept)].department = e.target.value; renderDepartmentsTable(); } });
+      document.getElementById('trainersTableBody').addEventListener('click', (e) => {
+        if (e.target.dataset?.trToggle !== undefined) { const i = Number(e.target.dataset.trToggle); CFG.trainers[i].active = CFG.trainers[i].active === false; renderTrainersTable(); }
+        if (e.target.dataset?.trDel !== undefined) { CFG.trainers.splice(Number(e.target.dataset.trDel), 1); renderTrainersTable(); renderDepartmentsTable(); }
+      });
+
+      document.getElementById('btnAddDept').addEventListener('click', () => {
+        const name = document.getElementById('newDeptName').value.trim(), code = document.getElementById('newDeptCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), loc = document.getElementById('newDeptLocation').value.trim() || name;
+        if (!name || !code) return showToast('أدخل اسم القسم وكوداً إنجليزياً فريداً', 'error');
+        if (CFG.departments.some(d => d.code.toUpperCase() === code)) return showToast(`الكود ${code} مستخدم بالفعل!`, 'error');
+        CFG.departments.push({ name, code, defaultLocation: loc });
+        document.getElementById('newDeptName').value = ''; document.getElementById('newDeptCode').value = ''; document.getElementById('newDeptLocation').value = '';
+        refreshDeptDropdowns(); renderDepartmentsTable(); renderTrainersTable();
+      });
+      document.getElementById('deptsTableBody').addEventListener('input', (e) => {
+        if (e.target.dataset?.dpName !== undefined) {
+          const i = Number(e.target.dataset.dpName), oldN = CFG.departments[i].name;
+          CFG.departments[i].name = e.target.value;
+          CFG.trainers.forEach(t => { if (t.department === oldN) t.department = e.target.value; });
+        }
+        if (e.target.dataset?.dpCode !== undefined) CFG.departments[Number(e.target.dataset.dpCode)].code = e.target.value.toUpperCase();
+        if (e.target.dataset?.dpLoc !== undefined) CFG.departments[Number(e.target.dataset.dpLoc)].defaultLocation = e.target.value;
+      });
+      document.getElementById('deptsTableBody').addEventListener('click', (e) => {
+        if (e.target.dataset?.dpDel !== undefined) {
+          if (CFG.departments.length <= 1) return;
+          CFG.departments.splice(Number(e.target.dataset.dpDel), 1);
+          refreshDeptDropdowns(); renderDepartmentsTable(); renderTrainersTable();
+        }
+      });
+
+      ['cfgCodePattern','cfgDateFormat','cfgSeqDigits','cfgSeparator','cfgGlobalPrefix'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateCodePreview);
+        document.getElementById(id).addEventListener('change', updateCodePreview);
+      });
+      document.getElementById('cfgLogoUpload').addEventListener('change', (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => { CFG.logoDataUrl = r.result; showToast('تم تحميل الشعار — اضغط حفظ الإعدادات', 'success'); }; r.readAsDataURL(f);
+      });
+      document.getElementById('btnClearLogo').addEventListener('click', () => { CFG.logoDataUrl = ''; showToast('تمت إزالة الشعار', 'info'); });
+
+      document.getElementById('btnSeedInitial').addEventListener('click', async () => {
+        if (!confirm('سيتم تهيئة الإعدادات والـ 31 دورة في قاعدة On-Job. متابعة؟')) return;
+        await ensureOnJobStorageSession();
+        await setDoc(doc(db, 'config', 'app_settings'), { ...CFG, updatedAt: serverTimestamp() });
+        await setDoc(doc(db, 'config', 'courses_catalog'), { items: SEED_COURSES, count: SEED_COURSES.length, updatedAt: serverTimestamp() });
+        clearLocalOnJobCaches(); showToast('تمت التهيئة بنجاح ✅', 'success');
+      });
+
+      document.getElementById('btnExportBackupJson').addEventListener('click', async () => {
+        const [courses, sesSnap] = await Promise.all([loadCoursesFast(true, SEED_COURSES), getDocs(collection(db, 'sessions'))]);
+        const sessions = sesSnap.docs.map(d => ({ session_code: d.id, ...d.data() }));
+        const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), settings: CFG, courses, sessions }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `OJT_Backup_${todayISO()}.json`; a.click();
+      });
+
+      document.getElementById('importBackupJson').addEventListener('change', async (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        try {
+          await ensureOnJobStorageSession();
+          const p = JSON.parse(await f.text());
+          if (p.settings) await setDoc(doc(db, 'config', 'app_settings'), p.settings);
+          if (Array.isArray(p.courses)) await setDoc(doc(db, 'config', 'courses_catalog'), { items: p.courses, count: p.courses.length });
+          if (Array.isArray(p.sessions)) {
+            for (let i = 0; i < p.sessions.length; i += 400) {
+              const b = writeBatch(db);
+              p.sessions.slice(i, i + 400).forEach(s => b.set(doc(db, 'sessions', s.session_code), s, { merge: true }));
+              await b.commit();
+            }
+          }
+          clearLocalOnJobCaches(); localStorage.setItem(CACHE_KEYS.dirtyTs, String(Date.now()));
+          showToast('تمت الاستعادة بنجاح ✅', 'success'); setTimeout(() => window.location.reload(), 800);
+        } catch (err) { showToast(err.message, 'error'); }
+        e.target.value = '';
+      });
+    }
+  </script>
+</body>
+</html>

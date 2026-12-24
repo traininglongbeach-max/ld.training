@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>التقارير والتحليلات الشاملة — نظام تدريبات On-Job</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230B2A6B'/><text x='50%' y='66%' font-size='48' text-anchor='middle' fill='%23D89A2B' font-family='Arial' font-weight='bold'>LD</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    :root {
+      --primary: #0B2A6B;
+      --primary-dark: #071d4d;
+      --primary-light: #e8eef9;
+      --accent: #D89A2B;
+      --accent-light: #fdf4e3;
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --text: #152238;
+      --muted: #60708a;
+      --border: #dce4f0;
+      --success: #0f8a5f;
+      --success-bg: #e7f7f0;
+      --danger: #c62828;
+      --danger-bg: #fdecec;
+      --info: #1d4ed8;
+      --info-bg: #dbeafe;
+      --radius: 14px;
+      --shadow: 0 6px 20px rgba(11, 42, 107, 0.07);
+      --font-size-base: 15px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: var(--font-size-base);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    body.compact { --font-size-base: 13.5px; }
+    body.compact .card { padding: 14px; }
+    body.compact td, body.compact th { padding: 7px 10px; }
+
+    /* Topbar */
+    .topbar {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      box-shadow: 0 4px 16px rgba(7, 29, 77, 0.22);
+      border-bottom: 3px solid var(--accent);
+    }
+    .topbar-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+    .brand-logo {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(255,255,255,0.14);
+      border: 1.5px solid rgba(216,154,43,0.7);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 17px; color: var(--accent);
+      overflow: hidden; flex-shrink: 0;
+    }
+    .brand-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 2px; }
+    .brand-title { font-size: 1.05rem; font-weight: 800; line-height: 1.25; }
+    .brand-sub { font-size: 0.76rem; opacity: 0.85; color: #e2e8f5; }
+    .nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .nav-link {
+      color: rgba(255,255,255,0.88); text-decoration: none;
+      padding: 7px 12px; border-radius: 10px; font-weight: 700; font-size: 0.86rem;
+      transition: all 0.16s ease; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .nav-link:hover { background: rgba(255,255,255,0.14); color: #fff; }
+    .nav-link.active { background: var(--accent); color: #0b1b3a; box-shadow: 0 3px 10px rgba(216,154,43,0.35); }
+    .nav-link.admin-only-link { border: 1px dashed rgba(216,154,43,0.75); }
+    .user-menu { display: flex; align-items: center; gap: 8px; }
+    .user-pill {
+      background: rgba(255,255,255,0.12); padding: 6px 12px; border-radius: 999px;
+      font-size: 0.81rem; display: flex; align-items: center; gap: 8px;
+    }
+    .role-badge { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
+    .role-badge.admin { background: var(--accent); color: #0b1b3a; }
+    .role-badge.staff { background: rgba(255,255,255,0.22); color: #fff; }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: fixed; inset: 0; background: rgba(255, 255, 255, 0.86);
+      display: none; align-items: center; justify-content: center; flex-direction: column;
+      z-index: 2000; backdrop-filter: blur(2px);
+    }
+    .loading-overlay.show { display: flex; }
+    .spinner {
+      width: 52px; height: 52px; border: 5px solid var(--primary-light);
+      border-top-color: var(--primary); border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin-bottom: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Layout */
+    .container { max-width: 1460px; margin: 0 auto; padding: 20px 20px 52px; }
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+    }
+    .page-header h1 { font-size: 1.44rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .page-header p { color: var(--muted); font-size: 0.88rem; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px;
+      box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 1.03rem; font-weight: 800; color: var(--primary);
+      margin-bottom: 13px; padding-bottom: 9px;
+      border-bottom: 1.5px solid var(--primary-light);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+
+    /* KPI Cards */
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow); border-right: 4px solid var(--primary);
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .kpi-card.gold { border-right-color: var(--accent); }
+    .kpi-card.green { border-right-color: var(--success); }
+    .kpi-card.info { border-right-color: var(--info); }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 1.6rem; font-weight: 800; color: var(--primary); line-height: 1.2; }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); }
+
+    /* Forms */
+    .form-group { margin-bottom: 10px; }
+    .form-label {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-weight: 700; font-size: 0.84rem; color: var(--text); margin-bottom: 4px;
+    }
+    input[type="text"], input[type="date"], input[type="search"], select {
+      width: 100%; padding: 8px 11px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-family: inherit; font-size: 0.9rem; color: var(--text); background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(11, 42, 107, 0.12);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 15px; border-radius: 10px; border: 1.5px solid transparent;
+      font-family: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+      transition: all 0.15s ease; text-decoration: none; white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-gold { background: var(--accent); color: #0b1b3a; }
+    .btn-gold:hover:not(:disabled) { filter: brightness(0.95); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { filter: brightness(0.94); }
+    .btn-outline { background: #fff; color: var(--primary); border-color: var(--border); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+    .btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,0.3); }
+    .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.15); }
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-xs { padding: 4px 9px; font-size: 0.76rem; border-radius: 7px; }
+    .btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
+      border-radius: 999px; font-size: 0.76rem; font-weight: 700; white-space: nowrap;
+    }
+    .badge-navy { background: var(--primary-light); color: var(--primary); }
+    .badge-gold { background: var(--accent-light); color: #8c5a00; }
+    .badge-green { background: var(--success-bg); color: var(--success); }
+    .badge-red { background: var(--danger-bg); color: var(--danger); }
+    .badge-info { background: var(--info-bg); color: var(--info); }
+    .badge-gray { background: #eef2f7; color: #4a5a70; }
+
+    /* Preset bar */
+    .preset-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .preset-btn {
+      padding: 5px 12px; border-radius: 999px; border: 1.5px solid var(--border);
+      background: #fff; color: var(--text); font-family: inherit; font-size: 0.81rem; font-weight: 700; cursor: pointer;
+    }
+    .preset-btn:hover, .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Main Report Tabs */
+    .main-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px 12px; box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .main-tab-btn {
+      padding: 9px 15px; border-radius: 10px; border: 1.5px solid transparent;
+      background: #f1f5fb; color: var(--text); font-family: inherit; font-weight: 800;
+      font-size: 0.88rem; cursor: pointer; transition: all 0.15s ease;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .main-tab-btn:hover { background: var(--primary-light); color: var(--primary); }
+    .main-tab-btn.active {
+      background: var(--primary); color: #fff;
+      box-shadow: 0 4px 12px rgba(11, 42, 107, 0.22);
+    }
+    .tab-count {
+      background: rgba(255,255,255,0.22); padding: 1px 7px; border-radius: 999px; font-size: 0.74rem;
+    }
+    .main-tab-btn:not(.active) .tab-count { background: #fff; color: var(--primary); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Sub-switch inside Employees tab */
+    .sub-switch { display: inline-flex; background: #eef3fa; border-radius: 10px; padding: 3px; gap: 4px; }
+    .sub-switch button {
+      border: none; background: transparent; padding: 6px 13px; border-radius: 8px;
+      font-family: inherit; font-weight: 700; font-size: 0.82rem; color: var(--muted); cursor: pointer;
+    }
+    .sub-switch button.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+    /* Top Department Rank Cards */
+    .dept-rank-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 11px; }
+    .dept-rank-card {
+      background: #f8fafd; border: 1px solid var(--border); border-right: 4px solid var(--primary);
+      border-radius: 12px; padding: 11px 13px; display: flex; align-items: center; gap: 11px;
+    }
+    .dept-rank-num {
+      background: var(--accent); color: #0b1b3a; font-weight: 800; font-size: 0.92rem;
+      padding: 4px 10px; border-radius: 10px; min-width: 42px; text-align: center;
+    }
+    .dept-rank-name { font-weight: 800; color: var(--primary); font-size: 0.95rem; }
+    .dept-rank-meta { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    /* Progress bar for coverage */
+    .cov-bar { width: 88px; height: 8px; background: #e6ecf5; border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
+    .cov-fill { height: 100%; background: var(--success); border-radius: 999px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th {
+      background: var(--primary-light); color: var(--primary); font-weight: 800;
+      text-align: right; padding: 10px 12px; border-bottom: 2px solid #cbd7eb; white-space: nowrap;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid #edf1f7; vertical-align: middle; }
+    tr:hover td { background: #f8fbff; }
+    .mono { font-family: 'Consolas', 'Courier New', monospace; direction: ltr; display: inline-block; }
+
+    /* Charts */
+    .chart-box { position: relative; height: 315px; width: 100%; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(10, 22, 48, 0.58);
+      display: none; align-items: center; justify-content: center; z-index: 1400; padding: 16px;
+      backdrop-filter: blur(2px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 16px; max-width: 860px; width: 100%;
+      max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 22px 52px rgba(0,0,0,0.28);
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1.5px solid var(--border);
+    }
+    .modal-banner {
+      background: linear-gradient(135deg, var(--primary) 0%, #154399 100%);
+      color: #fff; border-radius: 12px; padding: 13px 16px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; font-size: 0.88rem;
+    }
+
+    /* Toast */
+    .toast-stack { position: fixed; bottom: 20px; left: 20px; z-index: 1600; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: var(--primary); color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-weight: 700; font-size: 0.87rem; box-shadow: 0 10px 26px rgba(0,0,0,0.22);
+      border-right: 4px solid var(--accent);
+    }
+    .toast.success { background: var(--success); border-right-color: #b7f5d8; }
+    .toast.error { background: var(--danger); border-right-color: #ffcdd2; }
+
+    .site-footer {
+      text-align: center; padding: 16px; color: var(--muted); font-size: 0.82rem;
+      border-top: 1px solid var(--border); background: #fff; margin-top: 28px;
+    }
+    .empty-state { text-align: center; padding: 30px 16px; color: var(--muted); }
+
+    @media (max-width: 1180px) {
+      .grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .grid-2, .grid-3, .grid-4, .grid-5, .grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 580px) {
+      .grid-2, .grid-3, .grid-4, .grid-5, .grid-6 { grid-template-columns: 1fr; }
+      .topbar-inner { padding: 10px 12px; }
+      .container { padding: 14px 12px 36px; }
+    }
+    @media print {
+      .topbar, .no-print, .preset-bar, .toast-stack, .main-tabs, .loading-overlay { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; page-break-inside: avoid; }
+      .tab-panel { display: block !important; }
+      .container { max-width: 100%; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <div id="loadingText" style="font-weight:800; color:var(--primary);">⏳ جاري تجهيز التقارير...</div>
+  </div>
+
+  <div id="appHeader"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>
+          📊 التقارير والتحليلات الشاملة لتدريبات On-Job
+          <span id="dataSourceBadge" class="badge badge-green">⚡ جاهز</span>
+        </h1>
+      </div>
+      <div class="btn-row no-print">
+        <button type="button" id="btnRefreshCache" class="btn btn-outline btn-sm">🔄 تحديث من السيرفر</button>
+        <button type="button" id="btnExportAnalytics" class="btn btn-success btn-sm">📥 تصدير تقرير Excel شامل</button>
+        <button type="button" id="btnExportDeptsOnly" class="btn btn-primary btn-sm">🏢 تصدير الأقسام</button>
+        <button type="button" id="btnPrintReport" class="btn btn-gold btn-sm">🖨️ طباعة / PDF</button>
+      </div>
+    </div>
+
+    <!-- فلاتر الفترة الزمنية والتصفية -->
+    <section class="card no-print">
+      <div class="card-title">
+        <span>📅 تحديد الفترة الزمنية والفلاتر</span>
+        <span id="activePeriodBadge" class="badge badge-navy">—</span>
+      </div>
+
+      <div class="preset-bar" id="repDatePresets">
+        <button type="button" class="preset-btn" data-preset="today">اليوم</button>
+        <button type="button" class="preset-btn" data-preset="week">آخر 7 أيام</button>
+        <button type="button" class="preset-btn active" data-preset="thisMonth">هذا الشهر</button>
+        <button type="button" class="preset-btn" data-preset="lastMonth">الشهر الماضي</button>
+        <button type="button" class="preset-btn" data-preset="q1">الربع الأول (Q1)</button>
+        <button type="button" class="preset-btn" data-preset="q2">الربع الثاني (Q2)</button>
+        <button type="button" class="preset-btn" data-preset="q3">الربع الثالث (Q3)</button>
+        <button type="button" class="preset-btn" data-preset="q4">الربع الرابع (Q4)</button>
+        <button type="button" class="preset-btn" data-preset="thisYear">هذا العام</button>
+        <button type="button" class="preset-btn" data-preset="all">كل الفترات</button>
+      </div>
+
+      <div class="grid-6">
+        <div class="form-group">
+          <label class="form-label" for="repYear">السنة (للأرباع/العام)</label>
+          <select id="repYear"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="repFromDate">من تاريخ</label>
+          <input type="date" id="repFromDate" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="repToDate">إلى تاريخ</label>
+          <input type="date" id="repToDate" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="repDept">القسم</label>
+          <select id="repDept"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="repTrainer">المدرب</label>
+          <select id="repTrainer"></select>
+        </div>
+        <div class="form-group" style="display:flex; align-items:flex-end;">
+          <button type="button" id="btnRunReport" class="btn btn-primary" style="width:100%;">⚡ عرض التقرير</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 مؤشرات أداء رئيسية -->
+    <div class="grid-6" style="margin-bottom:16px;">
+      <div class="kpi-card">
+        <span class="kpi-label">إجمالي الجلسات</span>
+        <span id="kpiSessions" class="kpi-val">0</span>
+        <span id="kpiAvgAtt" class="kpi-sub">متوسط الحضور: 0 / جلسة</span>
+      </div>
+      <div class="kpi-card gold">
+        <span class="kpi-label">إجمالي الحضور (المشاركات)</span>
+        <span id="kpiAttendances" class="kpi-val">0</span>
+        <span id="kpiCompRate" class="kpi-sub">نسبة الإتمام: 0%</span>
+      </div>
+      <div class="kpi-card green">
+        <span class="kpi-label">الموظفون الفريدون</span>
+        <span id="kpiUniqueEmps" class="kpi-val">0</span>
+        <span id="kpiLeftTrained" class="kpi-sub">شاملاً المستقيلين: 0</span>
+      </div>
+      <div class="kpi-card info">
+        <span class="kpi-label">ساعات التدريب (Man-Hours)</span>
+        <span id="kpiHours" class="kpi-val">0</span>
+        <span id="kpiHrsPerEmp" class="kpi-sub">متوسط: 0 س / موظف</span>
+      </div>
+      <div class="kpi-card gold">
+        <span class="kpi-label">الدورات المُنفّذة</span>
+        <span id="kpiCoursesExec" class="kpi-val">0</span>
+        <span id="kpiCoursesTotal" class="kpi-sub">من إجمالي 0 دورة</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">الأقسام / المدربون النشطون</span>
+        <span id="kpiDeptsTrainers" class="kpi-val">0 / 0</span>
+        <span class="kpi-sub">قسم / مدرب بالفترة</span>
+      </div>
+    </div>
+
+    <!-- شريط التابات الرئيسية الشاملة -->
+    <nav class="main-tabs no-print" id="mainReportTabs">
+      <button type="button" class="main-tab-btn active" data-tab="tabCourses">
+        📚 تقرير الدورات <span id="cntTabCourses" class="tab-count">0</span>
+      </button>
+      <button type="button" class="main-tab-btn" data-tab="tabOverview">
+        📈 النظرة العامة والرسوم البيانية
+      </button>
+      <button type="button" class="main-tab-btn" data-tab="tabDept">
+        🏢 تقرير الأقسام <span id="cntTabDepts" class="tab-count">0</span>
+      </button>
+      <button type="button" class="main-tab-btn" data-tab="tabTrainer">
+        👨‍🏫 تقرير المدربين <span id="cntTabTrainers" class="tab-count">0</span>
+      </button>
+      <button type="button" class="main-tab-btn" data-tab="tabEmp">
+        👥 تقرير الموظفين <span id="cntTabEmps" class="tab-count">0</span>
+      </button>
+      <button type="button" class="main-tab-btn" data-tab="tabDiag">
+        🔍 تشخيص البيانات والأخطاء <span id="cntTabDiag" class="tab-count">0</span>
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- التاب 1: تقرير الدورات (الكورس تم كام مرة وعدد الحضور) -->
+    <!-- ========================================================= -->
+    <section id="tabCourses" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>📚 تقرير الدورات التدريبية (عدد مرات التنفيذ وعدد الحضور لكل كورس)</span>
+          <label class="no-print" style="font-size:0.82rem; font-weight:700; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="chkIncludeZeroCourses" /> إظهار الدورات التي لم تُنفّذ بعد (0 مرة)
+          </label>
+        </div>
+
+        <div class="grid-3 no-print" style="margin-bottom:12px;">
+          <input type="search" id="courseSearchInput" placeholder="🔍 ابحث باسم الكورس أو الكود..." />
+          <select id="courseSortSelect">
+            <option value="sessions">الترتيب حسب: الأكثر تنفيذاً (عدد المرات)</option>
+            <option value="attendances">الترتيب حسب: الأكثر حضوراً (إجمالي المشاركات)</option>
+            <option value="unique">الترتيب حسب: أكثر موظفين فريدين</option>
+            <option value="hours">الترتيب حسب: أكثر ساعات تدريب</option>
+            <option value="name">الترتيب الأبجدي للاسم</option>
+          </select>
+          <div id="courseSummaryBar" style="display:flex; align-items:center; font-weight:700; color:var(--primary); font-size:0.86rem;"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>كود الدورة</th>
+                <th>اسم الدورة التدريبية</th>
+                <th>القسم</th>
+                <th>اتعملت كام مرة<br><small style="font-weight:600;">(الجلسات)</small></th>
+                <th>إجمالي الحضور<br><small style="font-weight:600;">(المشاركات)</small></th>
+                <th>الموظفون الفريدون</th>
+                <th>متوسط الحضور / جلسة</th>
+                <th>ساعات التدريب</th>
+                <th>آخر تنفيذ</th>
+                <th class="no-print">التفاصيل</th>
+              </tr>
+            </thead>
+            <tbody id="repCoursesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- التاب 2: النظرة العامة والرسوم البيانية والملخص الشهري -->
+    <!-- ========================================================= -->
+    <section id="tabOverview" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>🏆 ترتيب الأقسام الأكثر مشاركة في On-Job</span></div>
+        <div id="topDeptsRankGrid" class="dept-rank-grid"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span>📚 أكثر الدورات تنفيذاً (عدد المرات مقابل الحضور)</span></div>
+          <div class="chart-box"><canvas id="chartByCourse"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>🏢 الموظفون الفريدون حسب القسم</span></div>
+          <div class="chart-box"><canvas id="chartDeptEmps"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>⏰ إجمالي ساعات التدريب حسب القسم</span></div>
+          <div class="chart-box"><canvas id="chartDeptHours"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>📈 تطور الجلسات والحضور عبر الزمن</span></div>
+          <div class="chart-box"><canvas id="chartTimeline"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📅 الملخص الشهري (Monthly Dashboard Summary)</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الشهر</th>
+                <th>عدد الجلسات</th>
+                <th>الدورات المُنفّذة</th>
+                <th>إجمالي الحضور</th>
+                <th>الموظفون الفريدون</th>
+                <th>إجمالي الساعات</th>
+              </tr>
+            </thead>
+            <tbody id="repMonthlyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- التاب 3: تقرير الأقسام والتغطية التدريبية -->
+    <!-- ========================================================= -->
+    <section id="tabDept" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>🏢 تقرير الأقسام التفصيلي ونسبة التغطية التدريبية</span>
+          <span class="badge badge-gray">تُحسب التغطية من موظفي كل قسم في النظام الأساسي</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>القسم</th>
+                <th>كود القسم</th>
+                <th>عدد الجلسات</th>
+                <th>دورات مختلفة</th>
+                <th>إجمالي الحضور</th>
+                <th>موظفون تدربوا (فريد)</th>
+                <th>قوة القسم (النشطون)</th>
+                <th>نسبة التغطية</th>
+                <th>ساعات التدريب</th>
+                <th>ساعة / موظف</th>
+              </tr>
+            </thead>
+            <tbody id="repDeptBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- التاب 4: تقرير المدربين التفصيلي -->
+    <!-- ========================================================= -->
+    <section id="tabTrainer" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>👨‍🏫 تقرير أداء المدربين</span>
+          <input type="search" id="trainerSearchInput" class="no-print" placeholder="🔍 ابحث باسم المدرب أو القسم..." style="max-width:290px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>اسم المدرب</th>
+                <th>القسم</th>
+                <th>عدد الجلسات</th>
+                <th>دورات مختلفة</th>
+                <th>إجمالي المتدربين</th>
+                <th>موظفون فريدون</th>
+                <th>متوسط الحضور / جلسة</th>
+                <th>ساعات التدريب</th>
+                <th class="no-print">التفاصيل</th>
+              </tr>
+            </thead>
+            <tbody id="repTrainerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- التاب 5: تقرير الموظفين (ملخص الموظفين + السجل التفصيلي) -->
+    <!-- ========================================================= -->
+    <section id="tabEmp" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>👥 تقرير الموظفين المشاركين (شاملاً النشطين والمستقيلين)</span>
+          <div class="sub-switch no-print" id="empViewSwitch">
+            <button type="button" class="active" data-view="summary">📊 ملخص لكل موظف</button>
+            <button type="button" data-view="log">📋 سجل الحضور التفصيلي</button>
+          </div>
+        </div>
+
+        <div class="grid-4 no-print" style="margin-bottom:12px;">
+          <input type="search" id="empSearchInput" placeholder="🔍 ابحث برقم الموظف أو الاسم..." />
+          <select id="empDeptFilterSelect"></select>
+          <select id="empStatusFilterSelect">
+            <option value="all">كل الحالات (نشط + مستقيل)</option>
+            <option value="Active">✅ النشطون فقط (Active)</option>
+            <option value="Left">❌ المستقيلون فقط (Left)</option>
+          </select>
+          <div id="empSummaryText" style="display:flex; align-items:center; font-weight:700; color:var(--primary); font-size:0.84rem;"></div>
+        </div>
+
+        <!-- عرض 1: ملخص لكل موظف -->
+        <div id="empSummaryTableWrap" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>رقم الموظف</th>
+                <th>الاسم</th>
+                <th>الحالة</th>
+                <th>القسم</th>
+                <th>الوظيفة</th>
+                <th>عدد الدورات</th>
+                <th>عدد الجلسات</th>
+                <th>إجمالي الساعات</th>
+                <th class="no-print">السجل</th>
+              </tr>
+            </thead>
+            <tbody id="repEmpSummaryBody"></tbody>
+          </table>
+        </div>
+
+        <!-- عرض 2: سجل الحضور التفصيلي -->
+        <div id="empLogTableWrap" class="table-wrap" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>رقم الموظف</th>
+                <th>الاسم</th>
+                <th>الحالة</th>
+                <th>القسم</th>
+                <th>التاريخ</th>
+                <th>كود الجلسة</th>
+                <th>الدورة</th>
+                <th>المدرب</th>
+                <th>الساعات</th>
+              </tr>
+            </thead>
+            <tbody id="repEmpLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- التاب 6: تشخيص البيانات والأخطاء -->
+    <!-- ========================================================= -->
+    <section id="tabDiag" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>🔍 أداة تشخيص الأخطاء ومطابقة بيانات الموظفين</span>
+          <span class="badge badge-gold">فحص تلقائي مقابل قاعدة الموظفين في النظام الأساسي</span>
+        </div>
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="kpi-card"><span class="kpi-label">إجمالي الموظفين بالنظام الأساسي</span><span id="diagTotalEmp" class="kpi-val">0</span></div>
+          <div class="kpi-card green"><span class="kpi-label">موظفون تدربوا بالفترة</span><span id="diagTrainedEmp" class="kpi-val">0</span></div>
+          <div class="kpi-card" style="border-right-color:var(--danger);"><span class="kpi-label">أكواد غير موجودة بالنظام</span><span id="diagNotFound" class="kpi-val" style="color:var(--danger);">0</span></div>
+          <div class="kpi-card gold"><span class="kpi-label">موظفون بدون قسم محدد</span><span id="diagNoDept" class="kpi-val" style="color:#b86e00;">0</span></div>
+        </div>
+        <div id="diagDetailsBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal موحد لعرض تفاصيل دورة / مدرب / سجل موظف -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="detailModalTitle" style="font-size:1.12rem; color:var(--primary);">التفاصيل</h2>
+        <button type="button" id="btnCloseDetailModal" class="btn btn-outline btn-sm">✖ إغلاق</button>
+      </div>
+      <div id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <div id="appFooter"></div>
+
+  <script type="module">
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+    import {
+      doc, getDoc, collection, getDocs, query, where, orderBy
+    } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+    import {
+      auth, db, ensureOnJobStorageSession, getMainUserProfile,
+      getAllEmployeesIncludingLeft, logoutAll
+    } from "./onjob-config.js";
+
+    if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+      Chart.register(ChartDataLabels);
+    }
+
+    // ================= ثوابت وكاش IndexedDB السريع =================
+    const IDB_NAME = 'OJT_Reports_TabbedCache_v2';
+    const IDB_STORE = 'buckets';
+    const IDB_TTL_MS = 72 * 3600 * 1000;
+    const META_TTL_MS = 6 * 3600 * 1000;
+
+    const CACHE_KEYS = {
+      settings: 'ojt_v6_settings',
+      settingsTs: 'ojt_v6_settings_ts',
+      courses: 'ojt_v6_courses',
+      coursesTs: 'ojt_v6_courses_ts',
+      dirtyTs: 'ojt_sessions_dirty_ts'
+    };
+
+    const DEFAULT_SETTINGS = {
+      siteTitle: 'نظام تسجيل تدريبات On-Job',
+      siteSubtitle: 'Long Beach Resort Hurghada — L&D',
+      footerText: '© 2026 Mina Gamal L&D — جميع الحقوق محفوظة',
+      logoDataUrl: '',
+      primaryColor: '#0B2A6B',
+      accentColor: '#D89A2B',
+      fontSize: 15,
+      compactMode: false,
+      departments: [],
+      trainers: []
+    };
+
+    const NAV_ITEMS = [
+      { id: 'mainhome', href: 'index.html', label: '🏠 النظام الرئيسي', adminOnly: false },
+      { id: 'record', href: 'onjob-record.html', label: '⚡ تسجيل On-Job', adminOnly: false },
+      { id: 'records', href: 'onjob-records.html', label: '📋 السجل والتصدير', adminOnly: false },
+      { id: 'reports', href: 'onjob-reports.html', label: '📊 التقارير', adminOnly: false },
+      { id: 'courses', href: 'onjob-courses.html', label: '📚 التدريبات', adminOnly: false },
+      { id: 'settings', href: 'onjob-settings.html', label: '⚙️ الإعدادات', adminOnly: true }
+    ];
+
+    const AR_MONTHS = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+
+    const REP = {
+      user: null,
+      isAdmin: false,
+      settings: null,
+      catalogCourses: [],
+      coursesByCode: new Map(),
+      employees: [],
+      empById: new Map(),
+      activeCountByDept: new Map(),
+      sessions: [],
+      courseRows: [],
+      deptRows: [],
+      trainerRows: [],
+      empSummaryRows: [],
+      empLogRows: [],
+      monthlyRows: [],
+      timelineRows: [],
+      diagData: null,
+      summary: null,
+      lastSource: 'cache',
+      empViewMode: 'summary',
+      chartsRenderedForKey: '',
+      charts: {}
+    };
+
+    // ================= IndexedDB Helper =================
+    let _idb = null;
+    function openIDB() {
+      if (_idb) return _idb;
+      _idb = new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(IDB_STORE)) d.createObjectStore(IDB_STORE, { keyPath: 'key' });
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = () => resolve(null);
+      });
+      return _idb;
+    }
+
+    async function idbGet(key) {
+      const idb = await openIDB();
+      if (!idb) return null;
+      const dirtyTs = Number(localStorage.getItem(CACHE_KEYS.dirtyTs) || 0);
+      return new Promise((resolve) => {
+        try {
+          const tx = idb.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => {
+            const row = req.result;
+            if (!row) return resolve(null);
+            if (Date.now() - row.ts > IDB_TTL_MS) return resolve(null);
+            if (dirtyTs > row.ts) return resolve(null);
+            resolve(row.data);
+          };
+          req.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+    }
+
+    async function idbSet(key, data) {
+      const idb = await openIDB();
+      if (!idb) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = idb.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put({ key, data, ts: Date.now() });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch { resolve(false); }
+      });
+    }
+
+    async function idbClear() {
+      const idb = await openIDB();
+      if (!idb) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = idb.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch { resolve(false); }
+      });
+    }
+
+    // ================= دوال مساعدة =================
+    function readJSON(storage, key, fb = null) {
+      try { const r = storage.getItem(key); return r ? JSON.parse(r) : fb; } catch { return fb; }
+    }
+    function writeJSON(storage, key, val) {
+      try { storage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function shiftDateISO(days) {
+      const d = new Date(); d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function getMonthRange(offset = 0) {
+      const now = new Date();
+      const s = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+      const e = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0);
+      const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      return { from: fmt(s), to: fmt(e) };
+    }
+    function calcHours(session) {
+      if (session.duration_hours && !isNaN(Number(session.duration_hours))) return Number(session.duration_hours);
+      const st = session.start_time, et = session.end_time;
+      if (!st || !et) return 0.25;
+      const [sh, sm] = String(st).split(':').map(Number);
+      const [eh, em] = String(et).split(':').map(Number);
+      if ([sh, sm, eh, em].some(isNaN)) return 0.25;
+      let diff = (eh * 60 + em) - (sh * 60 + sm);
+      if (diff <= 0) diff += 24 * 60;
+      return Math.round((diff / 60) * 100) / 100;
+    }
+    function isCompleted(status) {
+      const s = String(status || 'Completed').toLowerCase();
+      return !s.includes('absent') && !s.includes('cancel');
+    }
+    function getDepartmentCode(deptName) {
+      const found = (REP.settings?.departments || []).find(d => d.name === deptName);
+      if (found?.code) return found.code.toUpperCase();
+      const clean = String(deptName || 'GEN').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3);
+      return clean || 'GEN';
+    }
+    function debounce(fn, ms = 110) {
+      let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+    }
+    function showLoading(show, text = '⏳ جاري تجهيز التقارير...') {
+      const ov = document.getElementById('loadingOverlay');
+      document.getElementById('loadingText').textContent = text;
+      ov.classList.toggle('show', show);
+    }
+    function showToast(msg, type = 'info') {
+      let stack = document.getElementById('toastStack');
+      if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'toastStack';
+        stack.className = 'toast-stack';
+        document.body.appendChild(stack);
+      }
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3200);
+    }
+    function applyTheme(s) {
+      if (!s) return;
+      const root = document.documentElement;
+      if (s.primaryColor) root.style.setProperty('--primary', s.primaryColor);
+      if (s.accentColor) root.style.setProperty('--accent', s.accentColor);
+      if (s.fontSize) root.style.setProperty('--font-size-base', `${s.fontSize}px`);
+      document.body.classList.toggle('compact', Boolean(s.compactMode));
+    }
+
+    // ================= الشريط العلوي والفوتر =================
+    function renderShell(user, isAdmin, settings) {
+      applyTheme(settings);
+      const headerMount = document.getElementById('appHeader');
+      const safeLogo = /^data:image\/|^https?:\/\//i.test(settings.logoDataUrl || '') ? settings.logoDataUrl : '';
+      const logoHtml = safeLogo ? `<img src="${escapeHtml(safeLogo)}" alt="Logo" />` : `<span>L&amp;D</span>`;
+      const navHtml = NAV_ITEMS.filter(i => !i.adminOnly || isAdmin).map(i =>
+        `<a href="${i.href}" class="nav-link ${i.id === 'reports' ? 'active' : ''} ${i.adminOnly ? 'admin-only-link' : ''}">${i.label}</a>`
+      ).join('');
+
+      headerMount.innerHTML = `
+        <header class="topbar">
+          <div class="topbar-inner">
+            <a href="onjob-record.html" class="brand-wrap">
+              <div class="brand-logo">${logoHtml}</div>
+              <div>
+                <div class="brand-title">${escapeHtml(settings.siteTitle || DEFAULT_SETTINGS.siteTitle)}</div>
+                <div class="brand-sub">${escapeHtml(settings.siteSubtitle || DEFAULT_SETTINGS.siteSubtitle)}</div>
+              </div>
+            </a>
+            <nav class="nav-links">${navHtml}</nav>
+            <div class="user-menu">
+              <div class="user-pill">
+                <span>${escapeHtml(user.displayName || user.email)}</span>
+                <span class="role-badge ${isAdmin ? 'admin' : 'staff'}">${isAdmin ? 'Admin' : 'موظف'}</span>
+              </div>
+              <button id="btnLogout" class="btn btn-ghost btn-sm">خروج</button>
+            </div>
+          </div>
+        </header>`;
+
+      document.getElementById('btnLogout')?.addEventListener('click', async () => {
+        await logoutAll();
+        window.location.href = 'login.html';
+      });
+
+      document.getElementById('appFooter').innerHTML =
+        `<footer class="site-footer">${escapeHtml(settings.footerText || DEFAULT_SETTINGS.footerText)}</footer>`;
+    }
+
+    // ================= تحميل البيانات من onjob-config.js + IndexedDB =================
+    async function loadSettingsFast(force = false) {
+      const cached = readJSON(localStorage, CACHE_KEYS.settings);
+      const ts = Number(localStorage.getItem(CACHE_KEYS.settingsTs) || 0);
+      if (!force && cached && Date.now() - ts < META_TTL_MS) return { ...DEFAULT_SETTINGS, ...cached };
+      await ensureOnJobStorageSession();
+      const snap = await getDoc(doc(db, 'config', 'app_settings'));
+      const merged = { ...DEFAULT_SETTINGS, ...(snap.exists() ? snap.data() : {}) };
+      writeJSON(localStorage, CACHE_KEYS.settings, merged);
+      localStorage.setItem(CACHE_KEYS.settingsTs, String(Date.now()));
+      return merged;
+    }
+
+    async function loadCoursesFast(force = false) {
+      const cached = readJSON(localStorage, CACHE_KEYS.courses);
+      const ts = Number(localStorage.getItem(CACHE_KEYS.coursesTs) || 0);
+      if (!force && Array.isArray(cached) && cached.length && Date.now() - ts < META_TTL_MS) return cached;
+      await ensureOnJobStorageSession();
+      const snap = await getDoc(doc(db, 'config', 'courses_catalog'));
+      const list = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : [];
+      writeJSON(localStorage, CACHE_KEYS.courses, list);
+      localStorage.setItem(CACHE_KEYS.coursesTs, String(Date.now()));
+      return list;
+    }
+
+    async function fetchSessionsRange(fromDate, toDate, force = false) {
+      const cacheKey = `ses_${fromDate || 'MIN'}_${toDate || 'MAX'}`;
+      if (!force) {
+        const cached = await idbGet(cacheKey);
+        if (Array.isArray(cached)) {
+          REP.lastSource = 'cache';
+          return cached;
+        }
+      }
+      REP.lastSource = 'firebase';
+      await ensureOnJobStorageSession();
+      const colRef = collection(db, 'sessions');
+      let q;
+      if (fromDate && toDate) q = query(colRef, where('session_date', '>=', fromDate), where('session_date', '<=', toDate), orderBy('session_date', 'desc'));
+      else if (fromDate) q = query(colRef, where('session_date', '>=', fromDate), orderBy('session_date', 'desc'));
+      else if (toDate) q = query(colRef, where('session_date', '<=', toDate), orderBy('session_date', 'desc'));
+      else q = query(colRef, orderBy('session_date', 'desc'));
+
+      const snap = await getDocs(q);
+      const rows = snap.docs.map(d => ({ session_code: d.id, ...d.data() }))
+        .sort((a, b) => (b.session_date || '').localeCompare(a.session_date || '') || (b.session_code || '').localeCompare(a.session_code || ''));
+      await idbSet(cacheKey, rows);
+      return rows;
+    }
+
+    // ================= تهيئة الفلاتر =================
+    function initFilterControls() {
+      const curYear = new Date().getFullYear();
+      const ySel = document.getElementById('repYear');
+      const years = [];
+      for (let y = 2025; y <= Math.max(2028, curYear); y++) years.push(y);
+      ySel.innerHTML = years.map(y => `<option value="${y}" ${y === curYear ? 'selected' : ''}>${y}</option>`).join('');
+
+      const s = REP.settings;
+      const deptsSet = new Set((s.departments || []).map(d => d.name));
+      REP.employees.forEach(e => { if (e.department) deptsSet.add(e.department); });
+      const deptsArr = Array.from(deptsSet).sort();
+
+      document.getElementById('repDept').innerHTML = `<option value="">كل الأقسام</option>` +
+        deptsArr.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      document.getElementById('empDeptFilterSelect').innerHTML = `<option value="">كل الأقسام</option>` +
+        deptsArr.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+
+      document.getElementById('repTrainer').innerHTML = `<option value="">كل المدربين</option>` +
+        (s.trainers || []).map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} — ${escapeHtml(t.department)}</option>`).join('');
+    }
+
+    function applyPreset(preset) {
+      document.querySelectorAll('#repDatePresets .preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === preset));
+      const y = Number(document.getElementById('repYear').value || new Date().getFullYear());
+      let from = '', to = '';
+      if (preset === 'today') from = to = todayISO();
+      else if (preset === 'week') { from = shiftDateISO(-6); to = todayISO(); }
+      else if (preset === 'thisMonth') ({ from, to } = getMonthRange(0));
+      else if (preset === 'lastMonth') ({ from, to } = getMonthRange(-1));
+      else if (preset === 'q1') { from = `${y}-01-01`; to = `${y}-03-31`; }
+      else if (preset === 'q2') { from = `${y}-04-01`; to = `${y}-06-30`; }
+      else if (preset === 'q3') { from = `${y}-07-01`; to = `${y}-09-30`; }
+      else if (preset === 'q4') { from = `${y}-10-01`; to = `${y}-12-31`; }
+      else if (preset === 'thisYear') { from = `${y}-01-01`; to = `${y}-12-31`; }
+      document.getElementById('repFromDate').value = from;
+      document.getElementById('repToDate').value = to;
+    }
+
+    // ================= المحرك التحليلي الشامل =================
+    async function runReport(force = false) {
+      const from = document.getElementById('repFromDate').value;
+      const to = document.getElementById('repToDate').value;
+      const deptFilter = document.getElementById('repDept').value;
+      const trainerFilter = document.getElementById('repTrainer').value;
+
+      showLoading(true, '⏳ جاري تحليل بيانات التقرير...');
+      try {
+        let list = await fetchSessionsRange(from, to, force);
+        if (deptFilter) list = list.filter(s => s.department === deptFilter);
+        if (trainerFilter) list = list.filter(s => s.trainer_name === trainerFilter);
+        REP.sessions = list;
+
+        // تحديث شارة مصدر البيانات والفترة
+        const srcBadge = document.getElementById('dataSourceBadge');
+        if (REP.lastSource === 'firebase') {
+          srcBadge.className = 'badge badge-gold';
+          srcBadge.textContent = '🔥 جلب محدد من السيرفر';
+        } else {
+          srcBadge.className = 'badge badge-green';
+          srcBadge.textContent = '⚡ كاش محلي سريع (IndexedDB)';
+        }
+        document.getElementById('activePeriodBadge').textContent = (from || to) ? `${from || '...'} ← ${to || '...'}` : 'كل الفترات';
+
+        computeAllAggregations(from, to, deptFilter);
+        renderKPIs();
+        renderCoursesTab();
+        renderOverviewTables();
+        renderDeptsTab();
+        renderTrainersTab();
+        renderEmployeesTab();
+        renderDiagnosticTab();
+
+        // لو تاب النظرة العامة مفتوح حالياً نرسم الرسوم البيانية فوراً، وإلا عند فتحه لسرعة الأداء
+        REP.chartsRenderedForKey = '';
+        if (document.getElementById('tabOverview').classList.contains('active')) {
+          renderAllCharts();
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'حدث خطأ أثناء تحميل التقرير', 'error');
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function computeAllAggregations(from, to, deptFilter) {
+      const sessions = REP.sessions;
+      const uniqueAllEmps = new Set();
+      const leftTrainedEmps = new Set();
+      const courseMap = new Map();
+      const deptMap = new Map();
+      const trainerMap = new Map();
+      const empSummaryMap = new Map();
+      const empLogRows = [];
+      const monthlyMap = new Map();
+      const timelineMap = new Map();
+
+      let totalEnrolls = 0, completedEnrolls = 0, totalHours = 0;
+      let diagEmptyIds = 0;
+
+      // تجهيز الدورات من الكتالوج أولاً لمن يرغب بإظهار الدورات غير المُنفّذة (0 مرة)
+      REP.catalogCourses.forEach(c => {
+        if (deptFilter && c.description && c.description !== deptFilter) return;
+        const key = String(c.course_code || c.course_name || '').trim();
+        if (!key) return;
+        courseMap.set(key, {
+          course_code: c.course_code || '-',
+          course_name: c.course_name || key,
+          department: c.description || '-',
+          category: c.category || '-',
+          sessionsCount: 0,
+          attendances: 0,
+          uniqueSet: new Set(),
+          hours: 0,
+          lastDate: '',
+          sessions: []
+        });
+      });
+
+      sessions.forEach(s => {
+        const hrs = calcHours(s);
+        const rawAtt = Array.isArray(s.attendees) ? s.attendees : [];
+        const completed = rawAtt.filter(a => isCompleted(a.status));
+        totalEnrolls += rawAtt.length;
+        completedEnrolls += completed.length;
+        totalHours += hrs * completed.length;
+
+        const cCode = String(s.course_code || '').trim();
+        const catObj = REP.coursesByCode.get(cCode);
+        const cName = catObj?.course_name || s.course_name || cCode || 'غير محدد';
+        const cKey = cCode || cName;
+
+        if (!courseMap.has(cKey)) {
+          courseMap.set(cKey, {
+            course_code: cCode || '-',
+            course_name: cName,
+            department: s.department || catObj?.description || '-',
+            category: catObj?.category || '-',
+            sessionsCount: 0,
+            attendances: 0,
+            uniqueSet: new Set(),
+            hours: 0,
+            lastDate: '',
+            sessions: []
+          });
+        }
+        const cRow = courseMap.get(cKey);
+        cRow.sessionsCount++;
+        cRow.attendances += completed.length;
+        cRow.hours += hrs * completed.length;
+        if ((s.session_date || '') > cRow.lastDate) cRow.lastDate = s.session_date || '';
+        cRow.sessions.push(s);
+
+        // المدرب
+        const tName = s.trainer_name || 'غير محدد';
+        if (!trainerMap.has(tName)) {
+          trainerMap.set(tName, {
+            trainer: tName,
+            department: s.department || '-',
+            sessionsCount: 0,
+            coursesSet: new Set(),
+            attendances: 0,
+            uniqueSet: new Set(),
+            hours: 0,
+            sessions: []
+          });
+        }
+        const tRow = trainerMap.get(tName);
+        tRow.sessionsCount++;
+        tRow.coursesSet.add(cKey);
+        tRow.attendances += completed.length;
+        tRow.hours += hrs * completed.length;
+        tRow.sessions.push(s);
+
+        // التطور الزمني + الملخص الشهري
+        const dtStr = String(s.session_date || '').slice(0, 10);
+        if (dtStr) {
+          if (!timelineMap.has(dtStr)) timelineMap.set(dtStr, { sessions: 0, attendances: 0 });
+          timelineMap.get(dtStr).sessions++;
+          timelineMap.get(dtStr).attendances += completed.length;
+
+          const ym = dtStr.slice(0, 7); // YYYY-MM
+          if (!monthlyMap.has(ym)) {
+            monthlyMap.set(ym, { ym, sessions: 0, coursesSet: new Set(), attendances: 0, uniqueSet: new Set(), hours: 0 });
+          }
+          const mRow = monthlyMap.get(ym);
+          mRow.sessions++;
+          mRow.coursesSet.add(cKey);
+          mRow.attendances += completed.length;
+          mRow.hours += hrs * completed.length;
+          completed.forEach(a => { if (a.employee_id) mRow.uniqueSet.add(String(a.employee_id).trim()); });
+        }
+
+        // لكل حاضر في الجلسة
+        completed.forEach(a => {
+          const empId = String(a.employee_id || '').trim();
+          if (!empId) { diagEmptyIds++; return; }
+
+          const empMaster = REP.empById.get(empId);
+          const empName = empMaster?.fullName || a.name || 'غير مسجل بالنظام';
+          const empDept = empMaster?.department || a.department || s.department || 'غير محدد';
+          const empPos = empMaster?.position || '-';
+          const isLeft = empMaster ? empMaster.isLeft : (String(a.employee_status || '').toLowerCase() === 'left');
+          const empStatus = isLeft ? 'Left' : 'Active';
+
+          uniqueAllEmps.add(empId);
+          if (isLeft) leftTrainedEmps.add(empId);
+          cRow.uniqueSet.add(empId);
+          tRow.uniqueSet.add(empId);
+
+          // القسم
+          if (!deptMap.has(empDept)) {
+            deptMap.set(empDept, {
+              department: empDept,
+              code: getDepartmentCode(empDept),
+              sessionsSet: new Set(),
+              coursesSet: new Set(),
+              attendances: 0,
+              uniqueSet: new Set(),
+              hours: 0
+            });
+          }
+          const dRow = deptMap.get(empDept);
+          dRow.sessionsSet.add(s.session_code);
+          dRow.coursesSet.add(cKey);
+          dRow.attendances++;
+          dRow.uniqueSet.add(empId);
+          dRow.hours += hrs;
+
+          // ملخص الموظف
+          if (!empSummaryMap.has(empId)) {
+            empSummaryMap.set(empId, {
+              id: empId,
+              name: empName,
+              department: empDept,
+              position: empPos,
+              status: empStatus,
+              isLeft,
+              coursesSet: new Set(),
+              sessions: [],
+              totalHours: 0
+            });
+          }
+          const eRow = empSummaryMap.get(empId);
+          eRow.coursesSet.add(cKey);
+          eRow.totalHours += hrs;
+          eRow.sessions.push({
+            session_code: s.session_code,
+            session_date: s.session_date,
+            course_code: cCode,
+            course_name: cName,
+            trainer_name: tName,
+            hours: hrs,
+            status: a.status || 'Completed'
+          });
+
+          // سجل الحضور التفصيلي
+          empLogRows.push({
+            id: empId,
+            name: empName,
+            department: empDept,
+            status: empStatus,
+            isLeft,
+            date: s.session_date,
+            session_code: s.session_code,
+            course_name: cName,
+            trainer_name: tName,
+            hours: hrs
+          });
+        });
+      });
+
+      // تجهيز المصفوفات النهائية
+      REP.courseRows = Array.from(courseMap.values()).map(c => ({
+        ...c,
+        uniqueCount: c.uniqueSet.size,
+        avgPerSession: c.sessionsCount ? Math.round((c.attendances / c.sessionsCount) * 10) / 10 : 0,
+        hours: Math.round(c.hours * 100) / 100
+      }));
+
+      REP.deptRows = Array.from(deptMap.values())
+        .filter(d => d.department !== 'A&G' && d.department !== 'A & G')
+        .map(d => {
+          const headcount = REP.activeCountByDept.get(d.department) || 0;
+          const uniqueTrained = d.uniqueSet.size;
+          const coverage = headcount > 0 ? Math.min(100, Math.round((uniqueTrained / headcount) * 100)) : 0;
+          const hrs = Math.round(d.hours * 100) / 100;
+          return {
+            department: d.department,
+            code: d.code,
+            sessions: d.sessionsSet.size,
+            coursesCount: d.coursesSet.size,
+            attendances: d.attendances,
+            uniqueEmps: uniqueTrained,
+            headcount,
+            coverage,
+            hours: hrs,
+            hrsPerEmp: uniqueTrained > 0 ? Math.round((hrs / uniqueTrained) * 10) / 10 : 0
+          };
+        })
+        .sort((a, b) => b.hours - a.hours || b.uniqueEmps - a.uniqueEmps);
+
+      REP.trainerRows = Array.from(trainerMap.values())
+        .map(t => ({
+          ...t,
+          coursesCount: t.coursesSet.size,
+          uniqueCount: t.uniqueSet.size,
+          avgPerSession: t.sessionsCount ? Math.round((t.attendances / t.sessionsCount) * 10) / 10 : 0,
+          hours: Math.round(t.hours * 100) / 100
+        }))
+        .sort((a, b) => b.sessionsCount - a.sessionsCount || b.attendances - a.attendances);
+
+      REP.empSummaryRows = Array.from(empSummaryMap.values())
+        .map(e => ({
+          ...e,
+          coursesCount: e.coursesSet.size,
+          sessionsCount: e.sessions.length,
+          totalHours: Math.round(e.totalHours * 100) / 100
+        }))
+        .sort((a, b) => b.totalHours - a.totalHours || b.sessionsCount - a.sessionsCount);
+
+      REP.empLogRows = empLogRows;
+
+      REP.monthlyRows = Array.from(monthlyMap.values())
+        .sort((a, b) => b.ym.localeCompare(a.ym))
+        .map(m => {
+          const [yy, mm] = m.ym.split('-');
+          return {
+            ym: m.ym,
+            label: `${AR_MONTHS[parseInt(mm, 10) - 1] || mm} ${yy}`,
+            sessions: m.sessions,
+            coursesCount: m.coursesSet.size,
+            attendances: m.attendances,
+            uniqueCount: m.uniqueSet.size,
+            hours: Math.round(m.hours * 100) / 100
+          };
+        });
+
+      REP.timelineRows = Array.from(timelineMap.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([date, v]) => ({ date, ...v }));
+
+      // بيانات التشخيص
+      const notFoundIds = [];
+      const noDeptIds = [];
+      uniqueAllEmps.forEach(id => {
+        const emp = REP.empById.get(id);
+        if (!emp) notFoundIds.push(id);
+        else if (!emp.department || emp.department === 'Under Review' || emp.department === 'Not Specified') noDeptIds.push({ id, name: emp.fullName });
+      });
+      REP.diagData = {
+        totalMasterEmps: REP.employees.length,
+        trainedEmps: uniqueAllEmps.size,
+        emptyIds: diagEmptyIds,
+        notFoundIds,
+        noDeptIds,
+        issuesCount: diagEmptyIds + notFoundIds.length + noDeptIds.length
+      };
+
+      const executedCoursesCount = REP.courseRows.filter(c => c.sessionsCount > 0).length;
+      const roundedHours = Math.round(totalHours * 100) / 100;
+      REP.summary = {
+        from: from || 'البداية',
+        to: to || 'الآن',
+        totalSessions: sessions.length,
+        totalAttendances: completedEnrolls,
+        completionRate: totalEnrolls > 0 ? Math.round((completedEnrolls / totalEnrolls) * 1000) / 10 : 0,
+        uniqueEmployees: uniqueAllEmps.size,
+        leftTrainedCount: leftTrainedEmps.size,
+        totalHours: roundedHours,
+        hrsPerEmp: uniqueAllEmps.size > 0 ? Math.round((roundedHours / uniqueAllEmps.size) * 10) / 10 : 0,
+        avgAttendance: sessions.length > 0 ? Math.round((completedEnrolls / sessions.length) * 10) / 10 : 0,
+        executedCoursesCount,
+        totalCatalogCourses: REP.catalogCourses.length
+      };
+    }
+
+    // ================= تحديث المؤشرات والعدادات =================
+    function renderKPIs() {
+      const s = REP.summary;
+      document.getElementById('kpiSessions').textContent = s.totalSessions;
+      document.getElementById('kpiAvgAtt').textContent = `متوسط الحضور: ${s.avgAttendance} / جلسة`;
+      document.getElementById('kpiAttendances').textContent = s.totalAttendances;
+      document.getElementById('kpiCompRate').textContent = `نسبة الإتمام: ${s.completionRate}%`;
+      document.getElementById('kpiUniqueEmps').textContent = s.uniqueEmployees;
+      document.getElementById('kpiLeftTrained').textContent = `شاملاً المستقيلين: ${s.leftTrainedCount}`;
+      document.getElementById('kpiHours').textContent = s.totalHours;
+      document.getElementById('kpiHrsPerEmp').textContent = `متوسط: ${s.hrsPerEmp} س / موظف`;
+      document.getElementById('kpiCoursesExec').textContent = s.executedCoursesCount;
+      document.getElementById('kpiCoursesTotal').textContent = `من إجمالي ${s.totalCatalogCourses} دورة مسجلة`;
+      document.getElementById('kpiDeptsTrainers').textContent = `${REP.deptRows.length} / ${REP.trainerRows.length}`;
+
+      document.getElementById('cntTabCourses').textContent = s.executedCoursesCount;
+      document.getElementById('cntTabDepts').textContent = REP.deptRows.length;
+      document.getElementById('cntTabTrainers').textContent = REP.trainerRows.length;
+      document.getElementById('cntTabEmps').textContent = REP.empSummaryRows.length;
+      document.getElementById('cntTabDiag').textContent = REP.diagData.issuesCount;
+    }
+
+    // ================= التاب 1: الدورات =================
+    function renderCoursesTab() {
+      const q = document.getElementById('courseSearchInput').value.trim().toLowerCase();
+      const sortBy = document.getElementById('courseSortSelect').value;
+      const includeZero = document.getElementById('chkIncludeZeroCourses').checked;
+
+      let rows = REP.courseRows.filter(c => {
+        if (!includeZero && c.sessionsCount === 0) return false;
+        if (q && !c.course_name.toLowerCase().includes(q) && !c.course_code.toLowerCase().includes(q) && !c.department.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        if (sortBy === 'attendances') return b.attendances - a.attendances || b.sessionsCount - a.sessionsCount;
+        if (sortBy === 'unique') return b.uniqueCount - a.uniqueCount || b.sessionsCount - a.sessionsCount;
+        if (sortBy === 'hours') return b.hours - a.hours;
+        if (sortBy === 'name') return a.course_name.localeCompare(b.course_name, 'ar');
+        return b.sessionsCount - a.sessionsCount || b.attendances - a.attendances;
+      });
+
+      const totSes = rows.reduce((acc, r) => acc + r.sessionsCount, 0);
+      const totAtt = rows.reduce((acc, r) => acc + r.attendances, 0);
+      document.getElementById('courseSummaryBar').textContent =
+        `المعروض: ${rows.length} دورة | ${totSes} مرة تنفيذ | ${totAtt} مشاركة حضور`;
+
+      const tbody = document.getElementById('repCoursesBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="empty-state">لا توجد دورات مطابقة خلال الفترة المحددة.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((c, idx) => `
+        <tr>
+          <td><strong>${idx + 1}</strong></td>
+          <td><span class="badge badge-navy mono">${escapeHtml(c.course_code)}</span></td>
+          <td><strong>${escapeHtml(c.course_name)}</strong></td>
+          <td>${escapeHtml(c.department)}</td>
+          <td><span class="badge ${c.sessionsCount > 0 ? 'badge-gold' : 'badge-gray'}">${c.sessionsCount} مرة</span></td>
+          <td><span class="badge ${c.attendances > 0 ? 'badge-info' : 'badge-gray'}">${c.attendances} حضور</span></td>
+          <td><span class="badge ${c.uniqueCount > 0 ? 'badge-green' : 'badge-gray'}">${c.uniqueCount} موظف</span></td>
+          <td>${c.avgPerSession}</td>
+          <td><strong>${c.hours} س</strong></td>
+          <td class="mono">${escapeHtml(c.lastDate || '—')}</td>
+          <td class="no-print">
+            ${c.sessionsCount > 0
+              ? `<button type="button" class="btn btn-outline btn-xs" data-course-key="${escapeHtml(c.course_code !== '-' ? c.course_code : c.course_name)}">👁️ الجلسات (${c.sessionsCount})</button>`
+              : `<span class="badge badge-gray">لم تُنفّذ</span>`}
+          </td>
+        </tr>`).join('');
+    }
+
+    // ================= التاب 2: النظرة العامة + الرسوم =================
+    function renderOverviewTables() {
+      const rankWrap = document.getElementById('topDeptsRankGrid');
+      rankWrap.innerHTML = REP.deptRows.length
+        ? REP.deptRows.map((d, i) => `
+            <div class="dept-rank-card">
+              <div class="dept-rank-num">#${i + 1}</div>
+              <div>
+                <div class="dept-rank-name">🏢 ${escapeHtml(d.department)}</div>
+                <div class="dept-rank-meta">📚 ${d.sessions} جلسة | 👥 ${d.uniqueEmps} موظف فريد | ⏰ ${d.hours} س</div>
+              </div>
+            </div>`).join('')
+        : `<div class="empty-state">لا توجد بيانات أقسام في هذه الفترة.</div>`;
+
+      const mBody = document.getElementById('repMonthlyBody');
+      mBody.innerHTML = REP.monthlyRows.length
+        ? REP.monthlyRows.map(m => `
+            <tr>
+              <td><strong>${escapeHtml(m.label)}</strong></td>
+              <td><span class="badge badge-navy">${m.sessions}</span></td>
+              <td>${m.coursesCount}</td>
+              <td><span class="badge badge-info">${m.attendances}</span></td>
+              <td><span class="badge badge-green">${m.uniqueCount}</span></td>
+              <td><strong>${m.hours} س</strong></td>
+            </tr>`).join('')
+        : `<tr><td colspan="6" class="empty-state">لا توجد بيانات شهرية خلال الفترة المحددة.</td></tr>`;
+    }
+
+    function destroyChart(key) {
+      if (REP.charts[key]) { REP.charts[key].destroy(); delete REP.charts[key]; }
+    }
+
+    function renderAllCharts() {
+      const sig = `${REP.sessions.length}_${REP.summary?.totalAttendances}_${REP.summary?.totalHours}`;
+      if (REP.chartsRenderedForKey === sig) return;
+      REP.chartsRenderedForKey = sig;
+      if (typeof Chart === 'undefined') return;
+
+      const primary = REP.settings?.primaryColor || '#0B2A6B';
+      const accent = REP.settings?.accentColor || '#D89A2B';
+      const basePlugins = {
+        legend: { position: 'top', labels: { font: { family: 'Cairo', weight: 'bold' } } },
+        datalabels: {
+          anchor: 'end', align: 'top', color: '#152238',
+          font: { family: 'Cairo', weight: 'bold', size: 11 },
+          formatter: v => v > 0 ? v : ''
+        }
+      };
+
+      // 1. Courses chart
+      destroyChart('course');
+      const topC = REP.courseRows.filter(c => c.sessionsCount > 0).sort((a, b) => b.sessionsCount - a.sessionsCount).slice(0, 8);
+      REP.charts.course = new Chart(document.getElementById('chartByCourse'), {
+        type: 'bar',
+        data: {
+          labels: topC.map(c => c.course_name.length > 24 ? c.course_name.slice(0, 24) + '…' : c.course_name),
+          datasets: [
+            { label: 'مرات التنفيذ (الجلسات)', data: topC.map(c => c.sessionsCount), backgroundColor: primary, borderRadius: 6 },
+            { label: 'إجمالي الحضور', data: topC.map(c => c.attendances), backgroundColor: accent, borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: basePlugins }
+      });
+
+      // 2. Dept Employees chart
+      destroyChart('deptEmps');
+      const empDepts = [...REP.deptRows].sort((a, b) => b.uniqueEmps - a.uniqueEmps);
+      REP.charts.deptEmps = new Chart(document.getElementById('chartDeptEmps'), {
+        type: 'bar',
+        data: {
+          labels: empDepts.map(d => d.department),
+          datasets: [{ label: 'الموظفون الفريدون', data: empDepts.map(d => d.uniqueEmps), backgroundColor: '#078fff', borderRadius: 7 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: basePlugins }
+      });
+
+      // 3. Dept Hours chart
+      destroyChart('deptHours');
+      const hrsDepts = [...REP.deptRows].sort((a, b) => b.hours - a.hours);
+      REP.charts.deptHours = new Chart(document.getElementById('chartDeptHours'), {
+        type: 'bar',
+        data: {
+          labels: hrsDepts.map(d => d.department),
+          datasets: [{ label: 'ساعات التدريب', data: hrsDepts.map(d => d.hours), backgroundColor: '#0f8a5f', borderRadius: 7 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: basePlugins }
+      });
+
+      // 4. Timeline chart
+      destroyChart('timeline');
+      REP.charts.timeline = new Chart(document.getElementById('chartTimeline'), {
+        type: 'line',
+        data: {
+          labels: REP.timelineRows.map(r => r.date),
+          datasets: [
+            { label: 'الجلسات', data: REP.timelineRows.map(r => r.sessions), borderColor: primary, backgroundColor: 'rgba(11,42,107,0.12)', fill: true, tension: 0.3 },
+            { label: 'الحضور', data: REP.timelineRows.map(r => r.attendances), borderColor: accent, fill: false, tension: 0.3 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: basePlugins }
+      });
+    }
+
+    // ================= التاب 3: الأقسام =================
+    function renderDeptsTab() {
+      const tbody = document.getElementById('repDeptBody');
+      if (!REP.deptRows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="empty-state">لا توجد بيانات أقسام خلال الفترة المحددة.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = REP.deptRows.map((d, i) => `
+        <tr>
+          <td><strong>${i + 1}</strong></td>
+          <td><strong>${escapeHtml(d.department)}</strong></td>
+          <td><span class="badge badge-gold mono">${escapeHtml(d.code)}</span></td>
+          <td><span class="badge badge-navy">${d.sessions}</span></td>
+          <td>${d.coursesCount}</td>
+          <td><span class="badge badge-info">${d.attendances}</span></td>
+          <td><span class="badge badge-green">${d.uniqueEmps}</span></td>
+          <td>${d.headcount || '—'}</td>
+          <td>
+            ${d.headcount > 0
+              ? `<span class="cov-bar"><span class="cov-fill" style="width:${d.coverage}%;"></span></span><strong>${d.coverage}%</strong>`
+              : '—'}
+          </td>
+          <td><strong>${d.hours} س</strong></td>
+          <td>${d.hrsPerEmp} س</td>
+        </tr>`).join('');
+    }
+
+    // ================= التاب 4: المدربون =================
+    function renderTrainersTab() {
+      const q = document.getElementById('trainerSearchInput').value.trim().toLowerCase();
+      const rows = q
+        ? REP.trainerRows.filter(t => t.trainer.toLowerCase().includes(q) || t.department.toLowerCase().includes(q))
+        : REP.trainerRows;
+
+      const tbody = document.getElementById('repTrainerBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state">لا توجد بيانات مدربين مطابقة.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((t, i) => `
+        <tr>
+          <td><strong>${i + 1}</strong></td>
+          <td><strong>${escapeHtml(t.trainer)}</strong></td>
+          <td>${escapeHtml(t.department)}</td>
+          <td><span class="badge badge-navy">${t.sessionsCount} جلسة</span></td>
+          <td>${t.coursesCount} دورة</td>
+          <td><span class="badge badge-info">${t.attendances} متدرب</span></td>
+          <td><span class="badge badge-green">${t.uniqueCount} فريد</span></td>
+          <td>${t.avgPerSession}</td>
+          <td><strong>${t.hours} س</strong></td>
+          <td class="no-print"><button type="button" class="btn btn-outline btn-xs" data-trainer-name="${escapeHtml(t.trainer)}">👁️ الجلسات</button></td>
+        </tr>`).join('');
+    }
+
+    // ================= التاب 5: الموظفون =================
+    function renderEmployeesTab() {
+      const q = document.getElementById('empSearchInput').value.trim().toLowerCase();
+      const dep = document.getElementById('empDeptFilterSelect').value;
+      const status = document.getElementById('empStatusFilterSelect').value;
+
+      const isSummary = REP.empViewMode === 'summary';
+      document.getElementById('empSummaryTableWrap').style.display = isSummary ? 'block' : 'none';
+      document.getElementById('empLogTableWrap').style.display = isSummary ? 'none' : 'block';
+
+      if (isSummary) {
+        const rows = REP.empSummaryRows.filter(e => {
+          if (dep && e.department !== dep) return false;
+          if (status !== 'all' && e.status !== status) return false;
+          if (q && !String(e.id).toLowerCase().includes(q) && !e.name.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const hrs = Math.round(rows.reduce((a, r) => a + r.totalHours, 0) * 100) / 100;
+        document.getElementById('empSummaryText').textContent = `النتائج: ${rows.length} موظف | ${hrs} ساعة`;
+
+        const slice = rows.slice(0, 250);
+        document.getElementById('repEmpSummaryBody').innerHTML = slice.length
+          ? slice.map((e, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td><span class="badge badge-navy mono">${escapeHtml(e.id)}</span></td>
+                <td><strong>${escapeHtml(e.name)}</strong></td>
+                <td><span class="badge ${e.isLeft ? 'badge-red' : 'badge-green'}">${e.isLeft ? 'مستقيل (Left)' : 'نشط'}</span></td>
+                <td>${escapeHtml(e.department)}</td>
+                <td>${escapeHtml(e.position)}</td>
+                <td>${e.coursesCount}</td>
+                <td><span class="badge badge-gold">${e.sessionsCount}</span></td>
+                <td><strong>${e.totalHours} س</strong></td>
+                <td class="no-print"><button type="button" class="btn btn-outline btn-xs" data-emp-record="${escapeHtml(e.id)}">📋 السجل</button></td>
+              </tr>`).join('')
+          : `<tr><td colspan="10" class="empty-state">لا يوجد موظفون مطابقون.</td></tr>`;
+      } else {
+        const rows = REP.empLogRows.filter(r => {
+          if (dep && r.department !== dep) return false;
+          if (status !== 'all' && r.status !== status) return false;
+          if (q && !String(r.id).toLowerCase().includes(q) && !r.name.toLowerCase().includes(q) && !r.course_name.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const hrs = Math.round(rows.reduce((a, r) => a + r.hours, 0) * 100) / 100;
+        document.getElementById('empSummaryText').textContent = `السجلات: ${rows.length} حضور | ${hrs} ساعة`;
+
+        const slice = rows.slice(0, 250);
+        document.getElementById('repEmpLogBody').innerHTML = slice.length
+          ? slice.map(r => `
+              <tr>
+                <td class="mono">${escapeHtml(r.id)}</td>
+                <td><strong>${escapeHtml(r.name)}</strong></td>
+                <td><span class="badge ${r.isLeft ? 'badge-red' : 'badge-green'}">${r.isLeft ? 'مستقيل' : 'نشط'}</span></td>
+                <td>${escapeHtml(r.department)}</td>
+                <td class="mono">${escapeHtml(r.date)}</td>
+                <td class="mono">${escapeHtml(r.session_code)}</td>
+                <td>${escapeHtml(r.course_name)}</td>
+                <td>${escapeHtml(r.trainer_name)}</td>
+                <td>${r.hours} س</td>
+              </tr>`).join('')
+          : `<tr><td colspan="9" class="empty-state">لا توجد سجلات حضور مطابقة.</td></tr>`;
+      }
+    }
+
+    // ================= التاب 6: تشخيص البيانات =================
+    function renderDiagnosticTab() {
+      const d = REP.diagData;
+      document.getElementById('diagTotalEmp').textContent = d.totalMasterEmps;
+      document.getElementById('diagTrainedEmp').textContent = d.trainedEmps;
+      document.getElementById('diagNotFound').textContent = d.notFoundIds.length;
+      document.getElementById('diagNoDept').textContent = d.noDeptIds.length;
+
+      const box = document.getElementById('diagDetailsBox');
+      if (d.issuesCount === 0) {
+        box.innerHTML = `<div style="background:var(--success-bg); color:var(--success); padding:14px 16px; border-radius:12px; font-weight:800;">✅ لا توجد أخطاء! جميع أكواد المتدربين في الفترة المختارة مطابقة لقاعدة بيانات الموظفين ومسجّل لها أقسام.</div>`;
+        return;
+      }
+      let html = '';
+      if (d.emptyIds > 0) {
+        html += `<div style="background:var(--danger-bg); color:var(--danger); padding:12px; border-radius:10px; margin-bottom:10px; font-weight:700;">⚠️ يوجد (${d.emptyIds}) تسجيل حضور بدون رقم موظف.</div>`;
+      }
+      if (d.notFoundIds.length) {
+        html += `<div style="background:var(--danger-bg); color:var(--danger); padding:14px; border-radius:10px; margin-bottom:10px;">
+          <div style="font-weight:800; margin-bottom:8px;">❌ أكواد موظفين مسجلة بالتدريب وغير موجودة بقاعدة النظام الأساسي (${d.notFoundIds.length}):</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">${d.notFoundIds.map(id => `<span class="badge badge-red mono">${escapeHtml(id)}</span>`).join('')}</div>
+        </div>`;
+      }
+      if (d.noDeptIds.length) {
+        html += `<div style="background:var(--accent-light); color:#8c5a00; padding:14px; border-radius:10px;">
+          <div style="font-weight:800; margin-bottom:8px;">⚠️ موظفون بدون قسم محدد (${d.noDeptIds.length}):</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">${d.noDeptIds.map(x => `<span class="badge badge-gold">${escapeHtml(x.id)} - ${escapeHtml(x.name)}</span>`).join('')}</div>
+        </div>`;
+      }
+      box.innerHTML = html;
+    }
+
+    // ================= نوافذ التفاصيل (Modals) =================
+    function openModal(title, html) {
+      document.getElementById('detailModalTitle').textContent = title;
+      document.getElementById('detailModalBody').innerHTML = html;
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function openCourseModal(key) {
+      const c = REP.courseRows.find(x => (x.course_code !== '-' ? x.course_code : x.course_name) === key);
+      if (!c) return;
+      const sesHtml = c.sessions.map((s, idx) => {
+        const att = (s.attendees || []).filter(a => isCompleted(a.status));
+        return `
+          <div style="border:1px solid var(--border); border-radius:11px; padding:12px; margin-bottom:10px; background:#fafcff;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div>
+                <strong>#${idx + 1}</strong>
+                <span class="badge badge-navy mono">${escapeHtml(s.session_code)}</span>
+                <strong style="margin-right:6px;">📅 ${escapeHtml(s.session_date)}</strong>
+                <span style="margin-right:6px; color:var(--muted);">👨‍🏫 ${escapeHtml(s.trainer_name || '-')}</span>
+                <span style="margin-right:6px; color:var(--muted);" class="mono">⏰ ${escapeHtml(s.start_time || '')} - ${escapeHtml(s.end_time || '')}</span>
+              </div>
+              <span class="badge badge-green">${att.length} حاضر</span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              ${att.map(a => {
+                const em = REP.empById.get(String(a.employee_id).trim());
+                const leftTag = em?.isLeft ? ' (مستقيل)' : '';
+                return `<span class="badge ${em?.isLeft ? 'badge-red' : 'badge-gray'}">${escapeHtml(a.employee_id)} - ${escapeHtml(em?.fullName || a.name || '')}${leftTag}</span>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      openModal(`📚 ${c.course_name} (${c.course_code})`, `
+        <div class="modal-banner">
+          <div><strong>🎯 اتعملت كام مرة:</strong> ${c.sessionsCount} جلسة</div>
+          <div><strong>👥 إجمالي الحضور:</strong> ${c.attendances} مشاركة</div>
+          <div><strong>🪪 الموظفون الفريدون:</strong> ${c.uniqueCount} موظف</div>
+          <div><strong>⏰ إجمالي الساعات:</strong> ${c.hours} ساعة</div>
+        </div>
+        ${sesHtml}`);
+    }
+
+    function openTrainerModal(trainerName) {
+      const t = REP.trainerRows.find(x => x.trainer === trainerName);
+      if (!t) return;
+      const rows = t.sessions.map((s, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="mono">${escapeHtml(s.session_date)}</td>
+          <td class="mono">${escapeHtml(s.session_code)}</td>
+          <td><strong>${escapeHtml(s.course_name || s.course_code)}</strong></td>
+          <td>${escapeHtml(s.department)}</td>
+          <td><span class="badge badge-green">${(s.attendees || []).filter(a => isCompleted(a.status)).length}</span></td>
+          <td>${calcHours(s)} س</td>
+        </tr>`).join('');
+
+      openModal(`👨‍🏫 جلسات المدرب: ${t.trainer}`, `
+        <div class="modal-banner">
+          <div><strong>🏢 القسم:</strong> ${escapeHtml(t.department)}</div>
+          <div><strong>🎯 الجلسات:</strong> ${t.sessionsCount}</div>
+          <div><strong>👥 المتدربون:</strong> ${t.attendances} (${t.uniqueCount} فريد)</div>
+          <div><strong>⏰ الساعات:</strong> ${t.hours} ساعة</div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>التاريخ</th><th>كود الجلسة</th><th>الدورة</th><th>القسم</th><th>الحضور</th><th>المدة</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    }
+
+    function openEmployeeModal(empId) {
+      const e = REP.empSummaryRows.find(x => String(x.id) === String(empId));
+      if (!e) return;
+      const rows = e.sessions.map((s, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="mono">${escapeHtml(s.session_date)}</td>
+          <td class="mono">${escapeHtml(s.session_code)}</td>
+          <td><strong>${escapeHtml(s.course_name)}</strong></td>
+          <td>${escapeHtml(s.trainer_name)}</td>
+          <td><strong>${s.hours} س</strong></td>
+          <td><span class="badge badge-green">${escapeHtml(s.status)}</span></td>
+        </tr>`).join('');
+
+      openModal(`📋 السجل التدريبي للموظف: ${e.name}`, `
+        <div class="modal-banner">
+          <div><strong>🆔 الكود:</strong> ${escapeHtml(e.id)}</div>
+          <div><strong>🏢 القسم:</strong> ${escapeHtml(e.department)}</div>
+          <div><strong>💼 الوظيفة:</strong> ${escapeHtml(e.position)}</div>
+          <div><strong>📌 الحالة:</strong> ${e.isLeft ? 'مستقيل (Left)' : 'نشط (Active)'}</div>
+          <div><strong>📚 الدورات / الجلسات:</strong> ${e.coursesCount} / ${e.sessionsCount}</div>
+          <div><strong>⏰ إجمالي الساعات:</strong> ${e.totalHours} ساعة</div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>التاريخ</th><th>كود الجلسة</th><th>الدورة</th><th>المدرب</th><th>الساعات</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    }
+
+    // ================= تصدير Excel الشامل (6 أوراق) + تصدير الأقسام =================
+    function exportFullAnalyticsExcel() {
+      if (!REP.summary || typeof XLSX === 'undefined') return showToast('مكتبة Excel غير محملة.', 'error');
+      const wb = XLSX.utils.book_new();
+
+      // 1. Summary + Monthly
+      const sumRows = [
+        ['تقرير تدريبات On-Job الشامل'],
+        ['الفترة الزمنية', `${REP.summary.from} إلى ${REP.summary.to}`],
+        ['إجمالي الجلسات', REP.summary.totalSessions],
+        ['إجمالي الحضور (المشاركات)', REP.summary.totalAttendances],
+        ['الموظفون الفريدون', REP.summary.uniqueEmployees],
+        ['الموظفون المستقيلون ضمن السجل', REP.summary.leftTrainedCount],
+        ['الدورات المُنفّذة', REP.summary.executedCoursesCount],
+        ['إجمالي ساعات التدريب', REP.summary.totalHours],
+        ['متوسط الحضور / جلسة', REP.summary.avgAttendance],
+        [''],
+        ['الملخص الشهري'],
+        ['الشهر', 'عدد الجلسات', 'الدورات المُنفّذة', 'إجمالي الحضور', 'الموظفون الفريدون', 'الساعات'],
+        ...REP.monthlyRows.map(m => [m.label, m.sessions, m.coursesCount, m.attendances, m.uniqueCount, m.hours])
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sumRows), 'Summary');
+
+      // 2. By_Course
+      const execCourses = REP.courseRows.filter(c => c.sessionsCount > 0).sort((a, b) => b.sessionsCount - a.sessionsCount);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+        ['كود الدورة', 'اسم الدورة', 'القسم', 'عدد مرات التنفيذ (الجلسات)', 'إجمالي الحضور', 'الموظفون الفريدون', 'متوسط الحضور / جلسة', 'ساعات التدريب', 'آخر تاريخ تنفيذ'],
+        ...execCourses.map(c => [c.course_code, c.course_name, c.department, c.sessionsCount, c.attendances, c.uniqueCount, c.avgPerSession, c.hours, c.lastDate])
+      ]), 'By_Course');
+
+      // 3. By_Department
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+        ['القسم', 'كود القسم', 'عدد الجلسات', 'دورات مختلفة', 'إجمالي الحضور', 'الموظفون الفريدون', 'قوة القسم', 'نسبة التغطية %', 'ساعات التدريب', 'ساعة/موظف'],
+        ...REP.deptRows.map(d => [d.department, d.code, d.sessions, d.coursesCount, d.attendances, d.uniqueEmps, d.headcount, `${d.coverage}%`, d.hours, d.hrsPerEmp])
+      ]), 'By_Department');
+
+      // 4. By_Trainer
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+        ['المدرب', 'القسم', 'عدد الجلسات', 'دورات مختلفة', 'إجمالي المتدربين', 'الموظفون الفريدون', 'متوسط الحضور', 'ساعات التدريب'],
+        ...REP.trainerRows.map(t => [t.trainer, t.department, t.sessionsCount, t.coursesCount, t.attendances, t.uniqueCount, t.avgPerSession, t.hours])
+      ]), 'By_Trainer');
+
+      // 5. By_Employee
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+        ['رقم الموظف', 'الاسم', 'الحالة', 'القسم', 'الوظيفة', 'عدد الدورات', 'عدد الجلسات', 'إجمالي الساعات'],
+        ...REP.empSummaryRows.map(e => [e.id, e.name, e.status, e.department, e.position, e.coursesCount, e.sessionsCount, e.totalHours])
+      ]), 'By_Employee');
+
+      // 6. Sessions_Detail
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+        ['كود الجلسة', 'التاريخ', 'القسم', 'كود الدورة', 'اسم الدورة', 'المدرب', 'من', 'إلى', 'المدة (ساعة)', 'الحضور', 'المسجّل'],
+        ...REP.sessions.map(s => [s.session_code, s.session_date, s.department, s.course_code, s.course_name || s.course_code, s.trainer_name, s.start_time, s.end_time, calcHours(s), (s.attendees || []).filter(a => isCompleted(a.status)).length, s.createdByName || '-'])
+      ]), 'Sessions_Detail');
+
+      XLSX.writeFile(wb, `On_Job_Comprehensive_Report_${todayISO()}.xlsx`);
+      showToast('تم تصدير التقرير الشامل (6 أوراق عمل) ✅', 'success');
+    }
+
+    function exportDeptsExcel() {
+      if (!REP.deptRows.length || typeof XLSX === 'undefined') return;
+      const rows = [
+        ['Participating Departments in On Job'],
+        ['Period', `${REP.summary.from} → ${REP.summary.to}`],
+        [],
+        ['Dep', 'Sessions', 'Unique Employees', 'Total Attendances', 'Hours']
+      ];
+      let ts = 0, tu = 0, ta = 0, th = 0;
+      REP.deptRows.forEach(d => {
+        rows.push([d.department, d.sessions, d.uniqueEmps, d.attendances, d.hours]);
+        ts += d.sessions; tu += d.uniqueEmps; ta += d.attendances; th += d.hours;
+      });
+      rows.push(['Grand Total', ts, tu, ta, Math.round(th * 100) / 100]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Participating Depts');
+      XLSX.writeFile(wb, `Participating_Departments_OnJob_${todayISO()}.xlsx`);
+      showToast('تم تصدير تقرير الأقسام ✅', 'success');
+    }
+
+    // ================= ربط الأحداث =================
+    function bindEvents() {
+      // التابات الرئيسية
+      document.querySelectorAll('#mainReportTabs .main-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#mainReportTabs .main-tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === target));
+          if (target === 'tabOverview') {
+            setTimeout(renderAllCharts, 40);
+          }
+        });
+      });
+
+      // أزرار الفترات السريعة
+      document.querySelectorAll('#repDatePresets .preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => { applyPreset(btn.dataset.preset); runReport(false); });
+      });
+
+      document.getElementById('repYear').addEventListener('change', () => {
+        const activePreset = document.querySelector('#repDatePresets .preset-btn.active')?.dataset?.preset;
+        if (activePreset && ['q1','q2','q3','q4','thisYear'].includes(activePreset)) {
+          applyPreset(activePreset);
+          runReport(false);
+        }
+      });
+
+      document.getElementById('btnRunReport').addEventListener('click', () => runReport(false));
+      document.getElementById('repDept').addEventListener('change', () => runReport(false));
+      document.getElementById('repTrainer').addEventListener('change', () => runReport(false));
+
+      document.getElementById('btnRefreshCache').addEventListener('click', async () => {
+        showLoading(true, '🔄 جاري مسح الكاش وجلب أحدث البيانات من السيرفر...');
+        await idbClear();
+        localStorage.removeItem(CACHE_KEYS.settings);
+        localStorage.removeItem(CACHE_KEYS.courses);
+        const [settings, courses, employees] = await Promise.all([
+          loadSettingsFast(true),
+          loadCoursesFast(true),
+          getAllEmployeesIncludingLeft(true)
+        ]);
+        hydrateMasterData(settings, courses, employees);
+        initFilterControls();
+        await runReport(true);
+        showToast('✅ تم تحديث جميع البيانات من السيرفر', 'success');
+      });
+
+      // تاب الدورات
+      document.getElementById('courseSearchInput').addEventListener('input', debounce(renderCoursesTab, 100));
+      document.getElementById('courseSortSelect').addEventListener('change', renderCoursesTab);
+      document.getElementById('chkIncludeZeroCourses').addEventListener('change', renderCoursesTab);
+      document.getElementById('repCoursesBody').addEventListener('click', (e) => {
+        const key = e.target.dataset?.courseKey;
+        if (key) openCourseModal(key);
+      });
+
+      // تاب المدربين
+      document.getElementById('trainerSearchInput').addEventListener('input', debounce(renderTrainersTab, 100));
+      document.getElementById('repTrainerBody').addEventListener('click', (e) => {
+        const name = e.target.dataset?.trainerName;
+        if (name) openTrainerModal(name);
+      });
+
+      // تاب الموظفين
+      document.querySelectorAll('#empViewSwitch button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#empViewSwitch button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          REP.empViewMode = btn.dataset.view;
+          renderEmployeesTab();
+        });
+      });
+      document.getElementById('empSearchInput').addEventListener('input', debounce(renderEmployeesTab, 100));
+      document.getElementById('empDeptFilterSelect').addEventListener('change', renderEmployeesTab);
+      document.getElementById('empStatusFilterSelect').addEventListener('change', renderEmployeesTab);
+      document.getElementById('repEmpSummaryBody').addEventListener('click', (e) => {
+        const id = e.target.dataset?.empRecord;
+        if (id) openEmployeeModal(id);
+      });
+
+      // Modal إغلاق
+      document.getElementById('btnCloseDetailModal').addEventListener('click', () => document.getElementById('detailModal').classList.remove('open'));
+      document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') e.target.classList.remove('open'); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('detailModal').classList.remove('open'); });
+
+      // التصدير والطباعة
+      document.getElementById('btnExportAnalytics').addEventListener('click', exportFullAnalyticsExcel);
+      document.getElementById('btnExportDeptsOnly').addEventListener('click', exportDeptsExcel);
+      document.getElementById('btnPrintReport').addEventListener('click', () => window.print());
+    }
+
+    function hydrateMasterData(settings, courses, employees) {
+      REP.settings = settings;
+      REP.catalogCourses = courses;
+      REP.coursesByCode = new Map(courses.map(c => [String(c.course_code || '').trim(), c]));
+      REP.employees = employees;
+      REP.empById = new Map();
+      REP.activeCountByDept = new Map();
+      employees.forEach(e => {
+        const id = String(e.id || '').trim();
+        if (!id) return;
+        REP.empById.set(id, e);
+        if (!e.isLeft && e.department) {
+          REP.activeCountByDept.set(e.department, (REP.activeCountByDept.get(e.department) || 0) + 1);
+        }
+      });
+    }
+
+    // ================= نقطة الدخول الفورية =================
+    let booted = false;
+    onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser) {
+        window.location.href = 'login.html';
+        return;
+      }
+      if (booted) return;
+      booted = true;
+
+      showLoading(true, '⏳ جاري تحميل تقارير On-Job...');
+      try {
+        const [profile] = await Promise.all([
+          getMainUserProfile(fbUser),
+          ensureOnJobStorageSession()
+        ]);
+        if (!profile || profile.active === false) {
+          await logoutAll();
+          window.location.href = 'login.html';
+          return;
+        }
+        REP.user = profile;
+        REP.isAdmin = profile.isAdmin;
+
+        const [settings, courses, employees] = await Promise.all([
+          loadSettingsFast(false),
+          loadCoursesFast(false),
+          getAllEmployeesIncludingLeft(false)
+        ]);
+        hydrateMasterData(settings, courses, employees);
+        renderShell(profile, profile.isAdmin, settings);
+        initFilterControls();
+        applyPreset('thisMonth');
+        bindEvents();
+        await runReport(false);
+      } catch (err) {
+        console.error(err);
+        showLoading(false);
+        showToast(err.message || 'تعذر الاتصال بقاعدة البيانات', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
