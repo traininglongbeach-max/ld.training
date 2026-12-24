@@ -361,6 +361,7 @@ tr:hover td { background: #f8fbff; }
             </label>
           </label>
           <select id="recCourse" required></select>
+          <div id="courseScopeHint" class="hint">تظهر تلقائياً التدريبات الأساسية المشتركة لكل الأقسام + تدريبات القسم المختار.</div>
         </div>
 
         <div class="grid-3">
@@ -387,7 +388,7 @@ tr:hover td { background: #f8fbff; }
       <!-- العمود الأيسر: تسجيل الحضور السريع -->
       <section class="card">
         <div class="card-title">
-          <span>2️⃣ تسجيل الحضور السريع</span>
+          <span>2️⃣ تسجيل الحضور </span>
           <span id="selectedCountBadge" class="badge badge-green">0 متدرب محدد</span>
         </div>
 
@@ -842,28 +843,72 @@ tr:hover td { background: #f8fbff; }
       hint.textContent = showAll ? `عرض جميع المدربين (${matched.length})` : `المدربون المرتبطون بقسم "${dept}" (${matched.length})`;
     }
 
+    function isCoreCourse(c) {
+      if (!c) return false;
+      if (c.is_core === true) return true;
+      const d = String(c.description || '').trim().toLowerCase();
+      return !d || d === 'all' || d === 'كل الأقسام' || d === 'الكل' || d === 'عام' || d === 'general';
+    }
+
     function populateCoursesForDept() {
       const dept = document.getElementById('recDept').value;
       const showAll = document.getElementById('chkAllCourses').checked;
       const q = document.getElementById('courseSearch').value.trim().toLowerCase();
       const sel = document.getElementById('recCourse');
+      const hint = document.getElementById('courseScopeHint');
+
       const active = STATE.courses.filter(c => c.status !== 'Inactive');
-      let filtered = showAll ? active : active.filter(c => !c.description || c.description === dept || c.description === 'All');
-      if (!filtered.length && !q) filtered = active;
-      if (q) filtered = filtered.filter(c => String(c.course_code || '').toLowerCase().includes(q) || String(c.course_name || '').toLowerCase().includes(q));
-      if (!filtered.length) { sel.innerHTML = `<option value="">-- لا توجد دورات مطابقة --</option>`; return; }
-      sel.innerHTML = filtered.map(c => `<option value="${escapeHtml(c.course_code)}">[${escapeHtml(c.course_code)}] ${escapeHtml(c.course_name)}</option>`).join('');
+      const matchesSearch = (c) => !q || String(c.course_code || '').toLowerCase().includes(q) || String(c.course_name || '').toLowerCase().includes(q);
+
+      const coreCourses = active.filter(c => isCoreCourse(c) && matchesSearch(c));
+      const deptCourses = active.filter(c => !isCoreCourse(c) && c.description === dept && matchesSearch(c));
+      const otherCourses = showAll ? active.filter(c => !isCoreCourse(c) && c.description !== dept && matchesSearch(c)) : [];
+
+      const totalShown = coreCourses.length + deptCourses.length + otherCourses.length;
+      if (!totalShown) {
+        sel.innerHTML = `<option value="">-- لا توجد دورات مطابقة للبحث --</option>`;
+        if (hint) hint.textContent = 'لا توجد دورات مطابقة — يمكنك تفعيل "عرض كل الدورات" أو تعديل البحث.';
+        return;
+      }
+
+      const optHtml = (c, isCore = false, showDeptTag = false) => {
+        const prefix = isCore ? '⭐ ' : '';
+        const suffix = showDeptTag && c.description ? ` — (${escapeHtml(c.description)})` : '';
+        return `<option value="${escapeHtml(c.course_code)}">${prefix}[${escapeHtml(c.course_code)}] ${escapeHtml(c.course_name)}${suffix}</option>`;
+      };
+
+      let groupsHtml = '';
+      if (coreCourses.length) {
+        groupsHtml += `<optgroup label="⭐ تدريبات أساسية لكل الأقسام (${coreCourses.length})">${coreCourses.map(c => optHtml(c, true, false)).join('')}</optgroup>`;
+      }
+      if (deptCourses.length) {
+        groupsHtml += `<optgroup label="🏢 تدريبات قسم ${escapeHtml(dept)} (${deptCourses.length})">${deptCourses.map(c => optHtml(c, false, false)).join('')}</optgroup>`;
+      }
+      if (otherCourses.length) {
+        groupsHtml += `<optgroup label="📂 تدريبات الأقسام الأخرى (${otherCourses.length})">${otherCourses.map(c => optHtml(c, false, true)).join('')}</optgroup>`;
+      }
+
+      sel.innerHTML = groupsHtml;
+      if (hint) {
+        hint.textContent = `متاح: ${coreCourses.length} تدريب أساسي لكل الأقسام + ${deptCourses.length} تدريب لقسم "${dept}"${otherCourses.length ? ` + ${otherCourses.length} من أقسام أخرى` : ''}.`;
+      }
       onCourseChanged();
     }
 
     function onCourseChanged() {
       const code = document.getElementById('recCourse').value;
       const course = STATE.courses.find(c => c.course_code === code);
-      const deptObj = (STATE.settings.departments || []).find(d => d.name === document.getElementById('recDept').value);
+      const dept = document.getElementById('recDept').value;
+      const deptObj = (STATE.settings.departments || []).find(d => d.name === dept);
       if (course) {
+        const core = isCoreCourse(course);
         document.getElementById('recStartTime').value = course.start_time || '06:00';
         document.getElementById('recEndTime').value = course.end_time || '06:15';
-        document.getElementById('recLocation').value = course.location || deptObj?.defaultLocation || course.description || '';
+        const rawLoc = String(course.location || '').trim();
+        const validLoc = rawLoc && rawLoc.toLowerCase() !== 'all' && rawLoc !== 'كل الأقسام' ? rawLoc : '';
+        document.getElementById('recLocation').value = core
+          ? (validLoc || deptObj?.defaultLocation || dept)
+          : (validLoc || deptObj?.defaultLocation || course.description || dept);
         updateDurationField();
       }
     }
@@ -909,7 +954,7 @@ tr:hover td { background: #f8fbff; }
       const container = document.getElementById('empListContainer');
       const list = getVisibleEmployees();
       if (!list.length) {
-        container.innerHTML = `<div class="empty-state">لا يوجد موظفون داخل إدارة "${escapeHtml(dept)}". تأكد من سحب أسماء الأقسام من صفحة الإعدادات لتطابق المشروع الأساسي.</div>`;
+        container.innerHTML = `<div class="empty-state">لا يوجد موظفون داخل إدارة "${escapeHtml(dept)}".</div>`;
         return;
       }
       const slice = list.slice(0, 120);
