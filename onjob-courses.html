@@ -164,12 +164,12 @@ input[readonly], input:disabled, select:disabled { background: #f1f5fb; color: #
 .btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,0.3); }
 .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.15); }
 .btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 8px; }
-.btn-xs { padding: 4px 8px; font-size: 0.76rem; border-radius: 6px; }
-.btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn-xs { padding: 5px 9px; font-size: 0.78rem; border-radius: 7px; }
+.btn-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 .badge {
-  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
-  border-radius: 999px; font-size: 0.77rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+  border-radius: 999px; font-size: 0.77rem; font-weight: 700; white-space: nowrap;
 }
 .badge-navy { background: var(--primary-light); color: var(--primary); }
 .badge-gold { background: var(--accent-light); color: #8c5a00; }
@@ -177,77 +177,110 @@ input[readonly], input:disabled, select:disabled { background: #f1f5fb; color: #
 .badge-red { background: var(--danger-bg); color: var(--danger); }
 .badge-gray { background: #eef2f7; color: #4a5a70; }
 
-.preset-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-.preset-btn {
-  padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--border);
-  background: #fff; color: var(--text); font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+/* تنسيق جدول الدورات بشكل مضبوط ومحاذاة دقيقة */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
 }
-.preset-btn:hover, .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+table.courses-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  min-width: 960px;
+}
+table.courses-table thead th {
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 800;
+  padding: 12px 10px;
+  border-bottom: 2px solid #cbd7eb;
+  white-space: nowrap;
+  text-align: center;
+}
+table.courses-table thead th.col-name {
+  text-align: right;
+}
+table.courses-table tbody td {
+  padding: 11px 10px;
+  border-bottom: 1px solid #edf1f7;
+  vertical-align: middle;
+  text-align: center;
+}
+table.courses-table tbody tr:nth-child(even) td {
+  background: #fafcff;
+}
+table.courses-table tbody tr:hover td {
+  background: #f0f5ff;
+}
+table.courses-table tbody tr:last-child td {
+  border-bottom: none;
+}
 
-.code-preview-box {
-  background: linear-gradient(135deg, var(--primary-light), #fff);
-  border: 1.5px dashed var(--primary); border-radius: 12px; padding: 11px 14px;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 13px;
+/* أبعاد الأعمدة ومحاذاة كل عمود بدقة */
+table.courses-table th.col-code,
+table.courses-table td.col-code { width: 90px; white-space: nowrap; }
+
+table.courses-table th.col-name,
+table.courses-table td.col-name {
+  text-align: right;
+  min-width: 240px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.45;
 }
-.code-preview-value {
+
+table.courses-table th.col-dept,
+table.courses-table td.col-dept { width: 170px; white-space: nowrap; }
+
+table.courses-table th.col-cat,
+table.courses-table td.col-cat { width: 115px; white-space: nowrap; }
+
+table.courses-table th.col-time,
+table.courses-table td.col-time { width: 82px; white-space: nowrap; }
+
+table.courses-table th.col-dur,
+table.courses-table td.col-dur { width: 80px; white-space: nowrap; font-weight: 700; }
+
+table.courses-table th.col-loc,
+table.courses-table td.col-loc { width: 145px; white-space: nowrap; color: var(--muted); }
+
+table.courses-table th.col-status,
+table.courses-table td.col-status { width: 92px; white-space: nowrap; }
+
+table.courses-table th.col-actions,
+table.courses-table td.col-actions { width: 102px; white-space: nowrap; }
+
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.time-pill {
+  display: inline-block;
   font-family: 'Consolas', 'Courier New', monospace;
-  font-size: 1.25rem; font-weight: 800; color: var(--primary); letter-spacing: 1px; direction: ltr;
+  direction: ltr;
+  unicode-bidi: isolate;
+  background: #f1f5fb;
+  color: var(--primary);
+  border: 1px solid #d6e1f2;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
-.picker-tabs { display: flex; gap: 6px; border-bottom: 1.5px solid var(--border); padding-bottom: 9px; margin-bottom: 11px; flex-wrap: wrap; }
-.picker-tab {
-  padding: 6px 12px; border-radius: 8px; border: none; background: #edf2f9;
-  color: var(--text); font-family: inherit; font-weight: 700; font-size: 0.84rem; cursor: pointer;
+/* إصلاح كلاس .mono بحيث لا يكسر display: table-cell لو استُخدم على <td> */
+.mono {
+  font-family: 'Consolas', 'Courier New', monospace;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
-.picker-tab.active { background: var(--primary); color: #fff; }
-
-.emp-list { max-height: 360px; overflow-y: auto; border: 1.5px solid var(--border); border-radius: 10px; background: #fafcff; }
-.emp-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 12px; border-bottom: 1px solid #edf2f7; cursor: pointer;
-}
-.emp-item:hover { background: var(--primary-light); }
-.emp-item.selected { background: #e2f5ec; }
-.emp-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--success); cursor: pointer; }
-
-.selected-chips {
-  display: flex; flex-wrap: wrap; gap: 6px; max-height: 130px; overflow-y: auto;
-  padding: 8px; background: #f8fafd; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px;
-}
-.chip {
-  display: inline-flex; align-items: center; gap: 6px; background: var(--primary);
-  color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
-}
-.chip button {
-  background: rgba(255,255,255,0.22); border: none; color: #fff; width: 18px; height: 18px;
-  border-radius: 50%; cursor: pointer; font-weight: 800; line-height: 1;
-}
-
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
-table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
-th {
-  background: var(--primary-light); color: var(--primary); font-weight: 800;
-  text-align: right; padding: 10px 12px; border-bottom: 2px solid #cbd7eb; white-space: nowrap;
-}
-td { padding: 9px 12px; border-bottom: 1px solid #edf1f7; vertical-align: middle; }
-tr:hover td { background: #f8fbff; }
-.mono { font-family: 'Consolas', 'Courier New', monospace; direction: ltr; display: inline-block; }
-
-.subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.subtab-btn {
-  padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--border);
-  background: #fff; color: var(--text); font-family: inherit; font-weight: 700; font-size: 0.87rem; cursor: pointer;
-}
-.subtab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-.subtab-panel { display: none; }
-.subtab-panel.active { display: block; }
-
-.chart-box { position: relative; height: 300px; width: 100%; }
-.dropzone {
-  border: 2px dashed var(--primary); border-radius: 14px; padding: 26px;
-  text-align: center; background: var(--primary-light); cursor: pointer; transition: all 0.2s;
-}
-.dropzone:hover, .dropzone.dragover { background: #dbe6fa; border-color: var(--accent); }
+span.mono { display: inline-block; }
 
 .modal-backdrop {
   position: fixed; inset: 0; background: rgba(10, 22, 48, 0.55);
@@ -289,7 +322,7 @@ tr:hover td { background: #f8fbff; }
   .container { padding: 14px 12px 36px; }
 }
 @media print {
-  .topbar, .no-print, .preset-bar, .toast-stack { display: none !important; }
+  .topbar, .no-print, .toast-stack { display: none !important; }
   body { background: #fff; }
   .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
   .container { max-width: 100%; padding: 0; }
@@ -327,8 +360,21 @@ tr:hover td { background: #f8fbff; }
         </div>
       </div>
       <div class="table-wrap">
-        <table>
-          <thead><tr><th>الكود</th><th>اسم الدورة</th><th>القسم</th><th>الفئة</th><th>من</th><th>إلى</th><th>المدة</th><th>المكان</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+        <table class="courses-table">
+          <thead>
+            <tr>
+              <th class="col-code">الكود</th>
+              <th class="col-name">اسم الدورة</th>
+              <th class="col-dept">القسم</th>
+              <th class="col-cat">الفئة</th>
+              <th class="col-time">من</th>
+              <th class="col-time">إلى</th>
+              <th class="col-dur">المدة</th>
+              <th class="col-loc">المكان</th>
+              <th class="col-status">الحالة</th>
+              <th class="col-actions">إجراءات</th>
+            </tr>
+          </thead>
           <tbody id="coursesTableBody"></tbody>
         </table>
       </div>
@@ -380,7 +426,6 @@ tr:hover td { background: #f8fbff; }
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
     import { doc, getDoc, setDoc, collection, getDocs, query, where, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
     import { auth, db, ensureOnJobStorageSession, getMainUserProfile, logoutAll } from "./onjob-config.js";
-
 
     const CACHE_TTL_MS = 6 * 3600 * 1000;
     const CACHE_KEYS = {
@@ -447,25 +492,6 @@ tr:hover td { background: #f8fbff; }
     function escapeHtml(str) {
       return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     }
-    function todayISO() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
-    function shiftDateISO(days) {
-      const d = new Date(); d.setDate(d.getDate() + days);
-      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
-    function getMonthRange(offset = 0) {
-      const now = new Date();
-      const s = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-      const e = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0);
-      const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
-      return { from: fmt(s), to: fmt(e) };
-    }
-    function getYearRange() {
-      const y = new Date().getFullYear();
-      return { from: `${y}-01-01`, to: `${y}-12-31` };
-    }
     function calcDurationHours(st, et) {
       if (!st || !et) return 0.25;
       const [sh, sm] = String(st).split(':').map(Number);
@@ -480,21 +506,6 @@ tr:hover td { background: #f8fbff; }
       if (found && found.code) return found.code.toUpperCase();
       const clean = String(deptName || 'GEN').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3);
       return clean || 'GEN';
-    }
-    function formatSessionCode(deptCode, dateStr, seqNum, cfg = {}) {
-      const cleanDate = String(dateStr || todayISO()).replace(/-/g, '');
-      const datePart = (cfg.dateFormat || 'YYYYMMDD') === 'YYMMDD' ? cleanDate.slice(2) : cleanDate;
-      const seqPart = String(seqNum).padStart(Number(cfg.seqDigits || 3), '0');
-      const sep = cfg.separator || '';
-      const prefix = (cfg.globalPrefix || '').trim();
-      const dCode = (deptCode || 'GEN').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const pattern = cfg.pattern || 'DEPT_DATE_SEQ';
-      const parts = [];
-      if (prefix) parts.push(prefix);
-      if (pattern === 'DATE_DEPT_SEQ') parts.push(datePart, dCode, seqPart);
-      else if (pattern === 'DATE_SEQ') parts.push(datePart, seqPart);
-      else parts.push(dCode, datePart, seqPart);
-      return parts.filter(Boolean).join(sep);
     }
     function debounce(fn, wait = 100) {
       let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); };
@@ -624,7 +635,6 @@ tr:hover td { background: #f8fbff; }
         booted = true;
 
         try {
-          // 1. تحقق من صلاحيات المستخدم في المشروع الأساسي + افتح جلسة تخزين On-Job بالتوازي
           const [profile] = await Promise.all([
             getMainUserProfile(fbUser),
             ensureOnJobStorageSession()
@@ -653,7 +663,6 @@ tr:hover td { background: #f8fbff; }
         }
       });
     }
-
 
     const SEED_COURSES = [{"course_code": "FBR-001", "course_name": "F&BStandards-Restaurants Table-TopSetup", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-002", "course_name": "ANSWERING PHONE CALLS", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-003", "course_name": "IRD TELEPHONE ETIQUETTE", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-004", "course_name": "Telephone Etiquette Guidelines", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-005", "course_name": "F&B Beverage–Wine ( It's all about Service! )", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-006", "course_name": "F&B Beverage–Wine (Dimension One:Atmosphere -DimensionTwo:Offering)", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-007", "course_name": "Know your Products", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-008", "course_name": "Figure out what the Guest Wants", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-009", "course_name": "F&BBeverage–Wine–How to openin10Steps", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-010", "course_name": "SparklingWine", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-011", "course_name": "F&B Beverage–Wine- How to Serve Wine", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-012", "course_name": "Buffets Tools", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-013", "course_name": "F&BCulinary–SnackPoint", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-014", "course_name": "F&B Culinary –Buffet Breakfast Standards", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-015", "course_name": "F&B Culinary –Buffet Lunch Standards", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-016", "course_name": "F&B Culinary –Buffet Dinner Standards", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-017", "course_name": "SOP Buffet Name Tags", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-018", "course_name": "Food Allergy Guidelines", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-019", "course_name": "UnderstandingFoodHygiene/Safety", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-020", "course_name": "FoodHygiene/Safety The11main points contributing to food poisoning out breaking", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-021", "course_name": "FoodHygiene/Safety The cost of poor food hygiene safety", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-022", "course_name": "hygiene safety Microbiologicalhazards(warm)", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-023", "course_name": "Requirements ForBacterial Multiplication Food and moisture (High risk food & low risk food )", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-024", "course_name": "hygiene safety Cross contamination", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-025", "course_name": "hygiene safety What we should do", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-026", "course_name": "Guide lines Stress At Work Policy", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-027", "course_name": "F&B UNIFORM GUIDE and why are important", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-028", "course_name": "Managing Delays in the Kitchen", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "FBR-029", "course_name": "Types of service", "description": "F&B (Rest.)", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "06:00", "end_time": "06:15", "location": "F&B (Rest.)"}, {"course_code": "REC-001", "course_name": "Pool & Beach Guest Safety Briefing", "description": "النشاط الرياضي", "category": "Compliance", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "09:00", "end_time": "09:15", "location": "Pool & Beach"}, {"course_code": "REC-002", "course_name": "Daily Sports & Animation Equipment Check", "description": "النشاط الرياضي", "category": "Service", "target_audience": "All", "duration_hours": 0.25, "training_type": "on job", "status": "Active", "start_time": "09:30", "end_time": "09:45", "location": "Sports Center"}];
     const STATE = { settings: null, courses: [] };
@@ -727,7 +736,6 @@ tr:hover td { background: #f8fbff; }
           if (dep === '__CORE_ONLY__') {
             if (!c._core) return false;
           } else if (dep) {
-            // عند تصفية قسم محدد نعرض تدريبات القسم + التدريبات الأساسية لكل الأقسام
             if (!c._core && c.description !== dep) return false;
           }
           if (cat && c.category !== cat) return false;
@@ -742,21 +750,26 @@ tr:hover td { background: #f8fbff; }
         ? filtered.map(c => {
             const deptCell = c._core
               ? `<span class="badge badge-gold">⭐ كل الأقسام (أساسي)</span>`
-              : escapeHtml(c.description);
+              : `<span class="badge badge-gray">${escapeHtml(c.description)}</span>`;
             const locText = c._core
-              ? (c.location && c.location.toLowerCase() !== 'all' ? escapeHtml(c.location) : '<span style="color:var(--muted);">حسب القسم المختار</span>')
+              ? (c.location && c.location.toLowerCase() !== 'all' ? escapeHtml(c.location) : 'حسب القسم المختار')
               : escapeHtml(c.location || c.description);
             return `<tr>
-              <td><span class="badge ${c._core ? 'badge-gold' : 'badge-navy'} mono">${escapeHtml(c.course_code)}</span></td>
-              <td><strong>${escapeHtml(c.course_name)}</strong></td>
-              <td>${deptCell}</td>
-              <td>${escapeHtml(c.category)}</td>
-              <td class="mono">${escapeHtml(c.start_time)}</td>
-              <td class="mono">${escapeHtml(c.end_time)}</td>
-              <td>${c.duration_hours || 0.25} س</td>
-              <td>${locText}</td>
-              <td><span class="badge ${c.status === 'Active' ? 'badge-green' : 'badge-gray'}">${escapeHtml(c.status)}</span></td>
-              <td><div class="btn-row"><button type="button" class="btn btn-outline btn-xs" data-edit-idx="${c._idx}">✏️</button><button type="button" class="btn btn-danger btn-xs" data-del-idx="${c._idx}">🗑️</button></div></td>
+              <td class="col-code"><span class="badge ${c._core ? 'badge-gold' : 'badge-navy'} mono">${escapeHtml(c.course_code)}</span></td>
+              <td class="col-name">${escapeHtml(c.course_name)}</td>
+              <td class="col-dept">${deptCell}</td>
+              <td class="col-cat">${escapeHtml(c.category)}</td>
+              <td class="col-time"><span class="time-pill">${escapeHtml(c.start_time || '—')}</span></td>
+              <td class="col-time"><span class="time-pill">${escapeHtml(c.end_time || '—')}</span></td>
+              <td class="col-dur">${c.duration_hours || 0.25} س</td>
+              <td class="col-loc">${locText}</td>
+              <td class="col-status"><span class="badge ${c.status === 'Active' ? 'badge-green' : 'badge-gray'}">${escapeHtml(c.status)}</span></td>
+              <td class="col-actions">
+                <div class="table-actions">
+                  <button type="button" class="btn btn-outline btn-xs" data-edit-idx="${c._idx}" title="تعديل">✏️</button>
+                  <button type="button" class="btn btn-danger btn-xs" data-del-idx="${c._idx}" title="حذف">🗑️</button>
+                </div>
+              </td>
             </tr>`;
           }).join('')
         : `<tr><td colspan="10" class="empty-state">لا توجد دورات مطابقة.</td></tr>`;
@@ -809,7 +822,6 @@ tr:hover td { background: #f8fbff; }
       document.getElementById('btnCloseCourseModal').addEventListener('click', closeModal);
       document.getElementById('btnCancelCourse').addEventListener('click', closeModal);
 
-      // تحديث الكود المقترح تلقائياً عند تغيير القسم في وضع الإضافة الجديدة
       document.getElementById('crsDept').addEventListener('change', (e) => {
         if (Number(document.getElementById('crsEditIndex').value) < 0) {
           document.getElementById('crsCode').value = suggestNextCode(e.target.value);
@@ -821,11 +833,14 @@ tr:hover td { background: #f8fbff; }
       document.getElementById('crsSearch').addEventListener('input', debounce(renderTable, 100));
 
       document.getElementById('coursesTableBody').addEventListener('click', async (e) => {
-        if (e.target.dataset?.editIdx !== undefined) openModal(Number(e.target.dataset.editIdx));
-        if (e.target.dataset?.delIdx !== undefined) {
-          const c = STATE.courses[Number(e.target.dataset.delIdx)];
-          if (!confirm(`حذف الدورة "${c.course_name}"?`)) return;
-          STATE.courses.splice(Number(e.target.dataset.delIdx), 1);
+        const editBtn = e.target.closest('[data-edit-idx]');
+        const delBtn = e.target.closest('[data-del-idx]');
+        if (editBtn) openModal(Number(editBtn.dataset.editIdx));
+        if (delBtn) {
+          const idx = Number(delBtn.dataset.delIdx);
+          const c = STATE.courses[idx];
+          if (!confirm(`حذف الدورة "${c.course_name}"؟`)) return;
+          STATE.courses.splice(idx, 1);
           await saveCoursesList(STATE.courses);
           showToast('تم حذف الدورة', 'success');
           renderTable();
